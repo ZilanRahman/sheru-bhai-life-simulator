@@ -157,6 +157,10 @@ class SheruGame {
       this.camera.aspect = window.innerWidth / window.innerHeight;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(window.innerWidth, window.innerHeight);
+      if (!this.touchManualOverride) {
+        const isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 920 || window.innerHeight <= 500;
+        this._setTouchMode(isMobile);
+      }
     });
 
     window.addEventListener('keydown', (e) => {
@@ -242,12 +246,14 @@ class SheruGame {
   }
 
   _bindTouchControls() {
-    const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 820;
+    this.touchManualOverride = false;
+    const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 920 || window.innerHeight <= 500;
     this._setTouchMode(isTouchDevice);
 
     const toggleBtn = document.getElementById('btn-touch-toggle');
     if (toggleBtn) {
       toggleBtn.addEventListener('click', () => {
+        this.touchManualOverride = true;
         this._setTouchMode(!this.touchControls.enabled);
       });
     }
