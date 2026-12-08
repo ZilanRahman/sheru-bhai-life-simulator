@@ -509,11 +509,17 @@ export class OpenWorld {
     this.scene.add(plaza);
     this._addCollider(0, 0, 20, 20, 8);
 
-    // Coastal Highway Palms & Streetlamps
+    // Coastal Highway Palms & Streetlamps (keep all cross-streets clear)
     for (let z = -500; z <= 500; z += 40) {
-      if (Math.abs(z % 160) < 16) continue;
-      this._addPalmTree(449, 0, z, 1.08);
-      this._addStreetLamp(450, 0, z + 14);
+      const palmClear = Math.abs(z % 160) >= 18;
+      if (palmClear) {
+        this._addPalmTree(447, 0, z, 1.08);
+      }
+      const lampZ = z + 14;
+      const lampMod = Math.abs(lampZ % 160);
+      if (lampMod >= 18 && lampMod <= 142 && lampZ <= 500) {
+        this._addStreetLamp(448.5, 0, lampZ);
+      }
     }
   }
 
@@ -546,34 +552,35 @@ export class OpenWorld {
       const nsBulbs = [];
       const ewBulbs = [];
 
-      // Place two diagonally opposite signal poles per intersection
+      // Place two diagonally opposite signal poles cleanly behind the sidewalk corners
       const corners = [
-        { ox: -10.2, oz: -10.2, rotY: 0 },
-        { ox: 10.2, oz: 10.2, rotY: Math.PI }
+        { ox: -11.4, oz: -11.4, rotY: 0 },
+        { ox: 11.4, oz: 11.4, rotY: Math.PI }
       ];
 
       for (const c of corners) {
         const poleGroup = new THREE.Group();
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 6.2, 10), poleMat);
-        post.position.y = 3.1;
-        const armNS = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.16, 0.16), poleMat);
-        armNS.position.set(c.ox < 0 ? 2.1 : -2.1, 6.0, 0);
-        const armEW = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 4.2), poleMat);
-        armEW.position.set(0, 6.0, c.oz < 0 ? 2.1 : -2.1);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 7.6, 10), poleMat);
+        post.position.y = 3.8;
+        const armNS = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.16, 0.16), poleMat);
+        armNS.position.set(c.ox < 0 ? 2.6 : -2.6, 7.4, 0);
+        const armEW = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 5.2), poleMat);
+        armEW.position.set(0, 7.4, c.oz < 0 ? 2.6 : -2.6);
 
         const nsCluster = makeLampCluster();
-        nsCluster.group.position.set(c.ox < 0 ? 3.8 : -3.8, 5.4, 0);
+        nsCluster.group.position.set(c.ox < 0 ? 4.8 : -4.8, 6.8, 0);
         nsCluster.group.rotation.y = c.oz < 0 ? 0 : Math.PI;
         nsBulbs.push(nsCluster);
 
         const ewCluster = makeLampCluster();
-        ewCluster.group.position.set(0, 5.4, c.oz < 0 ? 3.8 : -3.8);
+        ewCluster.group.position.set(0, 6.8, c.oz < 0 ? 4.8 : -4.8);
         ewCluster.group.rotation.y = c.ox < 0 ? Math.PI / 2 : -Math.PI / 2;
         ewBulbs.push(ewCluster);
 
         poleGroup.add(post, armNS, armEW, nsCluster.group, ewCluster.group);
         poleGroup.position.set(inter.x + c.ox, 0, inter.z + c.oz);
         this.scene.add(poleGroup);
+        this._addCollider(inter.x + c.ox, inter.z + c.oz, 0.7, 0.7, 8);
       }
 
       this.trafficSignals.push({ x: inter.x, z: inter.z, nsBulbs, ewBulbs });
@@ -967,12 +974,13 @@ export class OpenWorld {
       ['80,80', 'GOLD EMPORIUM'],
       ['240,-80', 'SUNSET CLUB'],
       ['240,80', 'PALM SUITES'],
-      ['400,-80', 'OCEAN VIEW'],
+      ['390,-80', 'OCEAN VIEW'],
       ['-80,-240', 'ROYAL PLAZA'],
       ['240,240', 'MARINA MALL']
     ]);
 
-    const colCenters = [-240, -80, 80, 240, 400];
+    // Exact block centers between X=(-320,-160,0,160,320,460) and Z=(-480,-320,-160,0,160,320,480)
+    const colCenters = [-240, -80, 80, 240, 390];
     const rowCenters = [-400, -240, -80, 80, 240, 400];
 
     let idx = 0;
@@ -990,10 +998,12 @@ export class OpenWorld {
 
         const pal = palettes[idx % palettes.length];
         idx++;
-        // Place 2 sleek skyscrapers per large 160x160 city block
-        const offsets = (idx % 2 === 0)
-          ? [[-34, -26, 46, 44, 34 + (idx % 5) * 9], [34, 28, 44, 46, 28 + (idx % 4) * 10]]
-          : [[-30, 28, 48, 42, 42 + (idx % 4) * 11], [32, -26, 44, 46, 30 + (idx % 5) * 8]];
+        const isNarrowEastCol = bx === 390;
+        const offsets = isNarrowEastCol
+          ? [[-24, -26, 36, 42, 32 + (idx % 5) * 9], [24, 28, 36, 42, 28 + (idx % 4) * 10]]
+          : (idx % 2 === 0)
+            ? [[-34, -26, 46, 44, 34 + (idx % 5) * 9], [34, 28, 44, 46, 28 + (idx % 4) * 10]]
+            : [[-30, 28, 48, 42, 42 + (idx % 4) * 11], [32, -26, 44, 46, 30 + (idx % 5) * 8]];
 
         offsets.forEach(([ox, oz, w, d, h], subIdx) => {
           const cx = bx + ox;
@@ -1035,8 +1045,8 @@ export class OpenWorld {
     tex.colorSpace = THREE.SRGBColorSpace;
 
     const spots = [
-      { x: 444, z: -100, ry: -Math.PI / 3 },
-      { x: -144, z: -240, ry: Math.PI / 4 }
+      { x: 438, z: -100, ry: -Math.PI / 3 },
+      { x: -138, z: -240, ry: Math.PI / 4 }
     ];
 
     for (const s of spots) {
