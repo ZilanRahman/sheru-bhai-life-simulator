@@ -1,0 +1,424 @@
+import { OUTFIT_SUITS, OUTFIT_GLASSES, OUTFIT_CHAINS } from './character.js';
+import { VEHICLE_CATALOG } from './vehicles.js';
+import { LOCATIONS, getZoneName, MANSION_POS, BEACH_X, OCEAN_X } from './world.js';
+
+export class GameUI {
+  constructor(callbacks) {
+    this.cb = callbacks;
+    this.phoneOpen = false;
+    this.modalOpen = false;
+    this.helpOpen = false;
+    this.gpsTarget = null;
+
+    this.el = {
+      splash: document.getElementById('splash-screen'),
+      hud: document.getElementById('hud'),
+      minimap: document.getElementById('minimap-canvas'),
+      zoneLabel: document.getElementById('zone-label'),
+      statusMode: document.getElementById('status-mode'),
+      cubState: document.getElementById('cub-state-text'),
+      interactPrompt: document.getElementById('interact-prompt'),
+      toastContainer: document.getElementById('toast-container'),
+      vehicleHud: document.getElementById('vehicle-hud'),
+      vehHudName: document.getElementById('veh-hud-name'),
+      vehHudSpeed: document.getElementById('veh-hud-speed'),
+      vehHudUnit: document.getElementById('veh-hud-unit'),
+      vehHudExtra: document.getElementById('veh-hud-extra'),
+      phonePanel: document.getElementById('phone-panel'),
+      phoneTime: document.getElementById('phone-time'),
+      phoneSpawnList: document.getElementById('phone-spawn-list'),
+      phoneSuitOpts: document.getElementById('phone-suit-options'),
+      phoneGlassesOpts: document.getElementById('phone-glasses-options'),
+      phoneChainOpts: document.getElementById('phone-chain-options'),
+      phoneGpsList: document.getElementById('phone-gps-list'),
+      modalOverlay: document.getElementById('modal-overlay'),
+      modalKicker: document.getElementById('modal-kicker'),
+      modalTitle: document.getElementById('modal-title'),
+      modalBody: document.getElementById('modal-body'),
+      helpOverlay: document.getElementById('help-overlay'),
+      audioBtn: document.getElementById('btn-audio-toggle')
+    };
+
+    this.radarCtx = this.el.minimap.getContext('2d');
+    this._bindEvents();
+    this._renderPhoneContents();
+  }
+
+  _bindEvents() {
+    document.getElementById('btn-play').addEventListener('click', () => {
+      this.el.splash.classList.add('hidden');
+      this.el.hud.classList.remove('hidden');
+      this.cb.onStartGame();
+    });
+
+    document.getElementById('btn-phone-toggle').addEventListener('click', () => this.togglePhone());
+    document.getElementById('btn-phone-close').addEventListener('click', () => this.togglePhone(false));
+    document.getElementById('btn-wardrobe-quick').addEventListener('click', () => this.openWardrobeModal());
+    document.getElementById('btn-cub-toggle').addEventListener('click', () => this.cb.onToggleCub());
+    document.getElementById('btn-audio-toggle').addEventListener('click', () => this.cb.onToggleAudio());
+    document.getElementById('btn-help-toggle').addEventListener('click', () => this.toggleHelp(true));
+    document.getElementById('btn-help-close').addEventListener('click', () => this.toggleHelp(false));
+    document.getElementById('btn-modal-close').addEventListener('click', () => this.closeModal());
+    document.getElementById('btn-clear-vehicles').addEventListener('click', () => this.cb.onClearVehicles());
+
+    // Phone Tabs
+    document.querySelectorAll('.phone-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.phone-tab').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.phone-tab-content').forEach((c) => c.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(`tab-${target}`).classList.add('active');
+      });
+    });
+
+    // Update phone clock
+    const updateClock = () => {
+      const now = new Date();
+      this.el.phoneTime.textContent = now.toTimeString().slice(0, 5);
+    };
+    updateClock();
+    setInterval(updateClock, 15000);
+  }
+
+  _renderPhoneContents() {
+    // Motors tab
+    this.el.phoneSpawnList.innerHTML = '';
+    for (const v of VEHICLE_CATALOG) {
+      const row = document.createElement('div');
+      row.className = 'spawn-item';
+      row.innerHTML = `
+        <div class="spawn-meta">
+          <div class="spawn-icon">${v.icon}</div>
+          <div>
+            <div class="spawn-title">${v.name}</div>
+            <div class="spawn-sub">${v.typeLabel}</div>
+          </div>
+        </div>
+        <button class="btn-spawn">SPAWN</button>
+      `;
+      row.querySelector('.btn-spawn').addEventListener('click', () => {
+        this.cb.onSpawnVehicle(v.id);
+      });
+      this.el.phoneSpawnList.appendChild(row);
+    }
+
+    // Style tab
+    this.refreshStyleUI({ suit: 'white_gold', glasses: 'aviator_gold', chain: 'double_gold' });
+
+    // GPS tab
+    this.el.phoneGpsList.innerHTML = '';
+    for (const loc of LOCATIONS) {
+      const row = document.createElement('div');
+      row.className = 'gps-item';
+      row.innerHTML = `
+        <div class="spawn-meta">
+          <div class="spawn-icon" style="color:${loc.color}">📍</div>
+          <div>
+            <div class="spawn-title">${loc.name}</div>
+            <div class="spawn-sub">${loc.desc}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:5px;">
+          <button class="btn-spawn btn-track" style="background:rgba(255,255,255,0.12);color:#ffe28a;">PING</button>
+          <button class="btn-spawn btn-tp">GO</button>
+        </div>
+      `;
+      row.querySelector('.btn-track').addEventListener('click', () => {
+        this.gpsTarget = loc;
+        this.showToast(`GPS locked: ${loc.name}`);
+      });
+      row.querySelector('.btn-tp').addEventListener('click', () => {
+        this.gpsTarget = loc;
+        this.cb.onTeleport(loc);
+        this.togglePhone(false);
+      });
+      this.el.phoneGpsList.appendChild(row);
+    }
+  }
+
+  refreshStyleUI(outfit) {
+    const fillGroup = (container, items, activeId, key) => {
+      container.innerHTML = '';
+      for (const item of items) {
+        const btn = document.createElement('button');
+        btn.className = `style-chip ${item.id === activeId ? 'active' : ''}`;
+        btn.textContent = item.name;
+        btn.addEventListener('click', () => this.cb.onChangeOutfit({ [key]: item.id }));
+        container.appendChild(btn);
+      }
+    };
+    fillGroup(this.el.phoneSuitOpts, OUTFIT_SUITS, outfit.suit, 'suit');
+    fillGroup(this.el.phoneGlassesOpts, OUTFIT_GLASSES, outfit.glasses, 'glasses');
+    fillGroup(this.el.phoneChainOpts, OUTFIT_CHAINS, outfit.chain, 'chain');
+  }
+
+  openWardrobeModal() {
+    const outfit = this.cb.getOutfit();
+    this.el.modalKicker.textContent = 'HILLTOP MANSION';
+    this.el.modalTitle.textContent = 'ROYAL WARDROBE';
+    this.el.modalBody.innerHTML = '';
+
+    const addSection = (title, items, activeId, key) => {
+      const h = document.createElement('div');
+      h.className = 'phone-section-title';
+      h.textContent = title;
+      const grid = document.createElement('div');
+      grid.className = 'modal-grid';
+      for (const item of items) {
+        const btn = document.createElement('button');
+        btn.className = `modal-choice ${item.id === activeId ? 'active' : ''}`;
+        btn.innerHTML = `<div class="modal-choice-title">${item.name}</div><div class="modal-choice-sub">Tap to equip</div>`;
+        btn.addEventListener('click', () => {
+          this.cb.onChangeOutfit({ [key]: item.id });
+          this.openWardrobeModal();
+        });
+        grid.appendChild(btn);
+      }
+      this.el.modalBody.appendChild(h);
+      this.el.modalBody.appendChild(grid);
+    };
+
+    addSection('TAILORED SUITS', OUTFIT_SUITS, outfit.suit, 'suit');
+    addSection('DESIGNER SUNGLASSES', OUTFIT_GLASSES, outfit.glasses, 'glasses');
+    addSection('GOLD & PLATINUM CHAINS', OUTFIT_CHAINS, outfit.chain, 'chain');
+
+    this.modalOpen = true;
+    this.el.modalOverlay.classList.remove('hidden');
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+
+  openGarageModal() {
+    this.el.modalKicker.textContent = 'HILLTOP MANSION';
+    this.el.modalTitle.textContent = 'LUXURY GARAGE';
+    this.el.modalBody.innerHTML = '';
+
+    const grid = document.createElement('div');
+    grid.className = 'modal-grid';
+    for (const v of VEHICLE_CATALOG) {
+      const btn = document.createElement('button');
+      btn.className = 'modal-choice';
+      btn.innerHTML = `
+        <div class="modal-choice-title">${v.icon} ${v.name}</div>
+        <div class="modal-choice-sub">${v.typeLabel} • Spawn outside garage</div>
+      `;
+      btn.addEventListener('click', () => {
+        this.cb.onSpawnVehicle(v.id, true);
+        this.closeModal();
+      });
+      grid.appendChild(btn);
+    }
+    this.el.modalBody.appendChild(grid);
+
+    this.modalOpen = true;
+    this.el.modalOverlay.classList.remove('hidden');
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+
+  closeModal() {
+    this.modalOpen = false;
+    this.el.modalOverlay.classList.add('hidden');
+  }
+
+  togglePhone(force) {
+    this.phoneOpen = typeof force === 'boolean' ? force : !this.phoneOpen;
+    this.el.phonePanel.classList.toggle('hidden', !this.phoneOpen);
+    if (this.phoneOpen && document.pointerLockElement) {
+      document.exitPointerLock();
+    }
+  }
+
+  toggleHelp(force) {
+    this.helpOpen = typeof force === 'boolean' ? force : !this.helpOpen;
+    this.el.helpOverlay.classList.toggle('hidden', !this.helpOpen);
+    if (this.helpOpen && document.pointerLockElement) {
+      document.exitPointerLock();
+    }
+  }
+
+  isAnyOverlayOpen() {
+    return this.phoneOpen || this.modalOpen || this.helpOpen || !this.el.splash.classList.contains('hidden');
+  }
+
+  setPrompt(text) {
+    if (!text) {
+      this.el.interactPrompt.classList.add('hidden');
+    } else {
+      this.el.interactPrompt.textContent = text;
+      this.el.interactPrompt.classList.remove('hidden');
+    }
+  }
+
+  setCubState(following) {
+    this.el.cubState.textContent = following ? 'Following' : 'Home';
+  }
+
+  setAudioMuted(muted) {
+    this.el.audioBtn.textContent = muted ? '🔇 Muted' : '🔊 Sound';
+  }
+
+  showToast(message) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = message;
+    this.el.toastContainer.appendChild(t);
+    setTimeout(() => t.remove(), 2600);
+  }
+
+  updateHUD({ playerPos, playerYaw, activeVehicle, world, vehicles }) {
+    this.el.zoneLabel.textContent = getZoneName(playerPos.x, playerPos.z);
+
+    if (activeVehicle) {
+      this.el.statusMode.textContent = `DRIVING • ${activeVehicle.spec.name.toUpperCase()}`;
+      this.el.vehicleHud.classList.remove('hidden');
+      this.el.vehHudName.textContent = activeVehicle.spec.name.toUpperCase();
+      const kmh = Math.round(Math.abs(activeVehicle.speed) * 4.2);
+      this.el.vehHudSpeed.textContent = kmh;
+
+      if (activeVehicle.category === 'heli') {
+        const alt = Math.max(0, Math.round(activeVehicle.mesh.position.y));
+        this.el.vehHudExtra.textContent = `ALT: ${alt}m • SPACE Ascend • SHIFT Descend • F Exit`;
+      } else {
+        this.el.vehHudExtra.textContent = 'SHIFT: Nitro • SPACE: Handbrake • F: Exit';
+      }
+    } else {
+      this.el.statusMode.textContent = 'ON FOOT • ROYAL SWAG';
+      this.el.vehicleHud.classList.add('hidden');
+    }
+
+    this._drawRadar(playerPos, playerYaw, world, vehicles);
+  }
+
+  _drawRadar(playerPos, playerYaw, world, vehicles) {
+    const ctx = this.radarCtx;
+    const size = 190;
+    const half = size / 2;
+    const zoom = 0.24; // Scaled for the 10x open-world map
+
+    ctx.clearRect(0, 0, size, size);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(half, half, half, 0, Math.PI * 2);
+    ctx.clip();
+
+    // Base land
+    ctx.fillStyle = '#1f4d3a';
+    ctx.fillRect(0, 0, size, size);
+
+    const toRadar = (wx, wz) => ({
+      x: half + (wx - playerPos.x) * zoom,
+      y: half + (wz - playerPos.z) * zoom
+    });
+
+    // Sand & Ocean
+    const sandEdge = toRadar(BEACH_X, 0).x;
+    ctx.fillStyle = '#b99c5b';
+    ctx.fillRect(sandEdge, 0, size - sandEdge + 120, size);
+
+    const oceanEdge = toRadar(OCEAN_X, 0).x;
+    ctx.fillStyle = '#0c5b8c';
+    ctx.fillRect(oceanEdge, 0, size - oceanEdge + 120, size);
+
+    // Hilltop Mansion plateau circle
+    const mCenter = toRadar(MANSION_POS.x, MANSION_POS.z);
+    ctx.fillStyle = '#3c7a52';
+    ctx.beginPath();
+    ctx.arc(mCenter.x, mCenter.y, 50 * zoom, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Roads
+    ctx.fillStyle = '#334155';
+    for (const r of world.roadRects) {
+      const p = toRadar(r.x - r.w / 2, r.z - r.l / 2);
+      ctx.fillRect(p.x, p.y, r.w * zoom, r.l * zoom);
+    }
+
+    // Mansion ramp line
+    const rA = toRadar(-460, -378);
+    const rB = toRadar(-320, -320);
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 10 * zoom;
+    ctx.beginPath();
+    ctx.moveTo(rA.x, rA.y);
+    ctx.lineTo(rB.x, rB.y);
+    ctx.stroke();
+
+    // City buildings
+    ctx.fillStyle = '#64748b';
+    for (const b of world.buildingRects) {
+      const p = toRadar(b.x - b.w / 2, b.z - b.d / 2);
+      ctx.fillRect(p.x, p.y, b.w * zoom, b.d * zoom);
+    }
+
+    // Traffic Lights on Radar
+    const nsColor = world.getSignalState('ns') === 'green' ? '#22c55e' : '#ef4444';
+    ctx.fillStyle = nsColor;
+    for (const sig of world.trafficSignals) {
+      const p = toRadar(sig.x, sig.z);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Landmarks
+    for (const loc of LOCATIONS) {
+      const p = toRadar(loc.x, loc.z);
+      ctx.fillStyle = loc.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // NPC Traffic Cars
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
+    for (const tc of world.trafficCars) {
+      const p = toRadar(tc.mesh.position.x, tc.mesh.position.z);
+      ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+    }
+
+    // Spawned Vehicles
+    for (const v of vehicles) {
+      const p = toRadar(v.mesh.position.x, v.mesh.position.z);
+      ctx.fillStyle = v.category === 'heli' ? '#38bdf8' : v.category === 'bike' ? '#fb923c' : '#fde047';
+      ctx.fillRect(p.x - 2.5, p.y - 2.5, 5, 5);
+    }
+
+    // GPS Route Line
+    if (this.gpsTarget) {
+      const gp = toRadar(this.gpsTarget.x, this.gpsTarget.z);
+      ctx.strokeStyle = '#ffd65a';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(half, half);
+      ctx.lineTo(gp.x, gp.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(gp.x, gp.y, 6, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Player Arrow at center (rotated by playerYaw; yaw=0 faces +Z which is south/down on North-up radar)
+    ctx.save();
+    ctx.translate(half, half);
+    ctx.rotate(-playerYaw + Math.PI);
+    ctx.fillStyle = '#ffe28a';
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -8);
+    ctx.lineTo(6, 6);
+    ctx.lineTo(0, 3);
+    ctx.lineTo(-6, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.restore();
+  }
+}

@@ -1,0 +1,726 @@
+import * as THREE from '../vendor/three.module.min.js';
+import { OpenWorld, getTerrainHeight, MANSION_POS } from './world.js';
+import { SheruCharacter, LionCub } from './character.js';
+import { VehicleManager, VEHICLE_CATALOG } from './vehicles.js';
+import { GameUI } from './ui.js';
+import { createTropicalEnvMap } from './textures.js';
+
+class SoundFX {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+    this.engineOsc = null;
+    this.engineGain = null;
+  }
+
+  init() {
+    if (this.ctx) return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    this.ctx = new AudioCtx();
+
+    this.engineOsc = this.ctx.createOscillator();
+    this.engineOsc.type = 'sawtooth';
+    this.engineOsc.frequency.value = 55;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 240;
+
+    this.engineGain = this.ctx.createGain();
+    this.engineGain.gain.value = 0;
+
+    this.engineOsc.connect(filter);
+    filter.connect(this.engineGain);
+    this.engineGain.connect(this.ctx.destination);
+    this.engineOsc.start();
+  }
+
+  chime(freq = 660) {
+    if (this.muted || !this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.35, this.ctx.currentTime + 0.14);
+    g.gain.setValueAtTime(0.08, this.ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.18);
+    osc.connect(g);
+    g.connect(this.ctx.destination);
+    osc.start();
+    osc.stop(this.ctx.currentTime + 0.19);
+  }
+
+  updateEngine(activeVehicle) {
+    if (!this.engineGain || !this.engineOsc) return;
+    if (this.muted || !activeVehicle) {
+      this.engineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
+      return;
+    }
+    const speedRatio = Math.min(1, Math.abs(activeVehicle.speed) / 48);
+    const baseFreq = activeVehicle.category === 'heli' ? 38 : activeVehicle.category === 'bike' ? 80 : 54;
+    const targetFreq = baseFreq + speedRatio * (activeVehicle.category === 'heli' ? 28 : 95);
+    this.engineOsc.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.08);
+    this.engineGain.gain.setTargetAtTime(0.025 + speedRatio * 0.03, this.ctx.currentTime, 0.08);
+  }
+}
+
+class SheruGame {
+  constructor() {
+    this.canvas = document.getElementById('game-canvas');
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.08;
+
+    this.scene = new THREE.Scene();
+    this.scene.environment = createTropicalEnvMap(this.renderer);
+    this.scene.environmentIntensity = 1.05;
+    this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 2400);
+
+    this.world = new OpenWorld(this.scene);
+    this.sheru = new SheruCharacter(this.scene);
+    this.cub = new LionCub(this.scene, new THREE.Vector3(-456, getTerrainHeight(-456, -412), -412));
+    this.vehicleMgr = new VehicleManager(this.scene, this.world);
+    this.sfx = new SoundFX();
+
+    // Player physics state (starts in front of Hilltop Mansion)
+    this.playerPos = new THREE.Vector3(-460, getTerrainHeight(-460, -414), -414);
+    this.playerVelY = 0;
+    this.playerYaw = 0; // Facing +Z (towards courtyard, golden car, bike, chopper, and coast view!)
+    this.isGrounded = true;
+    this.activeVehicle = null;
+    this.spawnEffects = [];
+
+    // Camera orbit state (looking over Sheru's shoulder toward courtyard & coast)
+    this.camYaw = Math.PI - 0.18;
+    this.camPitch = 0.25;
+    this.camDist = 7.2;
+    this.camTarget = new THREE.Vector3();
+    this.draggingMouse = false;
+    this.lastMouseMove = 0;
+
+    this.keys = {};
+    this.touchControls = {
+      x: 0,
+      y: 0,
+      jump: false,
+      boost: false,
+      enabled: false
+    };
+    this.started = false;
+
+    this.ui = new GameUI({
+      onStartGame: () => {
+        this.started = true;
+        this.sfx.init();
+        this.ui.showToast('Welcome to Sheru Bhai’s Hilltop Mansion! Press [P] for Golden Phone.');
+      },
+      onSpawnVehicle: (id, atGarage = false) => this.handleSpawnVehicle(id, atGarage),
+      onClearVehicles: () => {
+        const count = this.vehicleMgr.clearExtraVehicles(this.activeVehicle);
+        this.ui.showToast(count > 0 ? `Cleared ${count} extra vehicle(s)` : 'No extra vehicles to clear');
+      },
+      onChangeOutfit: (patch) => {
+        this.sheru.applyOutfit(patch);
+        this.ui.refreshStyleUI(this.sheru.outfit);
+        this.sfx.chime(760);
+        this.ui.showToast('Royal drip updated!');
+      },
+      getOutfit: () => ({ ...this.sheru.outfit }),
+      onTeleport: (loc) => {
+        this.teleportTo(loc.x, loc.z, loc.name);
+      },
+      onToggleCub: () => {
+        this.cub.followPlayer = !this.cub.followPlayer;
+        this.ui.setCubState(this.cub.followPlayer);
+        this.ui.showToast(this.cub.followPlayer ? 'Chhotu is following you!' : 'Chhotu returned to the Mansion.');
+      },
+      onToggleAudio: () => {
+        this.sfx.init();
+        this.sfx.muted = !this.sfx.muted;
+        this.ui.setAudioMuted(this.sfx.muted);
+      }
+    });
+
+    this._bindInputs();
+    this._bindTouchControls();
+    this.clock = new THREE.Clock();
+    this._animate();
+  }
+
+  _bindInputs() {
+    window.addEventListener('resize', () => {
+      this.camera.aspect = window.innerWidth / window.innerHeight;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      const code = e.code;
+      this.keys[code] = true;
+
+      if (!this.started) return;
+
+      if (code === 'KeyP') {
+        this.ui.togglePhone();
+      } else if (code === 'KeyU') {
+        if (this.ui.modalOpen) this.ui.closeModal();
+        else this.ui.openWardrobeModal();
+      } else if (code === 'KeyH') {
+        this.ui.toggleHelp();
+      } else if (code === 'KeyM') {
+        this.sfx.init();
+        this.sfx.muted = !this.sfx.muted;
+        this.ui.setAudioMuted(this.sfx.muted);
+      } else if (code === 'KeyC') {
+        this.cub.followPlayer = !this.cub.followPlayer;
+        this.ui.setCubState(this.cub.followPlayer);
+        this.ui.showToast(this.cub.followPlayer ? 'Chhotu is following you!' : 'Chhotu returned to the Mansion.');
+      } else if (code === 'Escape') {
+        this.ui.closeModal();
+        this.ui.togglePhone(false);
+        this.ui.toggleHelp(false);
+      } else if (code === 'KeyF' && !this.ui.isAnyOverlayOpen()) {
+        this.toggleEnterExitVehicle();
+      } else if (code === 'KeyE' && !this.ui.isAnyOverlayOpen() && !this.activeVehicle) {
+        this.tryInteractZone();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      this.keys[e.code] = false;
+    });
+
+    // Smooth camera orbit via Pointer Lock OR Mouse Drag
+    this.canvas.addEventListener('click', () => {
+      if (!this.started || this.ui.isAnyOverlayOpen()) return;
+      this.sfx.init();
+      if (document.pointerLockElement !== this.canvas && this.canvas.requestPointerLock) {
+        try {
+          const p = this.canvas.requestPointerLock();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (_) {
+          // Pointer lock unavailable; mouse drag orbit still works
+        }
+      }
+    });
+
+    this.canvas.addEventListener('mousedown', () => {
+      this.draggingMouse = true;
+    });
+    window.addEventListener('mouseup', () => {
+      this.draggingMouse = false;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!this.started || this.ui.isAnyOverlayOpen()) return;
+      if (document.pointerLockElement === this.canvas || this.draggingMouse) {
+        this.camYaw -= e.movementX * 0.0032;
+        this.camPitch = Math.max(-0.25, Math.min(1.15, this.camPitch + e.movementY * 0.0028));
+        this.lastMouseMove = performance.now();
+      }
+    });
+
+    window.addEventListener('wheel', (e) => {
+      if (!this.started || this.ui.isAnyOverlayOpen()) return;
+      this.camDist = Math.max(4.0, Math.min(22.0, this.camDist + e.deltaY * 0.005));
+    }, { passive: true });
+  }
+
+  _setTouchMode(enabled) {
+    this.touchControls.enabled = enabled;
+    document.body.classList.toggle('touch-mode', enabled);
+    const mc = document.getElementById('mobile-controls');
+    if (mc) mc.classList.toggle('hidden', !enabled);
+    const btn = document.getElementById('btn-touch-toggle');
+    if (btn) btn.textContent = enabled ? '🕹️ Touch: ON' : '🕹️ Touch';
+  }
+
+  _bindTouchControls() {
+    const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 820;
+    this._setTouchMode(isTouchDevice);
+
+    const toggleBtn = document.getElementById('btn-touch-toggle');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        this._setTouchMode(!this.touchControls.enabled);
+      });
+    }
+
+    // Left Virtual Analog Joystick (Pointer Events work for both touch and mouse)
+    const joyZone = document.getElementById('joy-zone');
+    const joyKnob = document.getElementById('joy-knob');
+    if (joyZone && joyKnob) {
+      let joyPtrId = null;
+      const maxR = 42;
+      const resetJoy = () => {
+        joyPtrId = null;
+        this.touchControls.x = 0;
+        this.touchControls.y = 0;
+        joyKnob.style.transform = 'translate(0px, 0px)';
+      };
+      const updateJoy = (clientX, clientY) => {
+        const rect = joyZone.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        this.touchControls.x = dx / maxR;
+        this.touchControls.y = dy / maxR;
+        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      };
+
+      joyZone.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        this.sfx.init();
+        joyPtrId = e.pointerId;
+        if (joyZone.setPointerCapture) joyZone.setPointerCapture(e.pointerId);
+        updateJoy(e.clientX, e.clientY);
+      });
+      joyZone.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== joyPtrId) return;
+        updateJoy(e.clientX, e.clientY);
+      });
+      joyZone.addEventListener('pointerup', (e) => {
+        if (e.pointerId === joyPtrId) resetJoy();
+      });
+      joyZone.addEventListener('pointercancel', (e) => {
+        if (e.pointerId === joyPtrId) resetJoy();
+      });
+    }
+
+    // Touch Camera Orbit & Pinch Zoom on 3D Canvas
+    let camTouchId = null;
+    let lastTX = 0;
+    let lastTY = 0;
+    let lastPinchDist = null;
+
+    this.canvas.addEventListener('touchstart', (e) => {
+      if (!this.started || this.ui.isAnyOverlayOpen()) return;
+      this.sfx.init();
+      if (!this.touchControls.enabled) this._setTouchMode(true);
+
+      if (e.touches.length === 1 && camTouchId === null) {
+        const t = e.touches[0];
+        camTouchId = t.identifier;
+        lastTX = t.clientX;
+        lastTY = t.clientY;
+      } else if (e.touches.length === 2) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        lastPinchDist = Math.hypot(dx, dy);
+      }
+    }, { passive: true });
+
+    this.canvas.addEventListener('touchmove', (e) => {
+      if (!this.started || this.ui.isAnyOverlayOpen()) return;
+      if (e.touches.length === 2 && lastPinchDist !== null) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.hypot(dx, dy);
+        this.camDist = Math.max(4.0, Math.min(22.0, this.camDist - (dist - lastPinchDist) * 0.03));
+        lastPinchDist = dist;
+        return;
+      }
+      for (const t of e.touches) {
+        if (t.identifier === camTouchId) {
+          const dx = t.clientX - lastTX;
+          const dy = t.clientY - lastTY;
+          lastTX = t.clientX;
+          lastTY = t.clientY;
+          this.camYaw -= dx * 0.0055;
+          this.camPitch = Math.max(-0.25, Math.min(1.15, this.camPitch + dy * 0.0045));
+          this.lastMouseMove = performance.now();
+        }
+      }
+    }, { passive: true });
+
+    const endCamTouch = (e) => {
+      if (e.touches.length < 2) lastPinchDist = null;
+      let stillActive = false;
+      for (const t of e.touches) {
+        if (t.identifier === camTouchId) stillActive = true;
+      }
+      if (!stillActive) camTouchId = null;
+    };
+    this.canvas.addEventListener('touchend', endCamTouch, { passive: true });
+    this.canvas.addEventListener('touchcancel', endCamTouch, { passive: true });
+
+    // Mobile Action Buttons
+    const bindHoldBtn = (id, key) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        this.sfx.init();
+        this.touchControls[key] = true;
+      });
+      const release = () => { this.touchControls[key] = false; };
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('pointerleave', release);
+    };
+    bindHoldBtn('btn-m-jump', 'jump');
+    bindHoldBtn('btn-m-boost', 'boost');
+
+    const enterBtn = document.getElementById('btn-m-enter');
+    if (enterBtn) {
+      enterBtn.addEventListener('click', () => {
+        if (this.started && !this.ui.isAnyOverlayOpen()) this.toggleEnterExitVehicle();
+      });
+    }
+    const interactBtn = document.getElementById('btn-m-interact');
+    if (interactBtn) {
+      interactBtn.addEventListener('click', () => {
+        if (this.started && !this.ui.isAnyOverlayOpen() && !this.activeVehicle) this.tryInteractZone();
+      });
+    }
+  }
+
+  handleSpawnVehicle(catalogId, atGarage = false) {
+    if (this.activeVehicle) {
+      this.exitVehicle();
+    }
+    const spec = VEHICLE_CATALOG.find((v) => v.id === catalogId) || VEHICLE_CATALOG[0];
+    let sx, sz, syaw;
+    if (atGarage) {
+      sx = -479;
+      sz = -412;
+      syaw = 0.25;
+    } else {
+      const dist = spec.category === 'heli' ? 8.5 : 6.0;
+      sx = this.playerPos.x + Math.sin(this.playerYaw) * dist;
+      sz = this.playerPos.z + Math.cos(this.playerYaw) * dist;
+      syaw = this.playerYaw + Math.PI / 2;
+    }
+
+    const resolved = this.world.resolveCollision(sx, this.playerPos.y + 1, sz, 2.2);
+    const veh = this.vehicleMgr.spawnVehicle(catalogId, resolved.x, resolved.z, syaw, false);
+    this._createSpawnRing(resolved.x, getTerrainHeight(resolved.x, resolved.z) + 0.15, resolved.z);
+    this.sfx.chime(580);
+    this.ui.showToast(`${spec.icon} ${spec.name} delivered!`);
+    this.ui.togglePhone(false);
+    return veh;
+  }
+
+  _createSpawnRing(x, y, z) {
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.6, 3.2, 32),
+      new THREE.MeshBasicMaterial({ color: 0xffe28a, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(x, y, z);
+    this.scene.add(ring);
+    this.spawnEffects.push({ mesh: ring, age: 0 });
+  }
+
+  teleportTo(x, z, label) {
+    if (this.activeVehicle) this.exitVehicle();
+    const y = getTerrainHeight(x, z);
+    this.playerPos.set(x, y, z);
+    this.playerVelY = 0;
+    this.sfx.chime(720);
+    this.ui.showToast(`Arrived at ${label}`);
+  }
+
+  toggleEnterExitVehicle() {
+    if (this.activeVehicle) {
+      this.exitVehicle();
+      return;
+    }
+    let near = this.vehicleMgr.findNearestVehicle(this.playerPos, 6.2);
+    if (!near) return;
+
+    if (near.isTraffic) {
+      near = this.vehicleMgr.claimTrafficCar(near);
+    }
+
+    this.activeVehicle = near;
+    near.occupied = true;
+    this.sfx.chime(500);
+    this.ui.showToast(`Entered ${near.spec.name}`);
+  }
+
+  exitVehicle() {
+    const v = this.activeVehicle;
+    if (!v) return;
+    v.occupied = false;
+    const exitX = v.mesh.position.x + Math.cos(v.yaw) * 2.7;
+    const exitZ = v.mesh.position.z - Math.sin(v.yaw) * 2.7;
+    const resolved = this.world.resolveCollision(exitX, v.mesh.position.y + 0.5, exitZ, 0.8);
+    this.playerPos.set(resolved.x, Math.max(getTerrainHeight(resolved.x, resolved.z), v.mesh.position.y), resolved.z);
+    this.playerVelY = 0;
+    this.activeVehicle = null;
+    this.sheru.group.rotation.set(0, this.playerYaw, 0);
+  }
+
+  tryInteractZone() {
+    for (const it of this.world.interactables) {
+      const d = Math.hypot(this.playerPos.x - it.x, this.playerPos.z - it.z);
+      if (d <= it.radius && Math.abs(this.playerPos.y - it.y) < 3) {
+        if (it.id === 'wardrobe') this.ui.openWardrobeModal();
+        else if (it.id === 'garage') this.ui.openGarageModal();
+        return;
+      }
+    }
+  }
+
+  _getControls() {
+    if (!this.started || this.ui.isAnyOverlayOpen()) {
+      return { forward: false, backward: false, left: false, right: false, strafeLeft: false, strafeRight: false, sprint: false, jump: false };
+    }
+    const joyMag = Math.hypot(this.touchControls.x, this.touchControls.y);
+    return {
+      forward: !!(this.keys.KeyW || this.keys.ArrowUp || this.touchControls.y < -0.22),
+      backward: !!(this.keys.KeyS || this.keys.ArrowDown || this.touchControls.y > 0.22),
+      left: !!(this.keys.KeyA || this.keys.ArrowLeft || this.touchControls.x < -0.22),
+      right: !!(this.keys.KeyD || this.keys.ArrowRight || this.touchControls.x > 0.22),
+      strafeLeft: !!this.keys.KeyQ,
+      strafeRight: !!this.keys.KeyE,
+      sprint: !!(this.keys.ShiftLeft || this.keys.ShiftRight || this.touchControls.boost || (!this.activeVehicle && joyMag > 0.78)),
+      jump: !!(this.keys.Space || this.touchControls.jump)
+    };
+  }
+
+  _updatePlayerOnFoot(dt, controls) {
+    let moveZ = (controls.forward ? 1 : 0) - (controls.backward ? 1 : 0);
+    let moveX = (controls.right ? 1 : 0) - (controls.left ? 1 : 0);
+
+    // Camera forward projected onto XZ plane
+    const camFwdX = -Math.sin(this.camYaw);
+    const camFwdZ = -Math.cos(this.camYaw);
+    const camRightX = Math.cos(this.camYaw);
+    const camRightZ = -Math.sin(this.camYaw);
+
+    let dirX = camFwdX * moveZ + camRightX * moveX;
+    let dirZ = camFwdZ * moveZ + camRightZ * moveX;
+    const len = Math.hypot(dirX, dirZ);
+
+    let horizSpeed = 0;
+    if (len > 0.01) {
+      dirX /= len;
+      dirZ /= len;
+      horizSpeed = controls.sprint ? 12.8 : 6.4;
+
+      const targetYaw = Math.atan2(dirX, dirZ);
+      let diff = targetYaw - this.playerYaw;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      this.playerYaw += diff * Math.min(1, dt * 12);
+    }
+
+    const nextX = this.playerPos.x + dirX * horizSpeed * dt;
+    const nextZ = this.playerPos.z + dirZ * horizSpeed * dt;
+    let resolved = this.world.resolveCollision(nextX, this.playerPos.y + 0.5, nextZ, 0.65);
+    if (this.world.resolveTrafficCollision) {
+      resolved = this.world.resolveTrafficCollision(resolved.x, resolved.z, 0.65);
+    }
+
+    this.playerPos.x = resolved.x;
+    this.playerPos.z = resolved.z;
+
+    if (controls.jump && this.isGrounded) {
+      this.playerVelY = 8.4;
+      this.isGrounded = false;
+    }
+
+    this.playerVelY -= 22 * dt;
+    this.playerPos.y += this.playerVelY * dt;
+
+    const groundY = Math.max(-0.4, getTerrainHeight(this.playerPos.x, this.playerPos.z));
+    if (this.playerPos.y <= groundY) {
+      this.playerPos.y = groundY;
+      this.playerVelY = 0;
+      this.isGrounded = true;
+    }
+
+    this.sheru.group.visible = true;
+    this.sheru.group.position.copy(this.playerPos);
+    this.sheru.group.rotation.set(0, this.playerYaw, 0);
+    this.sheru.updateAnimation(dt, horizSpeed, this.isGrounded, null);
+  }
+
+  _syncPlayerInVehicle(dt) {
+    const v = this.activeVehicle;
+    v.mesh.updateMatrixWorld(true);
+    const worldSeat = new THREE.Vector3();
+    const worldQuat = new THREE.Quaternion();
+    if (v.riderAnchor) {
+      v.riderAnchor.getWorldPosition(worldSeat);
+      v.riderAnchor.getWorldQuaternion(worldQuat);
+    } else {
+      worldSeat.copy(v.seatOffset).applyQuaternion(v.mesh.quaternion).add(v.mesh.position);
+      worldQuat.copy(v.mesh.quaternion);
+    }
+    this.playerPos.copy(worldSeat);
+    this.playerYaw = v.yaw;
+
+    // Show Sheru seated cleanly on open superbikes & inside helicopter cockpits
+    this.sheru.group.visible = v.category !== 'car';
+    if (this.sheru.group.visible) {
+      this.sheru.group.position.copy(worldSeat);
+      this.sheru.group.quaternion.copy(worldQuat);
+      this.sheru.updateAnimation(dt, Math.abs(v.speed), true, v.category);
+    }
+  }
+
+  _updateCamera(dt) {
+    if (this.activeVehicle && Math.abs(this.activeVehicle.speed) > 1.5 && performance.now() - this.lastMouseMove > 1300) {
+      const targetCamYaw = this.activeVehicle.yaw + Math.PI;
+      let diff = targetCamYaw - this.camYaw;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      this.camYaw += diff * Math.min(1, dt * 2.4);
+    }
+
+    const focus = this.activeVehicle
+      ? this.activeVehicle.mesh.position.clone().add(new THREE.Vector3(0, 1.8, 0))
+      : this.playerPos.clone().add(new THREE.Vector3(0, 1.85, 0));
+
+    this.camTarget.lerp(focus, Math.min(1, dt * 14));
+
+    const insideMansion = !this.activeVehicle
+      && Math.abs(this.playerPos.x - MANSION_POS.x) < 17.5
+      && this.playerPos.z < MANSION_POS.z - 15.3
+      && this.playerPos.z > MANSION_POS.z - 30.8
+      && this.playerPos.y >= MANSION_POS.y - 1;
+
+    const extraDist = this.activeVehicle
+      ? (this.activeVehicle.category === 'heli' ? 6.5 : 2.8)
+      : 0;
+    const dist = insideMansion ? Math.min(this.camDist, 4.4) : (this.camDist + extraDist);
+
+    const horizDist = Math.cos(this.camPitch) * dist;
+    let camX = this.camTarget.x + Math.sin(this.camYaw) * horizDist;
+    let camZ = this.camTarget.z + Math.cos(this.camYaw) * horizDist;
+    let camY = this.camTarget.y + Math.sin(this.camPitch) * dist;
+
+    if (insideMansion) {
+      camX = Math.max(MANSION_POS.x - 16.4, Math.min(MANSION_POS.x + 16.4, camX));
+      camZ = Math.max(MANSION_POS.z - 29.4, Math.min(MANSION_POS.z - 15.8, camZ));
+      camY = Math.min(MANSION_POS.y + 10.2, camY);
+    }
+
+    const minGroundY = getTerrainHeight(camX, camZ) + 0.8;
+    if (camY < minGroundY) camY = minGroundY;
+
+    this.camera.position.set(camX, camY, camZ);
+    this.camera.lookAt(this.camTarget);
+  }
+
+  _updatePrompts() {
+    const mEnter = document.getElementById('btn-m-enter');
+    const mInteract = document.getElementById('btn-m-interact');
+    const mBoost = document.getElementById('btn-m-boost');
+    const mJump = document.getElementById('btn-m-jump');
+
+    if (!this.started || this.ui.isAnyOverlayOpen()) {
+      this.ui.setPrompt(null);
+      if (mEnter) mEnter.classList.add('hidden');
+      if (mInteract) mInteract.classList.add('hidden');
+      return;
+    }
+
+    if (this.activeVehicle) {
+      this.ui.setPrompt(null);
+      if (mInteract) mInteract.classList.add('hidden');
+      if (mEnter) {
+        mEnter.textContent = '🚪 Exit';
+        mEnter.classList.remove('hidden');
+      }
+      if (mJump) mJump.textContent = this.activeVehicle.category === 'heli' ? '▲' : '🛑';
+      if (mBoost) mBoost.textContent = this.activeVehicle.category === 'heli' ? '▼' : '⚡';
+      return;
+    }
+
+    if (mJump) mJump.textContent = '▲';
+    if (mBoost) mBoost.textContent = '⚡';
+
+    // Check interactables (Wardrobe / Garage)
+    for (const it of this.world.interactables) {
+      const d = Math.hypot(this.playerPos.x - it.x, this.playerPos.z - it.z);
+      if (d <= it.radius && Math.abs(this.playerPos.y - it.y) < 3) {
+        this.ui.setPrompt(it.prompt);
+        if (mInteract) {
+          mInteract.textContent = `✨ ${it.id === 'garage' ? 'Garage' : 'Wardrobe'}`;
+          mInteract.classList.remove('hidden');
+        }
+        if (mEnter) mEnter.classList.add('hidden');
+        return;
+      }
+    }
+    if (mInteract) mInteract.classList.add('hidden');
+
+    // Check nearby vehicle (including NPC street traffic)
+    const nearVeh = this.vehicleMgr.findNearestVehicle(this.playerPos, 6.2);
+    if (nearVeh) {
+      this.ui.setPrompt(`Press [F] to enter ${nearVeh.spec.name}`);
+      if (mEnter) {
+        mEnter.textContent = `${nearVeh.spec.icon} Enter`;
+        mEnter.classList.remove('hidden');
+      }
+      return;
+    }
+
+    if (mEnter) mEnter.classList.add('hidden');
+    this.ui.setPrompt(null);
+  }
+
+  _animate() {
+    requestAnimationFrame(() => this._animate());
+    const dt = Math.min(0.05, this.clock.getDelta());
+    const elapsed = this.clock.elapsedTime;
+    const controls = this._getControls();
+
+    this.world.update(dt, elapsed, this.playerPos);
+    this.vehicleMgr.updateVehicles(dt, this.activeVehicle, controls);
+
+    if (this.activeVehicle) {
+      this._syncPlayerInVehicle(dt);
+    } else {
+      this._updatePlayerOnFoot(dt, controls);
+    }
+
+    this.cub.update(dt, this.playerPos, !!this.activeVehicle);
+    this._updateCamera(dt);
+    this._updatePrompts();
+    this.sfx.updateEngine(this.activeVehicle);
+
+    // Animate golden spawn rings
+    for (let i = this.spawnEffects.length - 1; i >= 0; i--) {
+      const fx = this.spawnEffects[i];
+      fx.age += dt;
+      const scale = 1 + fx.age * 2.2;
+      fx.mesh.scale.set(scale, scale, 1);
+      fx.mesh.material.opacity = Math.max(0, 0.9 - fx.age * 1.4);
+      if (fx.age > 0.7) {
+        this.scene.remove(fx.mesh);
+        this.spawnEffects.splice(i, 1);
+      }
+    }
+
+    if (this.started) {
+      this.ui.updateHUD({
+        playerPos: this.playerPos,
+        playerYaw: this.playerYaw,
+        activeVehicle: this.activeVehicle,
+        world: this.world,
+        vehicles: this.vehicleMgr.vehicles
+      });
+    }
+
+    this.renderer.render(this.scene, this.camera);
+  }
+}
+
+new SheruGame();

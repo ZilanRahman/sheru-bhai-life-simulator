@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Sheru Bhai Life Simulator — 3D Open World</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 3D Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Start / Splash Overlay -->
+  <div id="splash-screen" class="splash-screen">
+    <div class="splash-card">
+      <div class="splash-art-wrap">
+        <img src="sheru_bhai.jpg" alt="Sheru Bhai" class="splash-art" />
+        <div class="splash-badge">OPEN-WORLD 3D SANDBOX</div>
+      </div>
+      <div class="splash-content">
+        <div class="brand-kicker">ROYAL WHITE LION EDITION</div>
+        <h1 class="splash-title">SHERU BHAI<br /><span>LIFE SIMULATOR</span></h1>
+        <p class="splash-desc">
+          Rule the tropical coastline in your white-and-gold tailored suit. Cruise down city boulevards,
+          hit the golden beach, customize your drip in the mansion wardrobe, and summon supercars, superbikes,
+          and helicopters straight from your Golden Smartphone.
+        </p>
+
+        <div class="controls-grid">
+          <div><kbd>W A S D</kbd> Move / Drive / Fly</div>
+          <div><kbd>Mouse</kbd> Look / Rotate Camera</div>
+          <div><kbd>Shift</kbd> Sprint / Nitro / Descend</div>
+          <div><kbd>Space</kbd> Jump / Brake / Ascend</div>
+          <div><kbd>F</kbd> Enter / Exit Vehicle</div>
+          <div><kbd>E</kbd> Mansion Wardrobe / Garage</div>
+          <div><kbd>P</kbd> Toggle Golden Phone</div>
+          <div><kbd>C</kbd> Toggle Cub Follow</div>
+        </div>
+
+        <button id="btn-play" class="btn-gold-primary">ENTER SHERU'S WORLD</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main HUD -->
+  <div id="hud" class="hud hidden">
+    <!-- Top-Left: Mini-Map Radar -->
+    <div class="radar-panel">
+      <div class="radar-ring">
+        <canvas id="minimap-canvas" width="190" height="190"></canvas>
+        <div class="radar-north">N</div>
+      </div>
+      <div id="zone-label" class="zone-label">HILLTOP MANSION</div>
+    </div>
+
+    <!-- Top-Right: Sheru Status & Quick Actions -->
+    <div class="status-panel">
+      <div class="status-card">
+        <div class="status-avatar">🦁</div>
+        <div class="status-info">
+          <div class="status-name">SHERU BHAI</div>
+          <div class="status-sub" id="status-mode">ON FOOT • ROYAL SWAG</div>
+        </div>
+        <div class="status-cash" id="status-cash">$ 9,999,999</div>
+      </div>
+      <div class="quick-buttons">
+        <button id="btn-phone-toggle" class="hud-pill" title="Open Golden Phone (P)">📱 Golden Phone <kbd>P</kbd></button>
+        <button id="btn-wardrobe-quick" class="hud-pill" title="Open Wardrobe (U)">👔 Wardrobe <kbd>U</kbd></button>
+        <button id="btn-cub-toggle" class="hud-pill" title="Toggle Chhotu Cub Follow (C)">🐾 Cub: <span id="cub-state-text">Home</span></button>
+        <button id="btn-audio-toggle" class="hud-pill" title="Toggle Sound (M)">🔊 Sound</button>
+        <button id="btn-touch-toggle" class="hud-pill" title="Toggle On-Screen Touch Controls">🕹️ Touch</button>
+        <button id="btn-help-toggle" class="hud-pill" title="Controls (H)">❔ Help</button>
+      </div>
+    </div>
+
+    <!-- Center Interaction Prompt -->
+    <div id="interact-prompt" class="interact-prompt hidden"></div>
+
+    <!-- Toast Notification -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Bottom-Left: Compact Controls Hint -->
+    <div id="controls-hint" class="controls-hint">
+      <span><kbd>Click</kbd> Lock Mouse</span>
+      <span><kbd>WASD</kbd> Move</span>
+      <span><kbd>F</kbd> Enter/Exit</span>
+      <span><kbd>P</kbd> Phone</span>
+      <span><kbd>Scroll</kbd> Zoom</span>
+    </div>
+
+    <!-- Bottom-Center / Right: Vehicle Speedometer -->
+    <div id="vehicle-hud" class="vehicle-hud hidden">
+      <div class="veh-name" id="veh-hud-name">AURUM GT</div>
+      <div class="veh-metrics">
+        <span class="veh-speed" id="veh-hud-speed">0</span>
+        <span class="veh-unit" id="veh-hud-unit">KM/H</span>
+      </div>
+      <div class="veh-extra" id="veh-hud-extra">SPACE: Brake • SHIFT: Boost • F: Exit</div>
+    </div>
+
+    <!-- Mobile Touch Controls (auto-shown on touch devices or via Touch toggle) -->
+    <div id="mobile-controls" class="mobile-controls hidden">
+      <div id="joy-zone" class="joy-zone">
+        <div id="joy-base" class="joy-base">
+          <div id="joy-knob" class="joy-knob"></div>
+        </div>
+      </div>
+      <div class="mobile-actions">
+        <button id="btn-m-interact" class="m-btn m-btn-interact hidden">✨ Use</button>
+        <button id="btn-m-enter" class="m-btn m-btn-enter hidden">🚗 Enter</button>
+        <div class="mobile-action-row">
+          <button id="btn-m-boost" class="m-btn">⚡</button>
+          <button id="btn-m-jump" class="m-btn m-btn-gold">▲</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Golden Smartphone Overlay -->
+  <div id="phone-panel" class="phone-panel hidden">
+    <div class="phone-bezel">
+      <div class="phone-speaker"></div>
+      <div class="phone-screen">
+        <div class="phone-statusbar">
+          <span id="phone-time">14:20</span>
+          <span class="phone-brand">SHERU GOLD OS</span>
+          <span>5G 🔋100%</span>
+        </div>
+
+        <!-- Phone Tabs -->
+        <div class="phone-tabs">
+          <button class="phone-tab active" data-tab="motors">🏎️ Motors</button>
+          <button class="phone-tab" data-tab="style">👔 Style</button>
+          <button class="phone-tab" data-tab="gps">📍 GPS</button>
+        </div>
+
+        <!-- Tab: Sheru Motors (Instant Spawn) -->
+        <div id="tab-motors" class="phone-tab-content active">
+          <div class="phone-section-title">INSTANT DELIVERY SPAWNER</div>
+          <div class="spawn-list" id="phone-spawn-list"></div>
+          <div class="phone-footer-actions">
+            <button id="btn-clear-vehicles" class="phone-btn-outline">🧹 Clear Extra Vehicles</button>
+          </div>
+        </div>
+
+        <!-- Tab: Style / Wardrobe -->
+        <div id="tab-style" class="phone-tab-content">
+          <div class="phone-section-title">SHERU'S ROYAL DRIP</div>
+          <div class="style-group-label">Tailored Suit</div>
+          <div class="style-options" id="phone-suit-options"></div>
+          <div class="style-group-label">Sunglasses</div>
+          <div class="style-options" id="phone-glasses-options"></div>
+          <div class="style-group-label">Gold & Bling</div>
+          <div class="style-options" id="phone-chain-options"></div>
+        </div>
+
+        <!-- Tab: GPS / Fast Travel -->
+        <div id="tab-gps" class="phone-tab-content">
+          <div class="phone-section-title">OPEN WORLD DESTINATIONS</div>
+          <div class="gps-list" id="phone-gps-list"></div>
+        </div>
+
+        <button id="btn-phone-close" class="phone-home-bar" title="Close Phone (P)"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mansion Wardrobe / Garage Modal -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="modal-kicker" id="modal-kicker">HILLTOP MANSION</div>
+          <h2 id="modal-title">ROYAL WARDROBE</h2>
+        </div>
+        <button id="btn-modal-close" class="modal-close">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="help-overlay" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="modal-kicker">SHERU BHAI GUIDE</div>
+          <h2>CONTROLS & FEATURES</h2>
+        </div>
+        <button id="btn-help-close" class="modal-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="help-columns">
+          <div class="help-box">
+            <h3>🦁 On Foot</h3>
+            <ul>
+              <li><b>W A S D / Arrows</b>: Walk in camera direction</li>
+              <li><b>Hold Shift</b>: Sprint with swag</li>
+              <li><b>Space</b>: Jump</li>
+              <li><b>F</b>: Enter nearby Car, Bike, or Helicopter</li>
+              <li><b>E</b>: Interact at Mansion Wardrobe or Garage</li>
+              <li><b>C</b>: Call / Dismiss Chhotu (Lion Cub)</li>
+            </ul>
+          </div>
+          <div class="help-box">
+            <h3>🏎️ Cars & 🏍️ Superbikes</h3>
+            <ul>
+              <li><b>W / S</b>: Accelerate / Reverse</li>
+              <li><b>A / D</b>: Steer (Superbikes lean!)</li>
+              <li><b>Shift</b>: Gold Nitro Boost</li>
+              <li><b>Space</b>: Handbrake / Drift</li>
+              <li><b>F</b>: Exit Vehicle</li>
+            </ul>
+          </div>
+          <div class="help-box">
+            <h3>🚁 Helicopters</h3>
+            <ul>
+              <li><b>Space</b>: Ascend / Takeoff</li>
+              <li><b>Shift</b>: Descend / Land</li>
+              <li><b>W / S</b>: Pitch Forward / Backward</li>
+              <li><b>A / D</b>: Yaw Left / Right</li>
+              <li><b>Q / E</b>: Strafe Left / Right</li>
+            </ul>
+          </div>
+          <div class="help-box">
+            <h3>📱 Camera & Golden Phone</h3>
+            <ul>
+              <li><b>Click Game</b>: Smooth mouse-look (or drag mouse)</li>
+              <li><b>Mouse Wheel</b>: Zoom camera in / out</li>
+              <li><b>P</b>: Open / Close Golden Smartphone</li>
+              <li><b>U</b>: Quick Wardrobe</li>
+              <li><b>M</b>: Mute / Unmute Engine & UI Audio</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
