@@ -54,6 +54,46 @@ export const LOCATIONS = [
     color: '#60a5fa'
   },
   {
+    id: 'school',
+    name: 'Sheru Royal School',
+    desc: 'Clocktower campus & basketball court',
+    x: 80,
+    z: -375,
+    color: '#fb923c'
+  },
+  {
+    id: 'college',
+    name: 'Sheru City College',
+    desc: 'Grand domed university & quad',
+    x: -80,
+    z: -512,
+    color: '#38bdf8'
+  },
+  {
+    id: 'hospital',
+    name: 'Bhai General Hospital',
+    desc: 'Medical center, ER bay & helipad',
+    x: 240,
+    z: -512,
+    color: '#ef4444'
+  },
+  {
+    id: 'police',
+    name: 'Sheru Police HQ',
+    desc: 'Central city precinct & patrol',
+    x: 390,
+    z: -512,
+    color: '#818cf8'
+  },
+  {
+    id: 'suburb',
+    name: 'Sheru Suburb (20 Houses)',
+    desc: 'West residential homes & South villas',
+    x: -388,
+    z: -155,
+    color: '#a3e635'
+  },
+  {
     id: 'airport',
     name: 'Sheru International Airport',
     desc: 'Open tarmac runway & VIP hangars',
@@ -139,6 +179,12 @@ export function getZoneName(x, z) {
   }
   const distMansion = Math.hypot(x - MANSION_CENTER.x, z - MANSION_CENTER.z);
   if (distMansion < 75) return 'HILLTOP MANSION';
+  if (x > 195 && x < 285 && z < -495 && z > -590) return 'BHAI GENERAL HOSPITAL';
+  if (x > -130 && x < -30 && z < -495 && z > -595) return 'SHERU CITY COLLEGE';
+  if (x > 10 && x < 150 && z > -470 && z < -330) return 'SHERU ROYAL SCHOOL';
+  if (x > 350 && x < 430 && z < -495 && z > -585) return 'SHERU POLICE HQ';
+  if (x > -440 && x < -335 && z > -275 && z < 15) return 'SHERU RESIDENTIAL SUBURB';
+  if (z > 495 && z < 560 && x > -300 && x < 445) return 'PALM MARINA VILLAS';
   if (x > BEACH_X) return 'GOLDEN BEACH';
   if (x > 442 && x <= BEACH_X) return 'COASTAL HIGHWAY';
   if (x < -360 && z > 100 && z < 440) return 'SHERU INTL AIRPORT';
@@ -173,6 +219,8 @@ export class OpenWorld {
     this._buildMansion();
     this._buildAirport();
     this._buildCity();
+    this._buildCivicCampuses();
+    this._buildHouses();
     this._buildBillboards();
     this._buildTraffic();
   }
@@ -461,6 +509,11 @@ export class OpenWorld {
       const midX = (startX + endX) / 2;
       addRoadSegment(midX, sz, len, 16, true);
     }
+
+    // West Residential Suburb Street (serves the 10 West Houses & Fire Station)
+    addRoadSegment(-388, -125, 12, 260, false);
+    addRoadSegment(-354, -160, 56, 12, true);
+    addRoadSegment(-354, 0, 56, 12, true);
 
     // Scenic Hilltop Ramp from Mansion (-460, -378) down to West Highlands Ave (-320, -320)
     const segs = 40;
@@ -986,15 +1039,9 @@ export class OpenWorld {
     let idx = 0;
     for (const bx of colCenters) {
       for (const bz of rowCenters) {
-        // Leave North-West corner near Mansion clear & keep a couple parks open
+        // Leave North-West corner near Mansion clear & reserve (80,-400) for Sheru Royal School
         if (bx === -240 && bz === -400) continue;
-        if (bx === 80 && bz === -400) {
-          // Royal City Park block with palms
-          for (const [px, pz] of [[-25, -25], [25, -25], [-25, 25], [25, 25]]) {
-            this._addPalmTree(bx + px, 0, bz + pz, 1.2);
-          }
-          continue;
-        }
+        if (bx === 80 && bz === -400) continue;
 
         const pal = palettes[idx % palettes.length];
         idx++;
@@ -1037,6 +1084,277 @@ export class OpenWorld {
         });
       }
     }
+  }
+
+  _buildCivicCampuses() {
+    const winMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.12, metalness: 0.85, emissive: 0x93c5fd, emissiveIntensity: 0.2 });
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b83a, metalness: 0.85, roughness: 0.2 });
+
+    // 1. SHERU ROYAL SCHOOL at (80, -400)
+    {
+      const g = new THREE.Group();
+      const brick = new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.68 });
+      const trim = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.45 });
+
+      const main = new THREE.Mesh(new THREE.BoxGeometry(56, 12, 22), brick);
+      main.position.set(0, 6, -15);
+      main.castShadow = true;
+      main.receiveShadow = true;
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(58, 1.2, 24), trim);
+      roof.position.set(0, 12.6, -15);
+
+      const wingL = new THREE.Mesh(new THREE.BoxGeometry(14, 10, 18), brick);
+      wingL.position.set(-21, 5, 4);
+      wingL.castShadow = true;
+      const wingR = wingL.clone();
+      wingR.position.x = 21;
+
+      const clockTower = new THREE.Mesh(new THREE.BoxGeometry(7, 10, 7), trim);
+      clockTower.position.set(0, 17, -15);
+      clockTower.castShadow = true;
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(5.2, 6, 4), goldMat);
+      spire.rotation.y = Math.PI / 4;
+      spire.position.set(0, 25, -15);
+
+      const wBand = new THREE.Mesh(new THREE.BoxGeometry(52, 2.8, 22.3), winMat);
+      wBand.position.set(0, 7.2, -15);
+      const wBandLow = wBand.clone();
+      wBandLow.position.y = 3.2;
+
+      const court = new THREE.Mesh(new THREE.BoxGeometry(28, 0.14, 16), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.8 }));
+      court.position.set(0, 0.08, 34);
+      const courtLine = new THREE.Mesh(new THREE.BoxGeometry(26, 0.04, 14), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+      courtLine.position.set(0, 0.16, 34);
+
+      const bus = new THREE.Group();
+      const busBody = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.6, 8.2), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35 }));
+      busBody.position.y = 1.7;
+      busBody.castShadow = true;
+      const busGlass = new THREE.Mesh(new THREE.BoxGeometry(2.86, 0.9, 7.0), winMat);
+      busGlass.position.y = 2.2;
+      bus.add(busBody, busGlass);
+      bus.position.set(-24, 0, 26);
+      bus.rotation.y = Math.PI / 2;
+
+      const sign = this._makeSignSprite('SHERU ROYAL SCHOOL', '#fb923c');
+      sign.position.set(0, 15.5, -2);
+
+      g.add(main, roof, wingL, wingR, clockTower, spire, wBand, wBandLow, court, courtLine, bus, sign);
+      g.position.set(80, 0, -400);
+      this.scene.add(g);
+      this._addCollider(80, -415, 56, 22, 16);
+      this._addCollider(59, -396, 14, 18, 12);
+      this._addCollider(101, -396, 14, 18, 12);
+      this.buildingRects.push({ x: 80, z: -415, w: 56, d: 22 });
+    }
+
+    // 2. BHAI GENERAL HOSPITAL at (240, -548) facing North Uptown St (Z = -480)
+    {
+      const g = new THREE.Group();
+      const hospBlue = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, roughness: 0.3 });
+      const redCrossMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+
+      const base = new THREE.Mesh(new THREE.BoxGeometry(62, 22, 32), whiteMat);
+      base.position.set(0, 11, 0);
+      base.castShadow = true;
+      base.receiveShadow = true;
+
+      for (const fy of [5, 10.5, 16]) {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(62.4, 2.4, 32.4), winMat);
+        band.position.y = fy;
+        g.add(band);
+      }
+
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(20, 0.8, 10), hospBlue);
+      canopy.position.set(0, 5.2, 20);
+      for (const px of [-8, 8]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 5.2, 10), whiteMat);
+        post.position.set(px, 2.6, 24);
+        g.add(post);
+      }
+
+      const crossV = new THREE.Mesh(new THREE.BoxGeometry(1.8, 5.4, 0.4), redCrossMat);
+      crossV.position.set(0, 18.5, 16.2);
+      const crossH = new THREE.Mesh(new THREE.BoxGeometry(5.4, 1.8, 0.4), redCrossMat);
+      crossH.position.set(0, 18.5, 16.2);
+
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 7.5, 0.25, 28), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+      pad.position.set(0, 22.15, 0);
+      const padH1 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.05, 4.4), redCrossMat);
+      padH1.position.set(-1.5, 22.3, 0);
+      const padH2 = padH1.clone();
+      padH2.position.x = 1.5;
+      const padHBar = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.05, 0.8), redCrossMat);
+      padHBar.position.set(0, 22.3, 0);
+
+      const amb = new THREE.Group();
+      const ambBody = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.2, 5.4), whiteMat);
+      ambBody.position.y = 1.5;
+      ambBody.castShadow = true;
+      const ambStripe = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.45, 5.44), redCrossMat);
+      ambStripe.position.y = 1.4;
+      amb.add(ambBody, ambStripe);
+      amb.position.set(-16, 0, 24);
+      amb.rotation.y = Math.PI / 2;
+
+      const sign = this._makeSignSprite('BHAI HOSPITAL', '#ef4444');
+      sign.position.set(0, 26.5, 16);
+
+      g.add(base, canopy, crossV, crossH, pad, padH1, padH2, padHBar, amb, sign);
+      g.position.set(240, 0, -548);
+      this.scene.add(g);
+      this._addCollider(240, -548, 62, 32, 24);
+      this.buildingRects.push({ x: 240, z: -548, w: 62, d: 32 });
+    }
+
+    // 3. SHERU CITY COLLEGE at (-80, -548) facing North Uptown St (Z = -480)
+    {
+      const g = new THREE.Group();
+      const stone = new THREE.MeshStandardMaterial({ color: 0xf5f5f4, roughness: 0.4 });
+      const domeMat = new THREE.MeshStandardMaterial({ color: 0x0d9488, metalness: 0.55, roughness: 0.3 });
+
+      const hall = new THREE.Mesh(new THREE.BoxGeometry(66, 15, 28), stone);
+      hall.position.set(0, 7.5, 0);
+      hall.castShadow = true;
+      hall.receiveShadow = true;
+
+      for (const fy of [4.2, 9.6]) {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(66.4, 2.6, 28.4), winMat);
+        band.position.y = fy;
+        g.add(band);
+      }
+
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 9.5, 4.5, 20), stone);
+      drum.position.set(0, 17.2, 0);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(8.5, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), domeMat);
+      dome.position.set(0, 19.4, 0);
+
+      const portico = new THREE.Mesh(new THREE.BoxGeometry(20, 1.0, 7), stone);
+      portico.position.set(0, 11.5, 17);
+      for (const cx of [-7, -2.5, 2.5, 7]) {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 11, 14), stone);
+        col.position.set(cx, 5.5, 19);
+        col.castShadow = true;
+        g.add(col);
+      }
+
+      const walkway = new THREE.Mesh(new THREE.BoxGeometry(10, 0.12, 36), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }));
+      walkway.position.set(0, 0.06, 36);
+
+      const sign = this._makeSignSprite('SHERU CITY COLLEGE', '#38bdf8');
+      sign.position.set(0, 29, 8);
+
+      g.add(hall, drum, dome, portico, walkway, sign);
+      g.position.set(-80, 0, -548);
+      this.scene.add(g);
+      this._addCollider(-80, -548, 66, 28, 22);
+      this.buildingRects.push({ x: -80, z: -548, w: 66, d: 28 });
+    }
+
+    // 4. SHERU POLICE HQ at (390, -546) & CENTRAL FIRE STATION at (-390, 42)
+    {
+      const pg = new THREE.Group();
+      const blueMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.35 });
+      const pBody = new THREE.Mesh(new THREE.BoxGeometry(46, 14, 24), whiteMat);
+      pBody.position.set(0, 7, 0);
+      pBody.castShadow = true;
+      const pTrim = new THREE.Mesh(new THREE.BoxGeometry(46.6, 2.2, 24.6), blueMat);
+      pTrim.position.y = 13.2;
+      const pWin = new THREE.Mesh(new THREE.BoxGeometry(46.3, 3.0, 24.3), winMat);
+      pWin.position.y = 7.5;
+      const pSign = this._makeSignSprite('POLICE HQ', '#60a5fa');
+      pSign.position.set(0, 18, 12);
+      pg.add(pBody, pTrim, pWin, pSign);
+      pg.position.set(390, 0, -546);
+      this.scene.add(pg);
+      this._addCollider(390, -546, 46, 24, 16);
+      this.buildingRects.push({ x: 390, z: -546, w: 46, d: 24 });
+
+      const fg = new THREE.Group();
+      const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 });
+      const fBody = new THREE.Mesh(new THREE.BoxGeometry(30, 10, 20), redMat);
+      fBody.position.set(0, 5, 0);
+      fBody.castShadow = true;
+      const fTrim = new THREE.Mesh(new THREE.BoxGeometry(30.6, 1.4, 20.6), whiteMat);
+      fTrim.position.y = 9.8;
+      const fDoor = new THREE.Mesh(new THREE.BoxGeometry(16, 5.5, 0.5), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+      fDoor.position.set(0, 2.75, -10.1);
+      const fSign = this._makeSignSprite('FIRE STATION', '#f87171');
+      fSign.position.set(0, 14, -10);
+      fg.add(fBody, fTrim, fDoor, fSign);
+      fg.position.set(-390, 0, 42);
+      this.scene.add(fg);
+      this._addCollider(-390, 42, 30, 20, 12);
+      this.buildingRects.push({ x: -390, z: 42, w: 30, d: 20 });
+    }
+  }
+
+  _buildHouses() {
+    // 10 Houses in West Residential Suburb (along X = -388 street)
+    const westZs = [-235, -200, -125, -90, -55];
+    let houseIdx = 0;
+    for (const z of westZs) {
+      this._addHouse(-414, z, Math.PI / 2, houseIdx++);
+      this._addHouse(-362, z, -Math.PI / 2, houseIdx++);
+    }
+
+    // 10 Luxury Marina Villas along South Marina Rd (Z = 480)
+    const southXs = [-275, -210, -110, -45, 45, 110, 205, 270, 355, 415];
+    for (const x of southXs) {
+      this._addHouse(x, 516, Math.PI, houseIdx++);
+    }
+  }
+
+  _addHouse(x, z, yaw, idx) {
+    const wallColors = [0xfef3c7, 0xe0f2fe, 0xdcfce7, 0xfce7f3, 0xffedd5, 0xf1f5f9];
+    const roofColors = [0x9a3412, 0x334155, 0x7c2d12, 0x1e3a8a, 0x065f46];
+
+    const g = new THREE.Group();
+    const wallMat = new THREE.MeshStandardMaterial({ color: wallColors[idx % wallColors.length], roughness: 0.65 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: roofColors[idx % roofColors.length], roughness: 0.72 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+    const winMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.12, metalness: 0.8, emissive: 0xfde68a, emissiveIntensity: 0.25 });
+
+    const yard = new THREE.Mesh(new THREE.BoxGeometry(17, 0.08, 16), new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.9 }));
+    yard.position.y = 0.04;
+    const drive = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.1, 7), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 }));
+    drive.position.set(3.5, 0.06, 8.2);
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(13.5, 5.4, 10.5), wallMat);
+    body.position.y = 2.7;
+    body.castShadow = true;
+    body.receiveShadow = true;
+
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(9.6, 3.6, 4), roofMat);
+    roof.rotation.y = Math.PI / 4;
+    roof.scale.set(1.08, 1, 0.86);
+    roof.position.y = 7.2;
+    roof.castShadow = true;
+
+    const chimney = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.4, 1.1), new THREE.MeshStandardMaterial({ color: 0x7f1d1d }));
+    chimney.position.set(-3.4, 7.6, -1.8);
+
+    const porch = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.3, 2.2), trimMat);
+    porch.position.set(-1.5, 0.2, 6.1);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.7, 3.2, 0.25), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
+    door.position.set(-1.5, 1.75, 5.28);
+
+    for (const wx of [-4.6, 1.8, 4.6]) {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.6, 0.22), winMat);
+      win.position.set(wx, 2.9, 5.26);
+      g.add(win);
+    }
+
+    g.add(yard, drive, body, roof, chimney, porch, door);
+    g.position.set(x, 0, z);
+    g.rotation.y = yaw;
+    this.scene.add(g);
+
+    const w = Math.abs(Math.cos(yaw)) > 0.5 ? 13.5 : 10.5;
+    const d = Math.abs(Math.cos(yaw)) > 0.5 ? 10.5 : 13.5;
+    this._addCollider(x, z, w, d, 9);
+    this.buildingRects.push({ x, z, w, d });
   }
 
   _buildBillboards() {
