@@ -489,8 +489,8 @@ kbd {
 
 .phone-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
   margin-bottom: 10px;
 }
 
@@ -791,6 +791,151 @@ kbd {
   color: #d6dce8;
 }
 
+/* HP Bar, Mission HUD, Speed Selector & GTA Banner */
+.hp-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.hp-track {
+  width: 96px;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.hp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #22c55e, #4ade80);
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.hp-text {
+  font-size: 10px;
+  font-weight: 900;
+  color: #86efac;
+}
+
+.mission-hud {
+  max-width: 220px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--dark-glass);
+  border: 1px solid var(--border-gold);
+  backdrop-filter: blur(8px);
+  text-align: center;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+}
+
+.mission-kicker {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: var(--gold-1);
+  text-transform: uppercase;
+}
+
+.mission-obj {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin-top: 2px;
+}
+
+.gta-banner {
+  position: fixed;
+  top: 42%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 45;
+  padding: 20px 38px;
+  border-radius: 20px;
+  background: rgba(10, 13, 22, 0.92);
+  border: 2px solid var(--gold-2);
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+  animation: toastIn 0.28s ease;
+}
+
+.gta-banner-title {
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: var(--gold-1);
+}
+
+.gta-banner.wasted .gta-banner-title {
+  color: #ef4444;
+}
+
+.gta-banner-sub {
+  font-size: 18px;
+  font-weight: 800;
+  color: #86efac;
+  margin-top: 4px;
+}
+
+.veh-speed-ctrl {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  margin: 6px 0 4px;
+  pointer-events: auto;
+}
+
+.spd-btn,
+.spd-mode-btn {
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 226, 138, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.spd-mode-btn.active {
+  background: linear-gradient(135deg, #ffe799, #dca525);
+  color: #1c1303;
+  border-color: transparent;
+}
+
+.spd-mult-text {
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--gold-1);
+  min-width: 34px;
+}
+
+.phone-speed-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.phone-spd-btn {
+  padding: 6px 4px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.phone-spd-btn.active {
+  background: linear-gradient(135deg, #ffe799, #dca525);
+  color: #1c1303;
+  border-color: transparent;
+}
+
 /* Mobile Touch Controls */
 body.touch-mode .controls-hint {
   display: none;
@@ -966,6 +1111,28 @@ body.touch-mode .controls-hint {
   }
   .controls-hint {
     display: none;
+  }
+  .mission-hud {
+    max-width: 122px;
+    padding: 4px 6px;
+  }
+  .mission-kicker {
+    font-size: 8px;
+  }
+  .mission-obj {
+    font-size: 9.5px;
+  }
+  .hp-track {
+    width: 66px;
+    height: 5px;
+  }
+  .m-btn {
+    min-width: 44px;
+    height: 44px;
+    font-size: 16px;
+  }
+  .mobile-action-row {
+    gap: 6px;
   }
   .joy-zone {
     left: 10px;

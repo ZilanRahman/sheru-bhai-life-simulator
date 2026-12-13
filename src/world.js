@@ -7,7 +7,7 @@ import {
   createBuildingFacadeTexture
 } from './textures.js';
 
-export const WORLD_BOUNDS = 900;
+export const WORLD_BOUNDS = 1020;
 export const MANSION_POS = { x: -460, z: -425, y: 18 };
 export const BEACH_X = 490;
 export const OCEAN_X = 538;
@@ -184,11 +184,11 @@ export function getZoneName(x, z) {
   if (x > 10 && x < 150 && z > -470 && z < -330) return 'SHERU ROYAL SCHOOL';
   if (x > 350 && x < 430 && z < -495 && z > -585) return 'SHERU POLICE HQ';
   if (x > -440 && x < -335 && z > -275 && z < 15) return 'SHERU RESIDENTIAL SUBURB';
-  if (z > 495 && z < 560 && x > -300 && x < 445) return 'PALM MARINA VILLAS';
+  if (z > 655 && z < 720 && x > -300 && x < 445) return 'PALM MARINA VILLAS';
   if (x > BEACH_X) return 'GOLDEN BEACH';
   if (x > 442 && x <= BEACH_X) return 'COASTAL HIGHWAY';
   if (x < -360 && z > 100 && z < 440) return 'SHERU INTL AIRPORT';
-  if (x > -340 && x < 442 && z > -510 && z < 510) return 'DOWNTOWN SHERU CITY';
+  if (x > -580 && x < 442 && z > -510 && z < 650) return 'DOWNTOWN SHERU CITY';
   return 'TROPICAL HIGHLANDS';
 }
 
@@ -299,8 +299,8 @@ export class OpenWorld {
   }
 
   _buildTerrain() {
-    const size = 2200;
-    const segs = 180;
+    const size = 2500;
+    const segs = 190;
     const geo = new THREE.PlaneGeometry(size, size, segs, segs);
     geo.rotateX(-Math.PI / 2);
 
@@ -492,23 +492,26 @@ export class OpenWorld {
       }
     };
 
-    // 6 Major North-South Avenues spanning 1,160+ units
+    // 6 Major North-South Avenues spanning 1,240+ units
     for (const ax of [-320, -160, 0, 160, 320, 460]) {
       const startZ = ax === -320 ? -320 : -520;
-      const endZ = 520;
+      const endZ = 655;
       const len = endZ - startZ;
       const midZ = (startZ + endZ) / 2;
       addRoadSegment(ax, midZ, 16, len, false);
     }
 
-    // 7 Major East-West Boulevards
-    for (const sz of [-480, -320, -160, 0, 160, 320, 480]) {
-      const startX = sz === -480 ? -160 : -320;
+    // 8 Major East-West Boulevards (expanded south to Z = 640 South Harbor Blvd)
+    for (const sz of [-480, -320, -160, 0, 160, 320, 480, 640]) {
+      const startX = sz === -480 ? -160 : (sz >= 480 ? -560 : -320);
       const endX = 468;
       const len = endX - startX;
       const midX = (startX + endX) / 2;
       addRoadSegment(midX, sz, len, 16, true);
     }
+
+    // South-West Harbor Avenue (connects Z = 480 & Z = 640 west of Airport)
+    addRoadSegment(-560, 560, 16, 176, false);
 
     // West Residential Suburb Street (serves the 10 West Houses & Fire Station)
     addRoadSegment(-388, -125, 12, 260, false);
@@ -595,7 +598,7 @@ export class OpenWorld {
 
     const intersections = [];
     for (const ix of [-160, 0, 160, 320, 460]) {
-      for (const iz of [-320, -160, 0, 160, 320]) {
+      for (const iz of [-320, -160, 0, 160, 320, 480]) {
         if (ix === 0 && iz === 0) continue; // Fountain plaza is a roundabout
         intersections.push({ x: ix, z: iz });
       }
@@ -1029,16 +1032,21 @@ export class OpenWorld {
       ['240,80', 'PALM SUITES'],
       ['390,-80', 'OCEAN VIEW'],
       ['-80,-240', 'ROYAL PLAZA'],
-      ['240,240', 'MARINA MALL']
+      ['240,240', 'MARINA MALL'],
+      ['80,560', 'SOUTH HARBOR'],
+      ['240,560', 'METRO BANK'],
+      ['-440,560', 'CARGO PORT']
     ]);
 
-    // Exact block centers between X=(-320,-160,0,160,320,460) and Z=(-480,-320,-160,0,160,320,480)
-    const colCenters = [-240, -80, 80, 240, 390];
-    const rowCenters = [-400, -240, -80, 80, 240, 400];
+    // Exact block centers between X=(-560,-320,-160,0,160,320,460) and Z=(-480..640)
+    const colCenters = [-440, -240, -80, 80, 240, 390];
+    const rowCenters = [-400, -240, -80, 80, 240, 400, 560];
 
     let idx = 0;
     for (const bx of colCenters) {
       for (const bz of rowCenters) {
+        // West column (-440) is only for the new South-West Harbor block (bz === 560)
+        if (bx === -440 && bz !== 560) continue;
         // Leave North-West corner near Mansion clear & reserve (80,-400) for Sheru Royal School
         if (bx === -240 && bz === -400) continue;
         if (bx === 80 && bz === -400) continue;
@@ -1299,10 +1307,10 @@ export class OpenWorld {
       this._addHouse(-362, z, -Math.PI / 2, houseIdx++);
     }
 
-    // 10 Luxury Marina Villas along South Marina Rd (Z = 480)
+    // 10 Luxury Marina Villas along South Harbor Blvd (Z = 640)
     const southXs = [-275, -210, -110, -45, 45, 110, 205, 270, 355, 415];
     for (const x of southXs) {
-      this._addHouse(x, 516, Math.PI, houseIdx++);
+      this._addHouse(x, 676, Math.PI, houseIdx++);
     }
   }
 
@@ -1403,7 +1411,8 @@ export class OpenWorld {
       { pts: [[-156, -156], [316, -156], [316, -316], [-156, -316]], speed: 11.8, count: 5 },
       { pts: [[-156, 164], [316, 164], [316, 324], [-156, 324]], speed: 11.4, count: 5 },
       { pts: [[4, -476], [4, -32], [156, -32], [156, -476]], speed: 10.8, count: 3 },
-      { pts: [[-4, 476], [-4, 32], [-156, 32], [-156, 476]], speed: 10.8, count: 3 }
+      { pts: [[-4, 476], [-4, 32], [-156, 32], [-156, 476]], speed: 10.8, count: 3 },
+      { pts: [[-316, 484], [316, 484], [316, 636], [-316, 636]], speed: 11.4, count: 5 }
     ];
 
     loops.forEach((loop, idx) => {

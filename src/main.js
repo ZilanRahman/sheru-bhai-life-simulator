@@ -4,6 +4,7 @@ import { SheruCharacter, LionCub } from './character.js';
 import { VehicleManager, VEHICLE_CATALOG } from './vehicles.js';
 import { GameUI } from './ui.js';
 import { createTropicalEnvMap } from './textures.js';
+import { MissionAndCombatManager } from './missions.js';
 
 class SoundFX {
   constructor() {
@@ -51,6 +52,40 @@ class SoundFX {
     osc.stop(this.ctx.currentTime + 0.19);
   }
 
+  playAction(kind) {
+    if (this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    if (kind === 'shoot') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(55, now + 0.11);
+      g.gain.setValueAtTime(0.14, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.connect(g);
+      g.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.13);
+    } else if (kind === 'punch') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(150, now);
+      osc.frequency.exponentialRampToValueAtTime(45, now + 0.09);
+      g.gain.setValueAtTime(0.12, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.connect(g);
+      g.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.11);
+    } else if (kind === 'pickup') {
+      this.chime(880);
+    } else if (kind === 'mission') {
+      this.chime(523);
+      setTimeout(() => this.chime(659), 110);
+      setTimeout(() => this.chime(784), 220);
+    }
+  }
+
   updateEngine(activeVehicle) {
     if (!this.engineGain || !this.engineOsc) return;
     if (this.muted || !activeVehicle) {
@@ -86,6 +121,25 @@ class SheruGame {
     this.cub = new LionCub(this.scene, new THREE.Vector3(-456, getTerrainHeight(-456, -412), -412));
     this.vehicleMgr = new VehicleManager(this.scene, this.world);
     this.sfx = new SoundFX();
+
+    this.missions = new MissionAndCombatManager(this.scene, this.world, {
+      onToast: (msg) => this.ui.showToast(msg),
+      onSound: (kind) => this.sfx.playAction(kind),
+      onMissionPassed: (m) => {
+        this.sfx.playAction('mission');
+        this.ui.showBanner('MISSION PASSED!', `+$${m.reward.toLocaleString()} • ${m.title}`, false);
+        this.ui.refreshMissionsUI(this.missions.activeMission?.id, this.missions.completedIds);
+      },
+      onWasted: () => {
+        this.ifExitForWasted();
+        this.ui.showBanner('WASTED', 'Recovering at Bhai General Hospital...', true);
+      },
+      onRespawnAtHospital: () => {
+        this.playerPos.set(240, getTerrainHeight(240, -512), -512);
+        this.playerVelY = 0;
+        this.ui.showToast('🏥 Discharged from Bhai General Hospital (100 HP)');
+      }
+    });
 
     // Player physics state (starts in front of Hilltop Mansion)
     this.playerPos = new THREE.Vector3(-460, getTerrainHeight(-460, -414), -414);
@@ -143,8 +197,26 @@ class SheruGame {
         this.sfx.init();
         this.sfx.muted = !this.sfx.muted;
         this.ui.setAudioMuted(this.sfx.muted);
+      },
+      onTogglePistol: () => this.togglePistol(),
+      onStartMission: (id) => {
+        this.missions.startMission(id);
+        this.ui.refreshMissionsUI(id, this.missions.completedIds);
+      },
+      onSetSpeed: (mult) => {
+        this.vehicleMgr.setSpeedMultiplier(mult);
+        this.ui.refreshSpeedUI(this.vehicleMgr.speedMultiplier);
+        this.ui.showToast(`Vehicle Speed: ${this.vehicleMgr.speedMultiplier.toFixed(1)}x`);
+      },
+      onAdjustSpeed: (delta) => {
+        this.vehicleMgr.setSpeedMultiplier(this.vehicleMgr.speedMultiplier + delta);
+        this.ui.refreshSpeedUI(this.vehicleMgr.speedMultiplier);
+        this.ui.showToast(`Vehicle Speed: ${this.vehicleMgr.speedMultiplier.toFixed(1)}x`);
       }
     });
+
+    this.ui.refreshMissionsUI(this.missions.activeMission?.id, this.missions.completedIds);
+    this.ui.refreshSpeedUI(this.vehicleMgr.speedMultiplier);
 
     this._bindInputs();
     this._bindTouchControls();
@@ -193,6 +265,20 @@ class SheruGame {
         this.toggleEnterExitVehicle();
       } else if (code === 'KeyE' && !this.ui.isAnyOverlayOpen() && !this.activeVehicle) {
         this.tryInteractZone();
+      } else if (code === 'KeyR' && !this.ui.isAnyOverlayOpen() && !this.activeVehicle) {
+        this.togglePistol();
+      } else if (code === 'KeyJ' && !this.ui.isAnyOverlayOpen() && !this.activeVehicle) {
+        this.shootAction();
+      } else if (code === 'KeyG' && !this.ui.isAnyOverlayOpen() && !this.activeVehicle) {
+        this.punchAction();
+      } else if (code === 'BracketLeft') {
+        this.vehicleMgr.setSpeedMultiplier(this.vehicleMgr.speedMultiplier - 0.2);
+        this.ui.refreshSpeedUI(this.vehicleMgr.speedMultiplier);
+        this.ui.showToast(`Speed: ${this.vehicleMgr.speedMultiplier.toFixed(1)}x`);
+      } else if (code === 'BracketRight') {
+        this.vehicleMgr.setSpeedMultiplier(this.vehicleMgr.speedMultiplier + 0.2);
+        this.ui.refreshSpeedUI(this.vehicleMgr.speedMultiplier);
+        this.ui.showToast(`Speed: ${this.vehicleMgr.speedMultiplier.toFixed(1)}x`);
       }
     });
 
@@ -200,10 +286,14 @@ class SheruGame {
       this.keys[e.code] = false;
     });
 
-    // Smooth camera orbit via Pointer Lock OR Mouse Drag
+    // Smooth camera orbit via Pointer Lock OR Mouse Drag (+ Left click shoots when Pistol is ON)
     this.canvas.addEventListener('click', () => {
       if (!this.started || this.ui.isAnyOverlayOpen()) return;
       this.sfx.init();
+      if (!this.activeVehicle && this.sheru.pistolEquipped && document.pointerLockElement === this.canvas) {
+        this.shootAction();
+        return;
+      }
       if (document.pointerLockElement !== this.canvas && this.canvas.requestPointerLock) {
         try {
           const p = this.canvas.requestPointerLock();
@@ -214,7 +304,10 @@ class SheruGame {
       }
     });
 
-    this.canvas.addEventListener('mousedown', () => {
+    this.canvas.addEventListener('mousedown', (e) => {
+      if (e.button === 0 && !this.activeVehicle && this.sheru.pistolEquipped && this.started && !this.ui.isAnyOverlayOpen()) {
+        this.shootAction();
+      }
       this.draggingMouse = true;
     });
     window.addEventListener('mouseup', () => {
@@ -391,6 +484,53 @@ class SheruGame {
         if (this.started && !this.ui.isAnyOverlayOpen() && !this.activeVehicle) this.tryInteractZone();
       });
     }
+    const shootBtn = document.getElementById('btn-m-shoot');
+    if (shootBtn) {
+      shootBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        this.sfx.init();
+        if (this.started && !this.ui.isAnyOverlayOpen() && !this.activeVehicle) this.shootAction();
+      });
+    }
+    const punchBtn = document.getElementById('btn-m-punch');
+    if (punchBtn) {
+      punchBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        this.sfx.init();
+        if (this.started && !this.ui.isAnyOverlayOpen() && !this.activeVehicle) this.punchAction();
+      });
+    }
+  }
+
+  togglePistol() {
+    if (this.activeVehicle) return;
+    const next = !this.sheru.pistolEquipped;
+    this.sheru.setPistolEquipped(next);
+    this.ui.setPistolEquipped(next);
+    this.ui.showToast(next ? '🔫 Gold Pistol equipped!' : 'Gold Pistol holstered');
+  }
+
+  shootAction() {
+    if (this.activeVehicle || !this.started) return;
+    if (!this.sheru.pistolEquipped) {
+      this.sheru.setPistolEquipped(true);
+      this.ui.setPistolEquipped(true);
+    }
+    this.sheru.triggerShootPose();
+    const muzzle = new THREE.Vector3();
+    this.sheru.getMuzzleWorldPos(muzzle);
+    // Align shoot angle cleanly along Sheru's yaw (or camera yaw if aiming with pistol)
+    this.missions.firePlayerPistol(muzzle, this.playerYaw, this.camPitch);
+  }
+
+  punchAction() {
+    if (this.activeVehicle || !this.started) return;
+    this.sheru.triggerPunchPose();
+    this.missions.playerPunch(this.playerPos, this.playerYaw);
+  }
+
+  ifExitForWasted() {
+    if (this.activeVehicle) this.exitVehicle();
   }
 
   handleSpawnVehicle(catalogId, atGarage = false) {
@@ -572,7 +712,7 @@ class SheruGame {
     this.playerYaw = v.yaw;
 
     // Show Sheru seated cleanly on open superbikes & inside helicopter cockpits
-    this.sheru.group.visible = v.category !== 'car';
+    this.sheru.group.visible = v.category !== 'car' && v.category !== 'plane';
     if (this.sheru.group.visible) {
       this.sheru.group.position.copy(worldSeat);
       this.sheru.group.quaternion.copy(worldQuat);
@@ -602,7 +742,7 @@ class SheruGame {
       && this.playerPos.y >= MANSION_POS.y - 1;
 
     const extraDist = this.activeVehicle
-      ? (this.activeVehicle.category === 'heli' ? 6.5 : 2.8)
+      ? (this.activeVehicle.category === 'plane' ? 10.5 : this.activeVehicle.category === 'heli' ? 6.5 : 2.8)
       : 0;
     const dist = insideMansion ? Math.min(this.camDist, 4.4) : (this.camDist + extraDist);
 
@@ -630,6 +770,9 @@ class SheruGame {
     const mBoost = document.getElementById('btn-m-boost');
     const mJump = document.getElementById('btn-m-jump');
 
+    const mShoot = document.getElementById('btn-m-shoot');
+    const mPunch = document.getElementById('btn-m-punch');
+
     if (!this.started || this.ui.isAnyOverlayOpen()) {
       this.ui.setPrompt(null);
       if (mEnter) mEnter.classList.add('hidden');
@@ -640,14 +783,20 @@ class SheruGame {
     if (this.activeVehicle) {
       this.ui.setPrompt(null);
       if (mInteract) mInteract.classList.add('hidden');
+      if (mShoot) mShoot.classList.add('hidden');
+      if (mPunch) mPunch.classList.add('hidden');
       if (mEnter) {
         mEnter.textContent = '🚪 Exit';
         mEnter.classList.remove('hidden');
       }
-      if (mJump) mJump.textContent = this.activeVehicle.category === 'heli' ? '▲' : '🛑';
-      if (mBoost) mBoost.textContent = this.activeVehicle.category === 'heli' ? '▼' : '⚡';
+      const isAir = this.activeVehicle.category === 'heli' || this.activeVehicle.category === 'plane';
+      if (mJump) mJump.textContent = isAir ? '▲' : '🛑';
+      if (mBoost) mBoost.textContent = isAir ? '▼' : '⚡';
       return;
     }
+
+    if (mShoot) mShoot.classList.remove('hidden');
+    if (mPunch) mPunch.classList.remove('hidden');
 
     if (mJump) mJump.textContent = '▲';
     if (mBoost) mBoost.textContent = '⚡';
@@ -698,6 +847,11 @@ class SheruGame {
     }
 
     this.cub.update(dt, this.playerPos, !!this.activeVehicle);
+    this.missions.update(dt, elapsed, {
+      playerPos: this.playerPos,
+      activeVehicle: this.activeVehicle,
+      cameraPos: this.camera.position
+    });
     this._updateCamera(dt);
     this._updatePrompts();
     this.sfx.updateEngine(this.activeVehicle);
@@ -721,7 +875,8 @@ class SheruGame {
         playerYaw: this.playerYaw,
         activeVehicle: this.activeVehicle,
         world: this.world,
-        vehicles: this.vehicleMgr.vehicles
+        vehicles: this.vehicleMgr.vehicles,
+        missions: this.missions
       });
     }
 

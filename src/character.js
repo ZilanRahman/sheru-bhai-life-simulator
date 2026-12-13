@@ -169,6 +169,30 @@ export class SheruCharacter {
     this.armR = makeArm(1);
     this.torso.add(this.armL, this.armR);
 
+    // Royal Gold Pistol attached to right paw
+    this.pistolGroup = new THREE.Group();
+    const pistolGold = new THREE.MeshStandardMaterial({ color: 0xf4c430, metalness: 0.94, roughness: 0.16 });
+    const pistolGrip = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.55 });
+    const slide = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.34), pistolGold);
+    slide.position.set(0, 0.03, 0.12);
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.16, 0.08), pistolGrip);
+    grip.position.set(0, -0.05, 0.01);
+    grip.rotation.x = 0.22;
+    this.pistolGroup.add(slide, grip);
+    this.pistolGroup.position.set(0, -0.72, 0.08);
+    // Rotate pistol so when armR aims forward (rotation.x = -PI/2), barrel points forward (+Z)
+    this.pistolGroup.rotation.x = Math.PI / 2;
+    this.muzzleAnchor = new THREE.Object3D();
+    this.muzzleAnchor.position.set(0, 0.04, 0.31);
+    this.pistolGroup.add(this.muzzleAnchor);
+    this.pistolGroup.visible = false;
+    this.armR.add(this.pistolGroup);
+
+    this.aimTimer = 0;
+    this.recoilTimer = 0;
+    this.punchTimer = 0;
+    this.pistolEquipped = false;
+
     // Sculpted Royal White Lion Head + Thick Layered Mane
     this.head = new THREE.Group();
     this.head.position.set(0, 0.63, 0.02);
@@ -278,10 +302,34 @@ export class SheruCharacter {
     }
   }
 
+  setPistolEquipped(equipped) {
+    this.pistolEquipped = equipped;
+    this.pistolGroup.visible = equipped;
+  }
+
+  triggerShootPose() {
+    this.setPistolEquipped(true);
+    this.aimTimer = 1.4;
+    this.recoilTimer = 0.16;
+  }
+
+  triggerPunchPose() {
+    this.punchTimer = 0.28;
+  }
+
+  getMuzzleWorldPos(outVec) {
+    this.group.updateMatrixWorld(true);
+    return this.muzzleAnchor.getWorldPosition(outVec);
+  }
+
   updateAnimation(dt, speed, isGrounded, inVehicleType) {
     this.animTime += dt;
+    this.aimTimer = Math.max(0, this.aimTimer - dt);
+    this.recoilTimer = Math.max(0, this.recoilTimer - dt);
+    this.punchTimer = Math.max(0, this.punchTimer - dt);
 
     if (inVehicleType === 'bike') {
+      this.pistolGroup.visible = false;
       // Seated cleanly on the superbike saddle, straddling tank, leaning forward to grip handlebars
       this.body.position.y = -0.02;
       this.torso.rotation.x = 0.36;
@@ -294,6 +342,7 @@ export class SheruCharacter {
     }
 
     if (inVehicleType) {
+      this.pistolGroup.visible = false;
       this.body.position.y = -0.15;
       this.torso.rotation.x = 0.05;
       this.legL.rotation.set(-1.25, 0, 0);
@@ -331,6 +380,23 @@ export class SheruCharacter {
       this.armL.rotation.x = idle * 0.04;
       this.armR.rotation.x = -idle * 0.04;
       this.head.rotation.y = Math.sin(this.animTime * 0.9) * 0.08;
+    }
+
+    // Combat aim / punch pose overlay on foot
+    this.pistolGroup.visible = this.pistolEquipped;
+    if (this.punchTimer > 0) {
+      const p = Math.sin((this.punchTimer / 0.28) * Math.PI);
+      this.armR.rotation.x = -1.65 * p;
+      this.armL.rotation.x = -0.55 * p;
+      this.torso.rotation.y = -0.35 * p;
+    } else if (this.aimTimer > 0 || this.pistolEquipped) {
+      this.torso.rotation.y = 0;
+      if (this.aimTimer > 0) {
+        const kick = this.recoilTimer > 0 ? Math.sin((this.recoilTimer / 0.16) * Math.PI) * 0.28 : 0;
+        this.armR.rotation.x = -Math.PI / 2 - kick;
+      }
+    } else {
+      this.torso.rotation.y = 0;
     }
   }
 }

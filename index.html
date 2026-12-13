@@ -51,6 +51,10 @@
         <div class="radar-north">N</div>
       </div>
       <div id="zone-label" class="zone-label">HILLTOP MANSION</div>
+      <div id="mission-hud" class="mission-hud hidden">
+        <div class="mission-kicker" id="mission-hud-title">MISSION</div>
+        <div class="mission-obj" id="mission-hud-obj">Objective</div>
+      </div>
     </div>
 
     <!-- Top-Right: Sheru Status & Quick Actions -->
@@ -60,17 +64,28 @@
         <div class="status-info">
           <div class="status-name">SHERU BHAI</div>
           <div class="status-sub" id="status-mode">ON FOOT • ROYAL SWAG</div>
+          <div class="hp-wrap">
+            <div class="hp-track"><div id="hp-bar-fill" class="hp-fill" style="width:100%"></div></div>
+            <span id="hp-value" class="hp-text">100</span>
+          </div>
         </div>
         <div class="status-cash" id="status-cash">$ 9,999,999</div>
       </div>
       <div class="quick-buttons">
-        <button id="btn-phone-toggle" class="hud-pill" title="Open Golden Phone (P)">📱 Golden Phone <kbd>P</kbd></button>
-        <button id="btn-wardrobe-quick" class="hud-pill" title="Open Wardrobe (U)">👔 Wardrobe <kbd>U</kbd></button>
+        <button id="btn-pistol-toggle" class="hud-pill" title="Equip/Holster Gold Pistol (R)">🔫 Pistol <kbd>R</kbd></button>
+        <button id="btn-phone-toggle" class="hud-pill" title="Open Golden Phone (P)">📱 Phone <kbd>P</kbd></button>
+        <button id="btn-wardrobe-quick" class="hud-pill" title="Open Wardrobe (U)">👔 Drip <kbd>U</kbd></button>
         <button id="btn-cub-toggle" class="hud-pill" title="Toggle Chhotu Cub Follow (C)">🐾 Cub: <span id="cub-state-text">Home</span></button>
-        <button id="btn-audio-toggle" class="hud-pill" title="Toggle Sound (M)">🔊 Sound</button>
+        <button id="btn-audio-toggle" class="hud-pill" title="Toggle Sound (M)">🔊</button>
         <button id="btn-touch-toggle" class="hud-pill" title="Toggle On-Screen Touch Controls">🕹️ Touch</button>
-        <button id="btn-help-toggle" class="hud-pill" title="Controls (H)">❔ Help</button>
+        <button id="btn-help-toggle" class="hud-pill" title="Controls (H)">❔</button>
       </div>
+    </div>
+
+    <!-- Center GTA Banner (MISSION PASSED / WASTED) -->
+    <div id="gta-banner" class="gta-banner hidden">
+      <div class="gta-banner-title" id="gta-banner-title">MISSION PASSED!</div>
+      <div class="gta-banner-sub" id="gta-banner-sub">+$25,000</div>
     </div>
 
     <!-- Center Interaction Prompt -->
@@ -81,19 +96,28 @@
 
     <!-- Bottom-Left: Compact Controls Hint -->
     <div id="controls-hint" class="controls-hint">
-      <span><kbd>Click</kbd> Lock Mouse</span>
+      <span><kbd>Click</kbd> / <kbd>J</kbd> Shoot</span>
+      <span><kbd>G</kbd> Punch</span>
       <span><kbd>WASD</kbd> Move</span>
       <span><kbd>F</kbd> Enter/Exit</span>
+      <span><kbd>[</kbd><kbd>]</kbd> Speed</span>
       <span><kbd>P</kbd> Phone</span>
-      <span><kbd>Scroll</kbd> Zoom</span>
     </div>
 
-    <!-- Bottom-Center / Right: Vehicle Speedometer -->
+    <!-- Bottom-Center / Right: Vehicle Speedometer + Speed Control -->
     <div id="vehicle-hud" class="vehicle-hud hidden">
       <div class="veh-name" id="veh-hud-name">AURUM GT</div>
       <div class="veh-metrics">
         <span class="veh-speed" id="veh-hud-speed">0</span>
         <span class="veh-unit" id="veh-hud-unit">KM/H</span>
+      </div>
+      <div class="veh-speed-ctrl">
+        <button id="btn-spd-down" class="spd-btn" title="Slower ([)">−</button>
+        <button class="spd-mode-btn" data-mult="0.65">🐢</button>
+        <button class="spd-mode-btn active" data-mult="1.0">🚗</button>
+        <button class="spd-mode-btn" data-mult="1.45">🔥</button>
+        <button id="btn-spd-up" class="spd-btn" title="Faster (])">+</button>
+        <span id="veh-speed-mult" class="spd-mult-text">1.0x</span>
       </div>
       <div class="veh-extra" id="veh-hud-extra">SPACE: Brake • SHIFT: Boost • F: Exit</div>
     </div>
@@ -109,6 +133,8 @@
         <button id="btn-m-interact" class="m-btn m-btn-interact hidden">✨ Use</button>
         <button id="btn-m-enter" class="m-btn m-btn-enter hidden">🚗 Enter</button>
         <div class="mobile-action-row">
+          <button id="btn-m-punch" class="m-btn">👊</button>
+          <button id="btn-m-shoot" class="m-btn m-btn-gold">🔫</button>
           <button id="btn-m-boost" class="m-btn">⚡</button>
           <button id="btn-m-jump" class="m-btn m-btn-gold">▲</button>
         </div>
@@ -129,18 +155,32 @@
 
         <!-- Phone Tabs -->
         <div class="phone-tabs">
-          <button class="phone-tab active" data-tab="motors">🏎️ Motors</button>
-          <button class="phone-tab" data-tab="style">👔 Style</button>
+          <button class="phone-tab active" data-tab="motors">🏎️ Ride</button>
+          <button class="phone-tab" data-tab="missions">🎯 Jobs</button>
+          <button class="phone-tab" data-tab="style">👔 Drip</button>
           <button class="phone-tab" data-tab="gps">📍 GPS</button>
         </div>
 
-        <!-- Tab: Sheru Motors (Instant Spawn) -->
+        <!-- Tab: Sheru Motors (Instant Spawn + Speed Mode) -->
         <div id="tab-motors" class="phone-tab-content active">
+          <div class="phone-section-title">SPEED MODE CONTROL</div>
+          <div class="phone-speed-row">
+            <button class="phone-spd-btn" data-mult="0.65">🐢 Slow</button>
+            <button class="phone-spd-btn active" data-mult="1.0">🚗 Normal</button>
+            <button class="phone-spd-btn" data-mult="1.45">🔥 Fast</button>
+            <button class="phone-spd-btn" data-mult="1.85">🚀 Max</button>
+          </div>
           <div class="phone-section-title">INSTANT DELIVERY SPAWNER</div>
           <div class="spawn-list" id="phone-spawn-list"></div>
           <div class="phone-footer-actions">
             <button id="btn-clear-vehicles" class="phone-btn-outline">🧹 Clear Extra Vehicles</button>
           </div>
+        </div>
+
+        <!-- Tab: GTA Missions -->
+        <div id="tab-missions" class="phone-tab-content">
+          <div class="phone-section-title">SHERU BHAI STORY MISSIONS</div>
+          <div class="gps-list" id="phone-mission-list"></div>
         </div>
 
         <!-- Tab: Style / Wardrobe -->
@@ -192,34 +232,32 @@
       <div class="modal-body">
         <div class="help-columns">
           <div class="help-box">
-            <h3>🦁 On Foot</h3>
+            <h3>🦁 On Foot & Combat</h3>
             <ul>
               <li><b>W A S D / Arrows</b>: Walk in camera direction</li>
-              <li><b>Hold Shift</b>: Sprint with swag</li>
-              <li><b>Space</b>: Jump</li>
-              <li><b>F</b>: Enter nearby Car, Bike, or Helicopter</li>
-              <li><b>E</b>: Interact at Mansion Wardrobe or Garage</li>
-              <li><b>C</b>: Call / Dismiss Chhotu (Lion Cub)</li>
+              <li><b>R</b>: Equip / Holster Gold Pistol</li>
+              <li><b>J / Click</b>: Shoot Gold Pistol</li>
+              <li><b>G</b>: Melee Punch</li>
+              <li><b>Space / Shift</b>: Jump / Sprint</li>
+              <li><b>F / E / C</b>: Enter Vehicle / Interact / Cub</li>
             </ul>
           </div>
           <div class="help-box">
-            <h3>🏎️ Cars & 🏍️ Superbikes</h3>
+            <h3>🏎️ Cars, 🏍️ Bikes & Speed</h3>
             <ul>
-              <li><b>W / S</b>: Accelerate / Reverse</li>
-              <li><b>A / D</b>: Steer (Superbikes lean!)</li>
-              <li><b>Shift</b>: Gold Nitro Boost</li>
-              <li><b>Space</b>: Handbrake / Drift</li>
-              <li><b>F</b>: Exit Vehicle</li>
+              <li><b>W / S / A / D</b>: Drive & Steer</li>
+              <li><b>[ / ] or HUD Buttons</b>: Adjust Vehicle Speed</li>
+              <li><b>Shift / Space</b>: Nitro Boost / Handbrake</li>
+              <li><b>F</b>: Exit Vehicle (works on ANY street car!)</li>
             </ul>
           </div>
           <div class="help-box">
-            <h3>🚁 Helicopters</h3>
+            <h3>✈️ Private Jet & 🚁 Helicopter</h3>
             <ul>
-              <li><b>Space</b>: Ascend / Takeoff</li>
-              <li><b>Shift</b>: Descend / Land</li>
-              <li><b>W / S</b>: Pitch Forward / Backward</li>
-              <li><b>A / D</b>: Yaw Left / Right</li>
-              <li><b>Q / E</b>: Strafe Left / Right</li>
+              <li><b>Airport Runway</b>: Board Sheru Private Jet</li>
+              <li><b>W / S</b>: Throttle / Airbrake</li>
+              <li><b>Space / Shift</b>: Climb (Takeoff) / Descend</li>
+              <li><b>A / D</b>: Bank & Turn (Q/E Heli Strafe)</li>
             </ul>
           </div>
           <div class="help-box">

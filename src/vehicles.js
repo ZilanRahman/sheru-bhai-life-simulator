@@ -85,6 +85,18 @@ export const VEHICLE_CATALOG = [
     maxSpeed: 38,
     accel: 24,
     turnRate: 1.8
+  },
+  {
+    id: 'sheru_jet',
+    name: 'Sheru Private Jet',
+    category: 'plane',
+    typeLabel: 'Royal Supersonic Jet',
+    icon: '✈️',
+    primary: 0xf8fafc,
+    secondary: 0xe6b83a,
+    maxSpeed: 56,
+    accel: 26,
+    turnRate: 1.35
   }
 ];
 
@@ -451,19 +463,114 @@ function buildHeliMesh(spec) {
   };
 }
 
+function buildPlaneMesh(spec) {
+  const g = new THREE.Group();
+  const bodyGroup = new THREE.Group();
+  g.add(bodyGroup);
+
+  const primaryMat = new THREE.MeshPhysicalMaterial({
+    color: spec.primary,
+    metalness: 0.45,
+    roughness: 0.18,
+    clearcoat: 1.0
+  });
+  const goldMat = new THREE.MeshStandardMaterial({ color: spec.secondary, metalness: 0.92, roughness: 0.16 });
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: 0x0b1220,
+    metalness: 0.2,
+    roughness: 0.05,
+    clearcoat: 1.0,
+    transparent: true,
+    opacity: 0.78
+  });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+
+  // Sleek fuselage + tapered nose cone
+  const fuselage = new THREE.Mesh(new THREE.CapsuleGeometry(0.92, 8.6, 10, 18), primaryMat);
+  fuselage.rotation.x = Math.PI / 2;
+  fuselage.position.set(0, 1.55, 0);
+  fuselage.castShadow = true;
+
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.88, 2.4, 16), primaryMat);
+  nose.rotation.x = Math.PI / 2;
+  nose.position.set(0, 1.52, 5.4);
+  nose.castShadow = true;
+
+  const goldStripe = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.18, 7.6), goldMat);
+  goldStripe.position.set(0, 1.55, -0.2);
+
+  const cockpitGlass = new THREE.Mesh(new THREE.SphereGeometry(0.84, 16, 12), glassMat);
+  cockpitGlass.scale.set(0.92, 0.65, 1.5);
+  cockpitGlass.position.set(0, 1.92, 3.65);
+
+  // Swept-back Main Wings + Gold Winglets
+  for (const side of [-1, 1]) {
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.14, 2.4), primaryMat);
+    wing.position.set(side * 3.1, 1.28, -0.5);
+    wing.rotation.y = side * -0.32;
+    wing.castShadow = true;
+    const winglet = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.95, 1.1), goldMat);
+    winglet.position.set(side * 5.75, 1.7, -1.45);
+    winglet.rotation.z = side * -0.22;
+    // Jet Engine Pod
+    const engine = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.34, 2.2, 14), goldMat);
+    engine.rotation.x = Math.PI / 2;
+    engine.position.set(side * 1.65, 1.85, -3.1);
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(0.3, 12), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    glow.rotation.y = Math.PI;
+    glow.position.set(side * 1.65, 1.85, -4.22);
+    bodyGroup.add(wing, winglet, engine, glow);
+  }
+
+  // Swept Vertical Tail Fin & Horizontal Stabilizer
+  const vTail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.6, 1.9), goldMat);
+  vTail.position.set(0, 3.1, -4.1);
+  vTail.rotation.x = -0.35;
+  const hTail = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.12, 1.25), primaryMat);
+  hTail.position.set(0, 2.25, -4.3);
+
+  // Tricycle Landing Gear
+  for (const [gx, gz] of [[0, 3.6], [-1.45, -0.8], [1.45, -0.8]]) {
+    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.9, 8), darkMat);
+    strut.position.set(gx, 0.65, gz);
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.22, 12), darkMat);
+    tire.rotation.z = Math.PI / 2;
+    tire.position.set(gx, 0.28, gz);
+    bodyGroup.add(strut, tire);
+  }
+
+  const riderAnchor = new THREE.Object3D();
+  riderAnchor.position.set(0, 0.9, 3.2);
+  bodyGroup.add(fuselage, nose, goldStripe, cockpitGlass, vTail, hTail, riderAnchor);
+
+  return {
+    mesh: g,
+    tiltGroup: bodyGroup,
+    riderAnchor,
+    seatOffset: new THREE.Vector3(0, 0.9, 3.2)
+  };
+}
+
 export class VehicleManager {
   constructor(scene, world) {
     this.scene = scene;
     this.world = world;
     this.vehicles = [];
     this.starterIds = new Set();
+    this.speedMultiplier = 1.0;
 
     const aurum = this.spawnVehicle('aurum_gt', -464, -404, 0.45, true);
     const bike = this.spawnVehicle('sheru_gp', -454, -406, -0.4, true);
     const heli = this.spawnVehicle('bhai_chopper', -482, -401, 0.55, true);
+    const jet = this.spawnVehicle('sheru_jet', -450, 175, 0, true);
     this.starterIds.add(aurum.uid);
     this.starterIds.add(bike.uid);
     this.starterIds.add(heli.uid);
+    this.starterIds.add(jet.uid);
+  }
+
+  setSpeedMultiplier(mult) {
+    this.speedMultiplier = Math.max(0.4, Math.min(2.0, mult));
   }
 
   spawnVehicle(catalogId, x, z, yaw = 0, isStarter = false) {
@@ -471,6 +578,7 @@ export class VehicleManager {
     let built;
     if (spec.category === 'car') built = buildCarMesh(spec);
     else if (spec.category === 'bike') built = buildBikeMesh(spec);
+    else if (spec.category === 'plane') built = buildPlaneMesh(spec);
     else built = buildHeliMesh(spec);
 
     const y = getTerrainHeight(x, z);
@@ -496,6 +604,8 @@ export class VehicleManager {
       vz: 0,
       speed: 0,
       yaw,
+      pitch: 0,
+      roll: 0,
       steerAngle: 0,
       rotorSpeed: spec.category === 'heli' ? 2.5 : 0,
       occupied: false
@@ -520,9 +630,10 @@ export class VehicleManager {
     let best = null;
     let bestDist = maxDist;
     for (const v of this.vehicles) {
+      const range = v.category === 'plane' ? Math.max(maxDist, 9.2) : maxDist;
       const d = Math.hypot(v.mesh.position.x - pos.x, v.mesh.position.z - pos.z);
       const dy = Math.abs(v.mesh.position.y - pos.y);
-      if (d < bestDist && dy < 4.5) {
+      if (d < range && d < bestDist + 3.5 && dy < 5.5) {
         bestDist = d;
         best = v;
       }
@@ -574,6 +685,8 @@ export class VehicleManager {
     for (const v of this.vehicles) {
       if (v.category === 'heli') {
         this._updateHeli(v, dt, v === activeVehicle ? controls : null);
+      } else if (v.category === 'plane') {
+        this._updatePlane(v, dt, v === activeVehicle ? controls : null);
       } else {
         this._updateGroundVehicle(v, dt, v === activeVehicle ? controls : null);
       }
@@ -582,6 +695,7 @@ export class VehicleManager {
 
   _updateGroundVehicle(v, dt, controls) {
     const spec = v.spec;
+    const mult = this.speedMultiplier;
     let throttle = 0;
     let steer = 0;
     let boost = false;
@@ -596,8 +710,8 @@ export class VehicleManager {
       brake = controls.jump;
     }
 
-    const maxSpd = boost ? spec.maxSpeed * 1.28 : spec.maxSpeed;
-    const accel = boost ? spec.accel * 1.35 : spec.accel;
+    const maxSpd = (boost ? spec.maxSpeed * 1.28 : spec.maxSpeed) * mult;
+    const accel = (boost ? spec.accel * 1.35 : spec.accel) * mult;
 
     if (throttle !== 0) {
       v.speed += throttle * accel * dt;
@@ -706,7 +820,7 @@ export class VehicleManager {
       const rightX = Math.cos(v.yaw);
       const rightZ = -Math.sin(v.yaw);
 
-      const thrust = v.spec.accel;
+      const thrust = v.spec.accel * this.speedMultiplier;
       v.vx += (fwdX * pitchInput + rightX * strafeInput) * thrust * dt;
       v.vz += (fwdZ * pitchInput + rightZ * strafeInput) * thrust * dt;
     }
@@ -740,6 +854,79 @@ export class VehicleManager {
       const targetRoll = isAirborne ? (strafeInput * 0.2 + yawInput * 0.14) : 0;
       v.tiltGroup.rotation.x = THREE.MathUtils.lerp(v.tiltGroup.rotation.x, targetPitch, Math.min(1, dt * 5));
       v.tiltGroup.rotation.z = THREE.MathUtils.lerp(v.tiltGroup.rotation.z, targetRoll, Math.min(1, dt * 5));
+    }
+  }
+
+  _updatePlane(v, dt, controls) {
+    const pos = v.mesh.position;
+    const groundY = getTerrainHeight(pos.x, pos.z);
+    const isAirborne = pos.y > groundY + 0.5;
+    const mult = this.speedMultiplier;
+
+    let throttle = 0;
+    let turn = 0;
+    let climb = 0;
+    if (controls) {
+      if (controls.forward) throttle += 1;
+      if (controls.backward) throttle -= 1;
+      if (controls.left) turn += 1;
+      if (controls.right) turn -= 1;
+      if (controls.jump) climb += 1;
+      if (controls.sprint) climb -= 1;
+    }
+
+    const maxSpd = v.spec.maxSpeed * mult;
+    if (throttle > 0) {
+      v.speed += v.spec.accel * mult * dt;
+    } else if (throttle < 0) {
+      v.speed -= v.spec.accel * 1.15 * dt;
+    } else if (isAirborne) {
+      // Smooth aerodynamic cruise floor in air
+      v.speed = THREE.MathUtils.lerp(v.speed, 22 * mult, Math.min(1, dt * 0.8));
+    } else {
+      v.speed *= Math.exp(-2.2 * dt);
+    }
+
+    const minSpeed = isAirborne ? 14 * mult : -6;
+    v.speed = Math.max(minSpeed, Math.min(maxSpd, v.speed));
+
+    const steerScale = isAirborne ? 1.0 : Math.min(1, Math.abs(v.speed) / 8);
+    v.yaw += turn * v.spec.turnRate * steerScale * dt;
+
+    // Pitch / climb physics
+    if (isAirborne || (climb > 0 && v.speed > 12)) {
+      v.pitch = THREE.MathUtils.lerp(v.pitch, climb * 0.42, Math.min(1, dt * 3.5));
+      const liftVel = Math.sin(v.pitch) * v.speed + (climb > 0 ? 6 : 0);
+      v.vy = THREE.MathUtils.lerp(v.vy, liftVel, Math.min(1, dt * 4));
+    } else {
+      v.pitch = THREE.MathUtils.lerp(v.pitch, 0, Math.min(1, dt * 5));
+      v.vy = 0;
+    }
+
+    const fwdX = Math.sin(v.yaw);
+    const fwdZ = Math.cos(v.yaw);
+    const nextX = pos.x + fwdX * v.speed * dt;
+    const nextZ = pos.z + fwdZ * v.speed * dt;
+    const resolved = this.world.resolveCollision(nextX, pos.y + 1.2, nextZ, 3.2);
+    pos.x = resolved.x;
+    pos.z = resolved.z;
+    pos.y += v.vy * dt;
+
+    const newGround = Math.max(0.05, getTerrainHeight(pos.x, pos.z));
+    if (pos.y <= newGround) {
+      pos.y = newGround;
+      v.vy = 0;
+      v.pitch = Math.max(0, v.pitch);
+    }
+    pos.y = Math.min(170, pos.y);
+
+    v.mesh.rotation.y = v.yaw;
+    if (v.tiltGroup) {
+      const targetRoll = isAirborne ? -turn * 0.48 : 0;
+      v.roll = THREE.MathUtils.lerp(v.roll, targetRoll, Math.min(1, dt * 5));
+      v.tiltGroup.rotation.order = 'YXZ';
+      v.tiltGroup.rotation.x = -v.pitch;
+      v.tiltGroup.rotation.z = v.roll;
     }
   }
 }

@@ -1,6 +1,7 @@
 import { OUTFIT_SUITS, OUTFIT_GLASSES, OUTFIT_CHAINS } from './character.js';
 import { VEHICLE_CATALOG } from './vehicles.js';
 import { LOCATIONS, getZoneName, MANSION_POS, BEACH_X, OCEAN_X } from './world.js';
+import { MISSION_LIST } from './missions.js';
 
 export class GameUI {
   constructor(callbacks) {
@@ -15,8 +16,18 @@ export class GameUI {
       hud: document.getElementById('hud'),
       minimap: document.getElementById('minimap-canvas'),
       zoneLabel: document.getElementById('zone-label'),
+      missionHud: document.getElementById('mission-hud'),
+      missionHudTitle: document.getElementById('mission-hud-title'),
+      missionHudObj: document.getElementById('mission-hud-obj'),
       statusMode: document.getElementById('status-mode'),
+      statusCash: document.getElementById('status-cash'),
+      hpBarFill: document.getElementById('hp-bar-fill'),
+      hpValue: document.getElementById('hp-value'),
       cubState: document.getElementById('cub-state-text'),
+      pistolBtn: document.getElementById('btn-pistol-toggle'),
+      gtaBanner: document.getElementById('gta-banner'),
+      gtaBannerTitle: document.getElementById('gta-banner-title'),
+      gtaBannerSub: document.getElementById('gta-banner-sub'),
       interactPrompt: document.getElementById('interact-prompt'),
       toastContainer: document.getElementById('toast-container'),
       vehicleHud: document.getElementById('vehicle-hud'),
@@ -24,9 +35,11 @@ export class GameUI {
       vehHudSpeed: document.getElementById('veh-hud-speed'),
       vehHudUnit: document.getElementById('veh-hud-unit'),
       vehHudExtra: document.getElementById('veh-hud-extra'),
+      vehSpeedMult: document.getElementById('veh-speed-mult'),
       phonePanel: document.getElementById('phone-panel'),
       phoneTime: document.getElementById('phone-time'),
       phoneSpawnList: document.getElementById('phone-spawn-list'),
+      phoneMissionList: document.getElementById('phone-mission-list'),
       phoneSuitOpts: document.getElementById('phone-suit-options'),
       phoneGlassesOpts: document.getElementById('phone-glasses-options'),
       phoneChainOpts: document.getElementById('phone-chain-options'),
@@ -60,6 +73,19 @@ export class GameUI {
     document.getElementById('btn-help-close').addEventListener('click', () => this.toggleHelp(false));
     document.getElementById('btn-modal-close').addEventListener('click', () => this.closeModal());
     document.getElementById('btn-clear-vehicles').addEventListener('click', () => this.cb.onClearVehicles());
+    if (this.el.pistolBtn) {
+      this.el.pistolBtn.addEventListener('click', () => this.cb.onTogglePistol());
+    }
+
+    // Vehicle Speed Multiplier Controls
+    document.getElementById('btn-spd-down')?.addEventListener('click', () => this.cb.onAdjustSpeed(-0.2));
+    document.getElementById('btn-spd-up')?.addEventListener('click', () => this.cb.onAdjustSpeed(0.2));
+    document.querySelectorAll('.spd-mode-btn, .phone-spd-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const m = parseFloat(btn.dataset.mult || '1.0');
+        this.cb.onSetSpeed(m);
+      });
+    });
 
     // Phone Tabs
     document.querySelectorAll('.phone-tab').forEach((btn) => {
@@ -106,6 +132,9 @@ export class GameUI {
     // Style tab
     this.refreshStyleUI({ suit: 'white_gold', glasses: 'aviator_gold', chain: 'double_gold' });
 
+    // Missions tab
+    this.refreshMissionsUI(null, new Set());
+
     // GPS tab
     this.el.phoneGpsList.innerHTML = '';
     for (const loc of LOCATIONS) {
@@ -135,6 +164,60 @@ export class GameUI {
       });
       this.el.phoneGpsList.appendChild(row);
     }
+  }
+
+  refreshMissionsUI(activeId, completedIds) {
+    if (!this.el.phoneMissionList) return;
+    this.el.phoneMissionList.innerHTML = '';
+    for (const m of MISSION_LIST) {
+      const isActive = m.id === activeId;
+      const isDone = completedIds && completedIds.has(m.id);
+      const row = document.createElement('div');
+      row.className = 'gps-item';
+      row.innerHTML = `
+        <div class="spawn-meta">
+          <div class="spawn-icon">${isActive ? '🔥' : isDone ? '✅' : '🎯'}</div>
+          <div>
+            <div class="spawn-title">${m.title}</div>
+            <div class="spawn-sub">${m.subtitle} • +$${m.reward.toLocaleString()}</div>
+          </div>
+        </div>
+        <button class="btn-spawn">${isActive ? 'ACTIVE' : 'START'}</button>
+      `;
+      row.querySelector('.btn-spawn').addEventListener('click', () => {
+        this.cb.onStartMission(m.id);
+        this.togglePhone(false);
+      });
+      this.el.phoneMissionList.appendChild(row);
+    }
+  }
+
+  refreshSpeedUI(mult) {
+    if (this.el.vehSpeedMult) {
+      this.el.vehSpeedMult.textContent = `${mult.toFixed(2).replace(/\.00$/, '.0')}x`;
+    }
+    document.querySelectorAll('.spd-mode-btn, .phone-spd-btn').forEach((btn) => {
+      const bm = parseFloat(btn.dataset.mult || '1.0');
+      btn.classList.toggle('active', Math.abs(bm - mult) < 0.08);
+    });
+  }
+
+  setPistolEquipped(equipped) {
+    if (this.el.pistolBtn) {
+      this.el.pistolBtn.textContent = equipped ? '🔫 Pistol: ON' : '🔫 Pistol';
+    }
+  }
+
+  showBanner(title, sub, isWasted = false) {
+    if (!this.el.gtaBanner) return;
+    this.el.gtaBannerTitle.textContent = title;
+    this.el.gtaBannerSub.textContent = sub;
+    this.el.gtaBanner.classList.toggle('wasted', isWasted);
+    this.el.gtaBanner.classList.remove('hidden');
+    clearTimeout(this._bannerTimer);
+    this._bannerTimer = setTimeout(() => {
+      this.el.gtaBanner.classList.add('hidden');
+    }, 2500);
   }
 
   refreshStyleUI(outfit) {
@@ -265,8 +348,29 @@ export class GameUI {
     setTimeout(() => t.remove(), 2600);
   }
 
-  updateHUD({ playerPos, playerYaw, activeVehicle, world, vehicles }) {
+  updateHUD({ playerPos, playerYaw, activeVehicle, world, vehicles, missions }) {
     this.el.zoneLabel.textContent = getZoneName(playerPos.x, playerPos.z);
+
+    if (missions) {
+      this.el.statusCash.textContent = `$ ${missions.cash.toLocaleString()}`;
+      const hpPct = Math.max(0, Math.min(100, (missions.playerHP / missions.maxHP) * 100));
+      this.el.hpBarFill.style.width = `${hpPct}%`;
+      this.el.hpBarFill.style.background = hpPct > 50
+        ? 'linear-gradient(90deg, #22c55e, #4ade80)'
+        : hpPct > 25
+          ? 'linear-gradient(90deg, #eab308, #facc15)'
+          : 'linear-gradient(90deg, #dc2626, #f87171)';
+      this.el.hpValue.textContent = Math.round(missions.playerHP);
+
+      const mState = missions.getMissionHUDState();
+      if (mState) {
+        this.el.missionHud.classList.remove('hidden');
+        this.el.missionHudTitle.textContent = `${mState.title} (+$${(mState.reward / 1000).toFixed(0)}K)`;
+        this.el.missionHudObj.textContent = mState.objective;
+      } else {
+        this.el.missionHud.classList.add('hidden');
+      }
+    }
 
     if (activeVehicle) {
       this.el.statusMode.textContent = `DRIVING • ${activeVehicle.spec.name.toUpperCase()}`;
@@ -278,18 +382,21 @@ export class GameUI {
       if (activeVehicle.category === 'heli') {
         const alt = Math.max(0, Math.round(activeVehicle.mesh.position.y));
         this.el.vehHudExtra.textContent = `ALT: ${alt}m • SPACE Ascend • SHIFT Descend • F Exit`;
+      } else if (activeVehicle.category === 'plane') {
+        const alt = Math.max(0, Math.round(activeVehicle.mesh.position.y));
+        this.el.vehHudExtra.textContent = `ALT: ${alt}m • SPACE Climb • SHIFT Dive • [ ] Speed • F Exit`;
       } else {
-        this.el.vehHudExtra.textContent = 'SHIFT: Nitro • SPACE: Handbrake • F: Exit';
+        this.el.vehHudExtra.textContent = 'SHIFT: Nitro • SPACE: Brake • [ ] Speed • F: Exit';
       }
     } else {
       this.el.statusMode.textContent = 'ON FOOT • ROYAL SWAG';
       this.el.vehicleHud.classList.add('hidden');
     }
 
-    this._drawRadar(playerPos, playerYaw, world, vehicles);
+    this._drawRadar(playerPos, playerYaw, world, vehicles, missions);
   }
 
-  _drawRadar(playerPos, playerYaw, world, vehicles) {
+  _drawRadar(playerPos, playerYaw, world, vehicles, missions) {
     const ctx = this.radarCtx;
     const size = 190;
     const half = size / 2;
@@ -379,14 +486,27 @@ export class GameUI {
     // Spawned Vehicles
     for (const v of vehicles) {
       const p = toRadar(v.mesh.position.x, v.mesh.position.z);
-      ctx.fillStyle = v.category === 'heli' ? '#38bdf8' : v.category === 'bike' ? '#fb923c' : '#fde047';
+      ctx.fillStyle = v.category === 'plane' ? '#f472b6' : v.category === 'heli' ? '#38bdf8' : v.category === 'bike' ? '#fb923c' : '#fde047';
       ctx.fillRect(p.x - 2.5, p.y - 2.5, 5, 5);
     }
 
-    // GPS Route Line
-    if (this.gpsTarget) {
-      const gp = toRadar(this.gpsTarget.x, this.gpsTarget.z);
-      ctx.strokeStyle = '#ffd65a';
+    // Rival Enemies
+    if (missions && missions.enemies) {
+      for (const e of missions.enemies) {
+        const p = toRadar(e.mesh.position.x, e.mesh.position.z);
+        ctx.fillStyle = e.isBoss ? '#facc15' : '#ef4444';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, e.isBoss ? 3.8 : 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Mission Waypoint or Manual GPS Target
+    const mState = missions ? missions.getMissionHUDState() : null;
+    const activeTarget = this.gpsTarget || (mState && mState.target ? mState.target : null);
+    if (activeTarget) {
+      const gp = toRadar(activeTarget.x, activeTarget.z);
+      ctx.strokeStyle = activeTarget.color || '#ffd65a';
       ctx.lineWidth = 2;
       ctx.setLineDash([4, 3]);
       ctx.beginPath();
