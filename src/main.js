@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { OpenWorld, getTerrainHeight, MANSION_POS } from './world.js';
+import { OpenWorld, getTerrainHeight, MANSION_POS, MOSQUE_POS } from './world.js';
 import { ZituCharacter, LionCub } from './character.js';
 import { VehicleManager, VEHICLE_CATALOG } from './vehicles.js';
 import { GameUI } from './ui.js';
@@ -729,8 +729,9 @@ class ZituGame {
       this.camYaw += diff * Math.min(1, dt * 2.4);
     }
 
+    const isHeavyVeh = this.activeVehicle && ['bus', 'truck', 'semi'].includes(this.activeVehicle.spec?.bodyType);
     const focus = this.activeVehicle
-      ? this.activeVehicle.mesh.position.clone().add(new THREE.Vector3(0, 1.8, 0))
+      ? this.activeVehicle.mesh.position.clone().add(new THREE.Vector3(0, isHeavyVeh ? 2.6 : 1.8, 0))
       : this.playerPos.clone().add(new THREE.Vector3(0, 1.85, 0));
 
     this.camTarget.lerp(focus, Math.min(1, dt * 14));
@@ -741,10 +742,20 @@ class ZituGame {
       && this.playerPos.z > MANSION_POS.z - 30.8
       && this.playerPos.y >= MANSION_POS.y - 1;
 
+    const insideMosque = !this.activeVehicle
+      && Math.abs(this.playerPos.x - MOSQUE_POS.x) < 21.4
+      && this.playerPos.z > MOSQUE_POS.z - 27.4
+      && this.playerPos.z < MOSQUE_POS.z + 7.4
+      && this.playerPos.y >= MOSQUE_POS.y - 1;
+
+    const insideHall = insideMansion || insideMosque;
+
     const extraDist = this.activeVehicle
-      ? (this.activeVehicle.category === 'plane' ? 10.5 : this.activeVehicle.category === 'heli' ? 6.5 : 2.8)
+      ? (this.activeVehicle.category === 'plane' ? 10.5
+        : this.activeVehicle.category === 'heli' ? 6.5
+        : isHeavyVeh ? 6.8 : 2.8)
       : 0;
-    const dist = insideMansion ? Math.min(this.camDist, 4.4) : (this.camDist + extraDist);
+    const dist = insideHall ? Math.min(this.camDist, 4.4) : (this.camDist + extraDist);
 
     const horizDist = Math.cos(this.camPitch) * dist;
     let camX = this.camTarget.x + Math.sin(this.camYaw) * horizDist;
@@ -755,6 +766,10 @@ class ZituGame {
       camX = Math.max(MANSION_POS.x - 16.4, Math.min(MANSION_POS.x + 16.4, camX));
       camZ = Math.max(MANSION_POS.z - 29.4, Math.min(MANSION_POS.z - 15.8, camZ));
       camY = Math.min(MANSION_POS.y + 10.2, camY);
+    } else if (insideMosque) {
+      camX = Math.max(MOSQUE_POS.x - 20.4, Math.min(MOSQUE_POS.x + 20.4, camX));
+      camZ = Math.max(MOSQUE_POS.z - 26.6, Math.min(MOSQUE_POS.z + 6.8, camZ));
+      camY = Math.min(MOSQUE_POS.y + 13.0, camY);
     }
 
     const minGroundY = getTerrainHeight(camX, camZ) + 0.8;

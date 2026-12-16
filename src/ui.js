@@ -1,6 +1,6 @@
 import { OUTFIT_SUITS, OUTFIT_GLASSES, OUTFIT_CHAINS } from './character.js';
 import { VEHICLE_CATALOG } from './vehicles.js';
-import { LOCATIONS, getZoneName, MANSION_POS, BEACH_X, OCEAN_X } from './world.js';
+import { LOCATIONS, getZoneName, MANSION_POS, MOSQUE_POS, BEACH_X, OCEAN_X } from './world.js';
 import { MISSION_LIST } from './missions.js';
 
 export class GameUI {
@@ -426,11 +426,13 @@ export class GameUI {
     ctx.fillStyle = '#0c5b8c';
     ctx.fillRect(oceanEdge, 0, size - oceanEdge + 120, size);
 
-    // Hilltop Mansion plateau circle
+    // Hilltop Mansion & Royal Mosque plateaus
     const mCenter = toRadar(MANSION_POS.x, MANSION_POS.z);
+    const mqCenter = toRadar(MOSQUE_POS.x, MOSQUE_POS.z);
     ctx.fillStyle = '#3c7a52';
     ctx.beginPath();
     ctx.arc(mCenter.x, mCenter.y, 50 * zoom, 0, Math.PI * 2);
+    ctx.arc(mqCenter.x, mqCenter.y, 46 * zoom, 0, Math.PI * 2);
     ctx.fill();
 
     // Roads

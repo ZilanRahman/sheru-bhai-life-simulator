@@ -9,6 +9,7 @@ import {
 
 export const WORLD_BOUNDS = 1950;
 export const MANSION_POS = { x: -460, z: -425, y: 18 };
+export const MOSQUE_POS = { x: -354, z: -430, y: 18 };
 export const BEACH_X = 960;
 export const OCEAN_X = 1015;
 
@@ -55,10 +56,10 @@ export const LOCATIONS = [
   },
   {
     id: 'mosque',
-    name: 'Zitu Grand Mosque',
-    desc: 'Grand marble masjid, golden dome & minarets',
-    x: 560,
-    z: -348,
+    name: 'Zitu Royal Grand Mosque',
+    desc: 'Premium marble masjid beside Hilltop Mansion',
+    x: -354,
+    z: -392,
     color: '#10b981'
   },
   {
@@ -122,9 +123,26 @@ export const LOCATIONS = [
 const MANSION_CENTER = { x: MANSION_POS.x, z: MANSION_POS.z };
 const MANSION_HEIGHT = MANSION_POS.y;
 
-// Ramp connects mansion courtyard (-460, -378, y=18) down to West Highlands Ave (-320, -320, y=0)
+// Ramps connect Mansion courtyard (-460, -378) & Mosque terrace (-354, -384) down to West Highlands Ave (-320, -320, y=0)
 const RAMP_A = { x: -460, z: -378 };
 const RAMP_B = { x: -320, z: -320 };
+const MOSQUE_RAMP_A = { x: MOSQUE_POS.x, z: -384 };
+
+function blendSegmentHeight(x, z, a, b, halfFlat, halfTotal, startH, endH) {
+  const abx = b.x - a.x;
+  const abz = b.z - a.z;
+  const abLenSq = abx * abx + abz * abz;
+  const tProj = ((x - a.x) * abx + (z - a.z) * abz) / abLenSq;
+  if (tProj < -0.05 || tProj > 1.05) return 0;
+  const tClamped = Math.max(0, Math.min(1, tProj));
+  const px = a.x + abx * tClamped;
+  const pz = a.z + abz * tClamped;
+  const perpDist = Math.hypot(x - px, z - pz);
+  if (perpDist >= halfTotal) return 0;
+  const rampTarget = startH + (endH - startH) * smoothstep(0.05, 0.95, tClamped);
+  const blend = 1 - smoothstep(halfFlat, halfTotal, perpDist);
+  return { rampTarget, blend };
+}
 
 function smoothstep(edge0, edge1, x) {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -135,30 +153,28 @@ function smoothstep(edge0, edge1, x) {
  * Exact continuous terrain elevation at (x, z) across the 10x open world.
  */
 export function getTerrainHeight(x, z) {
-  // Hilltop Mansion plateau
-  const dx = x - MANSION_CENTER.x;
-  const dz = z - MANSION_CENTER.z;
-  const dist = Math.hypot(dx, dz);
-  let hillH = 0;
-  if (dist < 92) {
-    hillH = MANSION_HEIGHT * (1 - smoothstep(50, 92, dist));
+  // Hilltop Mansion plateau + adjacent Royal Mosque plateau + connecting promenade ridge
+  const dist = Math.hypot(x - MANSION_CENTER.x, z - MANSION_CENTER.z);
+  let hillH = dist < 92 ? MANSION_HEIGHT * (1 - smoothstep(50, 92, dist)) : 0;
+
+  const distMosque = Math.hypot(x - MOSQUE_POS.x, z - MOSQUE_POS.z);
+  if (distMosque < 86) {
+    hillH = Math.max(hillH, MANSION_HEIGHT * (1 - smoothstep(46, 86, distMosque)));
   }
 
-  // Smooth driveway ramp down to West Highlands Ave
-  const abx = RAMP_B.x - RAMP_A.x;
-  const abz = RAMP_B.z - RAMP_A.z;
-  const abLenSq = abx * abx + abz * abz;
-  const tProj = ((x - RAMP_A.x) * abx + (z - RAMP_A.z) * abz) / abLenSq;
-  if (tProj >= -0.05 && tProj <= 1.05) {
-    const tClamped = Math.max(0, Math.min(1, tProj));
-    const px = RAMP_A.x + abx * tClamped;
-    const pz = RAMP_A.z + abz * tClamped;
-    const perpDist = Math.hypot(x - px, z - pz);
-    if (perpDist < 16) {
-      const rampTarget = MANSION_HEIGHT * (1 - smoothstep(0.05, 0.95, tClamped));
-      const blend = 1 - smoothstep(8, 16, perpDist);
-      hillH = hillH * (1 - blend) + Math.max(hillH, rampTarget) * blend;
-    }
+  const ridge = blendSegmentHeight(x, z, { x: MANSION_CENTER.x, z: -428 }, { x: MOSQUE_POS.x, z: -428 }, 14, 30, MANSION_HEIGHT, MANSION_HEIGHT);
+  if (ridge) {
+    hillH = hillH * (1 - ridge.blend) + Math.max(hillH, ridge.rampTarget) * ridge.blend;
+  }
+
+  // Smooth driveway ramps down to West Highlands Ave
+  const rMain = blendSegmentHeight(x, z, RAMP_A, RAMP_B, 8, 16, MANSION_HEIGHT, 0);
+  if (rMain) {
+    hillH = hillH * (1 - rMain.blend) + Math.max(hillH, rMain.rampTarget) * rMain.blend;
+  }
+  const rMosque = blendSegmentHeight(x, z, MOSQUE_RAMP_A, RAMP_B, 8, 15, MANSION_HEIGHT, 0);
+  if (rMosque) {
+    hillH = hillH * (1 - rMosque.blend) + Math.max(hillH, rMosque.rampTarget) * rMosque.blend;
   }
 
   // Scenic rolling green hills in far west & north/south edges
@@ -185,9 +201,13 @@ export function getZoneName(x, z) {
   if (Math.abs(x - MANSION_CENTER.x) < 17.8 && z < MANSION_CENTER.z - 15.2 && z > MANSION_CENTER.z - 30.8) {
     return 'ZITU MANSION HALL';
   }
+  if (Math.abs(x - MOSQUE_POS.x) < 22 && z > MOSQUE_POS.z - 28 && z < MOSQUE_POS.z + 8) {
+    return 'ZITU ROYAL MOSQUE HALL';
+  }
+  const distMosque = Math.hypot(x - MOSQUE_POS.x, z - MOSQUE_POS.z);
+  if (distMosque < 50) return 'ZITU ROYAL GRAND MOSQUE';
   const distMansion = Math.hypot(x - MANSION_CENTER.x, z - MANSION_CENTER.z);
   if (distMansion < 75) return 'HILLTOP MANSION';
-  if (x > 495 && x < 625 && z > -465 && z < -335) return 'ZITU GRAND MOSQUE';
   if (x > 195 && x < 285 && z < -495 && z > -615) return 'ZITU GENERAL HOSPITAL';
   if (x > -130 && x < -30 && z < -495 && z > -615) return 'ZITU CITY COLLEGE';
   if (x > 10 && x < 150 && z > -470 && z < -330) return 'ZITU ROYAL SCHOOL';
@@ -226,6 +246,7 @@ export class OpenWorld {
     this._buildRoads();
     this._buildTrafficLights();
     this._buildMansion();
+    this._buildPremiumMosque();
     this._buildAirport();
     this._buildCity();
     this._buildCivicCampuses();
@@ -527,28 +548,30 @@ export class OpenWorld {
     addRoadSegment(-354, -160, 56, 12, true);
     addRoadSegment(-354, 0, 56, 12, true);
 
-    // Scenic Hilltop Ramp from Mansion (-460, -378) down to West Highlands Ave (-320, -320)
-    const segs = 40;
-    for (let i = 0; i < segs; i++) {
-      const t0 = i / segs;
-      const t1 = (i + 1) / segs;
-      const x0 = RAMP_A.x + (RAMP_B.x - RAMP_A.x) * t0;
-      const z0 = RAMP_A.z + (RAMP_B.z - RAMP_A.z) * t0;
-      const x1 = RAMP_A.x + (RAMP_B.x - RAMP_A.x) * t1;
-      const z1 = RAMP_A.z + (RAMP_B.z - RAMP_A.z) * t1;
-      const y0 = getTerrainHeight(x0, z0);
-      const y1 = getTerrainHeight(x1, z1);
-      const len = Math.hypot(x1 - x0, z1 - z0) + 1.0;
-      const pitch = Math.atan2(y1 - y0, Math.hypot(x1 - x0, z1 - z0));
-      const yaw = Math.atan2(x1 - x0, z1 - z0);
+    // Scenic Hilltop Ramps from Mansion & Royal Mosque down to West Highlands Ave (-320, -320)
+    for (const [rStart, rEnd, width] of [[RAMP_A, RAMP_B, 13], [MOSQUE_RAMP_A, RAMP_B, 11]]) {
+      const segs = 40;
+      for (let i = 0; i < segs; i++) {
+        const t0 = i / segs;
+        const t1 = (i + 1) / segs;
+        const x0 = rStart.x + (rEnd.x - rStart.x) * t0;
+        const z0 = rStart.z + (rEnd.z - rStart.z) * t0;
+        const x1 = rStart.x + (rEnd.x - rStart.x) * t1;
+        const z1 = rStart.z + (rEnd.z - rStart.z) * t1;
+        const y0 = getTerrainHeight(x0, z0);
+        const y1 = getTerrainHeight(x1, z1);
+        const len = Math.hypot(x1 - x0, z1 - z0) + 1.0;
+        const pitch = Math.atan2(y1 - y0, Math.hypot(x1 - x0, z1 - z0));
+        const yaw = Math.atan2(x1 - x0, z1 - z0);
 
-      const tile = new THREE.Mesh(new THREE.BoxGeometry(13, 0.25, len), roadMat);
-      tile.position.set((x0 + x1) / 2, (y0 + y1) / 2 + 0.04, (z0 + z1) / 2);
-      tile.rotation.order = 'YXZ';
-      tile.rotation.y = yaw;
-      tile.rotation.x = -pitch;
-      tile.receiveShadow = true;
-      this.scene.add(tile);
+        const tile = new THREE.Mesh(new THREE.BoxGeometry(width, 0.25, len), roadMat);
+        tile.position.set((x0 + x1) / 2, (y0 + y1) / 2 + 0.04, (z0 + z1) / 2);
+        tile.rotation.order = 'YXZ';
+        tile.rotation.y = yaw;
+        tile.rotation.x = -pitch;
+        tile.receiveShadow = true;
+        this.scene.add(tile);
+      }
     }
 
     // Central Downtown Roundabout Fountain Plaza at (0, 0)
@@ -981,6 +1004,269 @@ export class OpenWorld {
     this.scene.add(g);
   }
 
+  _buildPremiumMosque() {
+    const g = new THREE.Group();
+    const baseY = MOSQUE_POS.y;
+    g.position.set(MOSQUE_POS.x, baseY, MOSQUE_POS.z);
+
+    const marble = new THREE.MeshStandardMaterial({ map: this.marbleFineTex, color: 0xffffff, roughness: 0.2, metalness: 0.06 });
+    const marbleDeck = new THREE.MeshStandardMaterial({ map: this.marbleTex, color: 0xfefcf7, roughness: 0.24, metalness: 0.06 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xe6b83a, metalness: 0.92, roughness: 0.16 });
+    const emerald = new THREE.MeshStandardMaterial({ color: 0x047857, roughness: 0.32, metalness: 0.22 });
+    const emeraldLight = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.28, metalness: 0.35 });
+    const glass = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.08, metalness: 0.85, emissive: 0xfde68a, emissiveIntensity: 0.35 });
+
+    // Raised Marble Courtyard Terrace (top sits flush at +0.03m so feet & carpets never sink)
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(72, 0.5, 76), marbleDeck);
+    plinth.position.set(0, -0.22, 2);
+    plinth.receiveShadow = true;
+    const plinthRim = new THREE.Mesh(new THREE.BoxGeometry(72.6, 0.16, 76.6), gold);
+    plinthRim.position.set(0, -0.02, 2);
+    g.add(plinth, plinthRim);
+
+    // Royal Promenade Bridge-Walkway connecting Hilltop Mansion East Courtyard (-416) directly to Mosque Terrace (-390)
+    const promDeck = new THREE.Mesh(new THREE.BoxGeometry(34, 0.45, 11), marbleDeck);
+    promDeck.position.set(-49, -0.2, 2);
+    promDeck.receiveShadow = true;
+    const promCarpet = new THREE.Mesh(new THREE.BoxGeometry(32, 0.04, 4.2), emerald);
+    promCarpet.position.set(-49, 0.05, 2);
+    g.add(promDeck, promCarpet);
+    for (const pz of [-3.3, 7.3]) {
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(34, 0.35, 0.35), gold);
+      curb.position.set(-49, 0.2, pz);
+      g.add(curb);
+      for (let px = -62; px <= -36; px += 6.5) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 1.3, 10), marble);
+        post.position.set(px, 0.68, pz);
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff3c4 }));
+        lamp.position.set(px, 1.48, pz);
+        g.add(post, lamp);
+      }
+    }
+
+    // Courtyard Geometric Inlay & Central Octagonal Wudu Ablution Fountain (z = +26)
+    const ringFloor = new THREE.Mesh(new THREE.RingGeometry(8.2, 9.2, 8), gold);
+    ringFloor.rotation.x = -Math.PI / 2;
+    ringFloor.position.set(0, 0.05, 26);
+    const basinOuter = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 6.0, 0.72, 8), marble);
+    basinOuter.position.set(0, 0.36, 26);
+    basinOuter.castShadow = true;
+    const basinWater = new THREE.Mesh(
+      new THREE.CylinderGeometry(4.8, 4.8, 0.52, 8),
+      new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.08, metalness: 0.3, bumpMap: this.waterBump, bumpScale: 0.14 })
+    );
+    basinWater.position.set(0, 0.5, 26);
+    const fCol = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.85, 2.8, 12), marble);
+    fCol.position.set(0, 1.45, 26);
+    const fBowl = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 0.7, 0.55, 12), gold);
+    fBowl.position.set(0, 2.45, 26);
+    const fTop = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), gold);
+    fTop.position.set(0, 3.1, 26);
+    g.add(ringFloor, basinOuter, basinWater, fCol, fBowl, fTop);
+    this._addCollider(MOSQUE_POS.x, MOSQUE_POS.z + 26, 9.5, 9.5, baseY + 4);
+
+    // South Grand Steps
+    for (let s = 0; s < 3; s++) {
+      const st = new THREE.Mesh(new THREE.BoxGeometry(20 + s * 2, 0.16, 1.6), marble);
+      st.position.set(0, -0.05 - s * 0.16, 40.4 + s * 1.4);
+      g.add(st);
+    }
+
+    // Walkable Open Prayer Hall Interior (x: -22..22, z: -28..8; center 9m Arch Portal at z=+8 is open!)
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.88 });
+    const carpetBase = new THREE.Mesh(new THREE.BoxGeometry(42.5, 0.05, 34.5), floorMat);
+    carpetBase.position.set(0, 0.05, -10);
+    carpetBase.receiveShadow = true;
+    g.add(carpetBase);
+    for (let sz = -23; sz <= 4; sz += 4.5) {
+      const safLine = new THREE.Mesh(new THREE.BoxGeometry(39, 0.03, 0.24), gold);
+      safLine.position.set(0, 0.08, sz);
+      g.add(safLine);
+    }
+
+    // Prayer Hall Walls (with wide open 9m entrance arch)
+    const wallQibla = new THREE.Mesh(new THREE.BoxGeometry(44, 15, 1.0), marble);
+    wallQibla.position.set(0, 7.5, -28);
+    wallQibla.castShadow = true;
+    wallQibla.receiveShadow = true;
+    const wallL = new THREE.Mesh(new THREE.BoxGeometry(1.0, 15, 36), marble);
+    wallL.position.set(-22, 7.5, -10);
+    wallL.castShadow = true;
+    wallL.receiveShadow = true;
+    const wallR = wallL.clone();
+    wallR.position.x = 22;
+    const wallFL = new THREE.Mesh(new THREE.BoxGeometry(17.5, 15, 1.0), marble);
+    wallFL.position.set(-13.25, 7.5, 8);
+    wallFL.castShadow = true;
+    const wallFR = wallFL.clone();
+    wallFR.position.x = 13.25;
+    const wallLintel = new THREE.Mesh(new THREE.BoxGeometry(9.4, 6.2, 1.0), marble);
+    wallLintel.position.set(0, 11.9, 8);
+    const hallCeiling = new THREE.Mesh(new THREE.BoxGeometry(44, 0.5, 36), marble);
+    hallCeiling.position.set(0, 15.1, -10);
+    g.add(wallQibla, wallL, wallR, wallFL, wallFR, wallLintel, hallCeiling);
+
+    this._addCollider(MOSQUE_POS.x, MOSQUE_POS.z - 28, 44, 1.6, baseY + 18);
+    this._addCollider(MOSQUE_POS.x - 22, MOSQUE_POS.z - 10, 1.6, 36, baseY + 18);
+    this._addCollider(MOSQUE_POS.x + 22, MOSQUE_POS.z - 10, 1.6, 36, baseY + 18);
+    this._addCollider(MOSQUE_POS.x - 13.25, MOSQUE_POS.z + 8, 17.5, 1.6, baseY + 18);
+    this._addCollider(MOSQUE_POS.x + 13.25, MOSQUE_POS.z + 8, 17.5, 1.6, baseY + 18);
+
+    // Ornate Golden Mihrab Alcove & Stepped Minbar on North Qibla Wall
+    const mihrabArch = new THREE.Mesh(new THREE.BoxGeometry(6.8, 10.2, 0.9), gold);
+    mihrabArch.position.set(0, 5.1, -27.3);
+    const mihrabRecess = new THREE.Mesh(new THREE.BoxGeometry(5.2, 8.8, 0.65), emerald);
+    mihrabRecess.position.set(0, 4.5, -26.9);
+    g.add(mihrabArch, mihrabRecess);
+    for (let st = 0; st < 4; st++) {
+      const stepBox = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.65 + st * 0.65, 1.2), marble);
+      stepBox.position.set(6.2, (0.65 + st * 0.65) / 2, -23.5 - st * 1.15);
+      const trimS = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.14, 1.25), gold);
+      trimS.position.set(6.2, 0.65 + st * 0.65 + 0.05, -23.5 - st * 1.15);
+      g.add(stepBox, trimS);
+    }
+
+    // Interior Marble Columns & Grand Golden Crystal Chandelier
+    for (const [ix, iz] of [[-11, -18], [11, -18], [-11, -1], [11, -1]]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.78, 14.5, 16), marble);
+      col.position.set(ix, 7.25, iz);
+      const cCap = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.55, 1.7), gold);
+      cCap.position.set(ix, 14.3, iz);
+      g.add(col, cCap);
+      this._addCollider(MOSQUE_POS.x + ix, MOSQUE_POS.z + iz, 1.6, 1.6, baseY + 15);
+    }
+
+    const chandLight = new THREE.PointLight(0xffe6b0, 3.0, 58, 1.15);
+    chandLight.position.set(0, 11.4, -10);
+    const chandRod = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 3.6, 8), gold);
+    chandRod.position.set(0, 13.2, -10);
+    const chandRingOuter = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.14, 10, 32), gold);
+    chandRingOuter.rotation.x = Math.PI / 2;
+    chandRingOuter.position.set(0, 11.2, -10);
+    const chandRingInner = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.1, 8, 24), gold);
+    chandRingInner.rotation.x = Math.PI / 2;
+    chandRingInner.position.set(0, 10.4, -10);
+    g.add(chandLight, chandRod, chandRingOuter, chandRingInner);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfff8d6 }));
+      bulb.position.set(Math.cos(a) * 3.2, 11.45, -10 + Math.sin(a) * 3.2);
+      g.add(bulb);
+    }
+
+    // Glowing Arched Windows on East/West/Front Walls
+    for (const wz of [-20, -10, 0]) {
+      for (const sx of [-22.15, 22.15]) {
+        const wFrame = new THREE.Mesh(new THREE.BoxGeometry(0.35, 7.2, 3.6), gold);
+        wFrame.position.set(sx, 7.8, wz);
+        const wGlass = new THREE.Mesh(new THREE.BoxGeometry(0.42, 6.4, 2.9), glass);
+        wGlass.position.set(sx, 7.8, wz);
+        g.add(wFrame, wGlass);
+      }
+    }
+    for (const fx of [-15.5, -10.5, 10.5, 15.5]) {
+      const wFrame = new THREE.Mesh(new THREE.BoxGeometry(3.2, 6.8, 0.35), gold);
+      wFrame.position.set(fx, 7.8, 8.2);
+      const wGlass = new THREE.Mesh(new THREE.BoxGeometry(2.5, 6.0, 0.42), glass);
+      wGlass.position.set(fx, 7.8, 8.2);
+      g.add(wFrame, wGlass);
+    }
+
+    // Grand 5-Arch South Portico Arcade (z = +14.5)
+    for (const ax of [-18, -11, -4.8, 4.8, 11, 18]) {
+      const pBase = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.6, 1.6), marble);
+      pBase.position.set(ax, 0.3, 14.5);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.72, 11.4, 16), marble);
+      col.position.set(ax, 6.0, 14.5);
+      col.castShadow = true;
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.55, 1.5), gold);
+      cap.position.set(ax, 11.8, 14.5);
+      g.add(pBase, col, cap);
+      this._addCollider(MOSQUE_POS.x + ax, MOSQUE_POS.z + 14.5, 1.5, 1.5, baseY + 12);
+    }
+    const porticoRoof = new THREE.Mesh(new THREE.BoxGeometry(39, 1.5, 8.0), marble);
+    porticoRoof.position.set(0, 12.8, 11.8);
+    porticoRoof.castShadow = true;
+    const porticoTrim = new THREE.Mesh(new THREE.BoxGeometry(39.6, 0.6, 8.4), emerald);
+    porticoTrim.position.set(0, 13.7, 11.8);
+    const centerIwanArch = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.55, 10, 24, Math.PI), gold);
+    centerIwanArch.position.set(0, 7.8, 14.6);
+    g.add(porticoRoof, porticoTrim, centerIwanArch);
+
+    // Emerald & Sculpted Gold Roof Cornice + Grand Central Ribbed Gold Dome
+    const goldCornice = new THREE.Mesh(new THREE.BoxGeometry(45.8, 0.7, 37.8), gold);
+    goldCornice.position.set(0, 15.6, -10);
+    const emeraldParapet = new THREE.Mesh(new THREE.BoxGeometry(45.2, 1.5, 37.2), emerald);
+    emeraldParapet.position.set(0, 16.5, -10);
+
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(11.8, 12.6, 4.8, 24), marble);
+    drum.position.set(0, 19.6, -10);
+    const drumGoldBand = new THREE.Mesh(new THREE.CylinderGeometry(12.2, 12.2, 0.7, 24), gold);
+    drumGoldBand.position.set(0, 21.8, -10);
+    const mainDome = new THREE.Mesh(new THREE.SphereGeometry(11.8, 32, 20, 0, Math.PI * 2, 0, Math.PI / 2), gold);
+    mainDome.position.set(0, 22.0, -10);
+    mainDome.castShadow = true;
+    const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.34, 5.2, 10), gold);
+    spire.position.set(0, 35.8, -10);
+    for (const fy of [34.2, 35.4, 36.6]) {
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), gold);
+      orb.position.set(0, fy, -10);
+      g.add(orb);
+    }
+    const crescent = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.22, 8, 22, Math.PI * 1.35), gold);
+    crescent.rotation.z = 0.6;
+    crescent.position.set(0, 38.9, -10);
+    g.add(goldCornice, emeraldParapet, drum, drumGoldBand, mainDome, spire, crescent);
+
+    // 4 Corner Emerald & Gold Side Domes
+    for (const [sx, sz] of [[-15, -21], [15, -21], [-15, 1], [15, 1]]) {
+      const sBase = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.8, 1.2, 16), marble);
+      sBase.position.set(sx, 17.6, sz);
+      const sDome = new THREE.Mesh(new THREE.SphereGeometry(4.5, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), emeraldLight);
+      sDome.position.set(sx, 18.2, sz);
+      const sSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.16, 2.2, 8), gold);
+      sSpire.position.set(sx, 23.6, sz);
+      g.add(sBase, sDome, sSpire);
+    }
+
+    // 4 Majestic Multi-Tiered Marble & Gold Minarets
+    for (const [mx, mz] of [[-29, -28], [29, -28], [-29, 32], [29, 32]]) {
+      const mPedestal = new THREE.Mesh(new THREE.BoxGeometry(5.2, 4.5, 5.2), marble);
+      mPedestal.position.set(mx, 2.25, mz);
+      const mShaft = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 2.1, 29, 12), marble);
+      mShaft.position.set(mx, 18.8, mz);
+      mShaft.castShadow = true;
+      const mBalc1 = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.1, 1.1, 12), gold);
+      mBalc1.position.set(mx, 22.5, mz);
+      const mBalc2 = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 1.85, 1.0, 12), gold);
+      mBalc2.position.set(mx, 30.2, mz);
+      const lantern = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 3.2, 8), glass);
+      lantern.position.set(mx, 32.3, mz);
+      const mCap = new THREE.Mesh(new THREE.ConeGeometry(1.75, 6.2, 12), gold);
+      mCap.position.set(mx, 36.8, mz);
+      const mCresc = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.12, 8, 16, Math.PI * 1.35), gold);
+      mCresc.rotation.z = 0.6;
+      mCresc.position.set(mx, 40.5, mz);
+      g.add(mPedestal, mShaft, mBalc1, mBalc2, lantern, mCap, mCresc);
+      this._addCollider(MOSQUE_POS.x + mx, MOSQUE_POS.z + mz, 5.2, 5.2, baseY + 42);
+    }
+
+    // Courtyard Palms & Lanterns
+    for (const [px, pz] of [[-22, 26], [22, 26], [-24, 36], [24, 36]]) {
+      this._addPalmTree(MOSQUE_POS.x + px, baseY, MOSQUE_POS.z + pz, 1.1);
+    }
+
+    const portalLight = new THREE.PointLight(0xfff1c2, 2.2, 65);
+    portalLight.position.set(0, 13, 18);
+    const mSign = this._makeSignSprite('ZITU ROYAL GRAND MOSQUE', '#fde047');
+    mSign.scale.set(13.5, 3.1, 1);
+    mSign.position.set(0, 16.2, 16.5);
+    g.add(portalLight, mSign);
+
+    this.scene.add(g);
+    this.buildingRects.push({ x: MOSQUE_POS.x, z: MOSQUE_POS.z - 10, w: 46, d: 36 });
+  }
+
   _buildAirport() {
     const g = new THREE.Group();
     const tarmacMat = new THREE.MeshStandardMaterial({ map: this.asphaltTex, color: 0x1e293b, roughness: 0.85 });
@@ -1070,10 +1356,9 @@ export class OpenWorld {
       for (const bz of rowCenters) {
         // West column (-440) is only for the South-West Harbor district (bz >= 560)
         if (bx === -440 && bz < 560) continue;
-        // Reserve (80,-400) for Zitu Royal School and (560,-400) for Zitu Grand Mosque
+        // Reserve (80,-400) for Zitu Royal School and (-240,-400) hillside overlook
         if (bx === -240 && bz === -400) continue;
         if (bx === 80 && bz === -400) continue;
-        if (bx === 560 && bz === -400) continue;
 
         const pal = palettes[idx % palettes.length];
         idx++;
@@ -1158,20 +1443,10 @@ export class OpenWorld {
       const courtLine = new THREE.Mesh(new THREE.BoxGeometry(26, 0.04, 14), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
       courtLine.position.set(0, 0.16, 34);
 
-      const bus = new THREE.Group();
-      const busBody = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.6, 8.2), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35 }));
-      busBody.position.y = 1.7;
-      busBody.castShadow = true;
-      const busGlass = new THREE.Mesh(new THREE.BoxGeometry(2.86, 0.9, 7.0), winMat);
-      busGlass.position.y = 2.2;
-      bus.add(busBody, busGlass);
-      bus.position.set(-24, 0, 26);
-      bus.rotation.y = Math.PI / 2;
-
       const sign = this._makeSignSprite('ZITU ROYAL SCHOOL', '#fb923c');
       sign.position.set(0, 15.5, -2);
 
-      g.add(main, roof, wingL, wingR, clockTower, spire, wBand, wBandLow, court, courtLine, bus, sign);
+      g.add(main, roof, wingL, wingR, clockTower, spire, wBand, wBandLow, court, courtLine, sign);
       g.position.set(80, 0, -400);
       this.scene.add(g);
       this._addCollider(80, -415, 56, 22, 16);
@@ -1180,7 +1455,7 @@ export class OpenWorld {
       this.buildingRects.push({ x: 80, z: -415, w: 56, d: 22 });
     }
 
-    // 2. BHAI GENERAL HOSPITAL at (240, -548) facing North Uptown St (Z = -480)
+    // 2. ZITU GENERAL HOSPITAL at (240, -548) facing North Uptown St (Z = -480)
     {
       const g = new THREE.Group();
       const hospBlue = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, roughness: 0.3 });
@@ -1319,92 +1594,6 @@ export class OpenWorld {
       this._addCollider(-390, 42, 30, 20, 12);
       this.buildingRects.push({ x: -390, z: 42, w: 30, d: 20 });
     }
-
-    // 5. ZITU GRAND MOSQUE (MASJID) at (560, -400)
-    {
-      const mg = new THREE.Group();
-      const marbleMat = new THREE.MeshStandardMaterial({ map: this.marbleFineTex, color: 0xfefefe, roughness: 0.25 });
-      const emeraldMat = new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.35, metalness: 0.25 });
-
-      // Marble courtyard plinth & stairs
-      const plinth = new THREE.Mesh(new THREE.BoxGeometry(74, 0.8, 74), marbleMat);
-      plinth.position.set(0, 0.4, 0);
-      plinth.receiveShadow = true;
-      const steps = new THREE.Mesh(new THREE.BoxGeometry(22, 0.4, 6), marbleMat);
-      steps.position.set(0, 0.2, 39);
-
-      // Prayer Hall
-      const hall = new THREE.Mesh(new THREE.BoxGeometry(46, 15, 36), marbleMat);
-      hall.position.set(0, 8.3, -6);
-      hall.castShadow = true;
-      hall.receiveShadow = true;
-
-      // Emerald & Gold Roof Trim
-      const trim = new THREE.Mesh(new THREE.BoxGeometry(47, 1.4, 37), emeraldMat);
-      trim.position.set(0, 16.0, -6);
-      const goldBand = new THREE.Mesh(new THREE.BoxGeometry(47.4, 0.45, 37.4), goldMat);
-      goldBand.position.set(0, 15.1, -6);
-
-      // Grand Central Golden Dome + Drum + Crescent Spire
-      const drum = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 12.2, 4.5, 24), marbleMat);
-      drum.position.set(0, 18.5, -6);
-      const mainDome = new THREE.Mesh(new THREE.SphereGeometry(11.4, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), goldMat);
-      mainDome.position.set(0, 20.6, -6);
-      mainDome.castShadow = true;
-      const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, 4.5, 8), goldMat);
-      spire.position.set(0, 33.8, -6);
-      const crescent = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.2, 8, 20, Math.PI * 1.35), goldMat);
-      crescent.rotation.z = 0.6;
-      crescent.position.set(0, 36.2, -6);
-
-      // Two Side Domes
-      for (const sx of [-15, 15]) {
-        const sDome = new THREE.Mesh(new THREE.SphereGeometry(5.2, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), emeraldMat);
-        sDome.position.set(sx, 16.7, -6);
-        const sSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 2.4, 8), goldMat);
-        sSpire.position.set(sx, 22.8, -6);
-        mg.add(sDome, sSpire);
-      }
-
-      // Arched Portico Entrance
-      for (const px of [-9, -3, 3, 9]) {
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.75, 11, 14), marbleMat);
-        col.position.set(px, 6.2, 14.5);
-        col.castShadow = true;
-        mg.add(col);
-      }
-      const archRoof = new THREE.Mesh(new THREE.BoxGeometry(22, 1.2, 6), marbleMat);
-      archRoof.position.set(0, 12.0, 13.5);
-      const door = new THREE.Mesh(new THREE.BoxGeometry(6.5, 7.5, 0.6), emeraldMat);
-      door.position.set(0, 4.5, 12.1);
-
-      // 4 Tall Corner Minarets
-      for (const [mx, mz] of [[-29, -29], [29, -29], [-29, 24], [29, 24]]) {
-        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.1, 30, 14), marbleMat);
-        shaft.position.set(mx, 15.8, mz);
-        shaft.castShadow = true;
-        const balc1 = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.2, 0.9, 14), goldMat);
-        balc1.position.set(mx, 22, mz);
-        const balc2 = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 1.9, 0.9, 14), goldMat);
-        balc2.position.set(mx, 29, mz);
-        const cap = new THREE.Mesh(new THREE.ConeGeometry(1.9, 6.5, 14), goldMat);
-        cap.position.set(mx, 34, mz);
-        mg.add(shaft, balc1, balc2, cap);
-        this._addCollider(560 + mx, -400 + mz, 4.2, 4.2, 38);
-      }
-
-      const mLight = new THREE.PointLight(0xfff1c2, 1.8, 60);
-      mLight.position.set(0, 14, 18);
-
-      const mSign = this._makeSignSprite('ZITU GRAND MOSQUE', '#10b981');
-      mSign.position.set(0, 18.5, 22);
-
-      mg.add(plinth, steps, hall, trim, goldBand, drum, mainDome, spire, crescent, archRoof, door, mLight, mSign);
-      mg.position.set(560, 0, -400);
-      this.scene.add(mg);
-      this._addCollider(560, -406, 46, 36, 24);
-      this.buildingRects.push({ x: 560, z: -406, w: 46, d: 36 });
-    }
   }
 
   _buildHouses() {
@@ -1511,29 +1700,33 @@ export class OpenWorld {
 
   _buildTraffic() {
     const colors = [0xfef08a, 0x38bdf8, 0xfb7185, 0xa78bfa, 0x34d399, 0xf97316, 0xe2e8f0, 0x1e293b];
-    const styles = ['sedan', 'suv', 'taxi', 'coupe'];
+    const styles = ['sedan', 'bus', 'truck', 'suv', 'taxi', 'pickup', 'semi', 'van', 'coupe', 'school_bus'];
     // Loops strictly follow road grid lanes (offset ±4 from road centerlines) & avoid (0,0) roundabout
     const loops = [
-      { pts: [[926, -636], [926, 956], [644, 956], [644, -636]], speed: 11.5, count: 6 },
-      { pts: [[934, 956], [934, -636], [484, -636], [484, 956]], speed: 11.0, count: 6 },
-      { pts: [[-156, -320], [-156, 320], [156, 320], [156, -320]], speed: 11.2, count: 6 },
-      { pts: [[-316, -320], [-316, 320], [-164, 320], [-164, -320]], speed: 10.6, count: 5 },
-      { pts: [[-156, -156], [476, -156], [476, -316], [-156, -316]], speed: 11.8, count: 5 },
-      { pts: [[-156, 164], [476, 164], [476, 324], [-156, 324]], speed: 11.4, count: 5 },
-      { pts: [[4, -476], [4, -32], [156, -32], [156, -476]], speed: 10.8, count: 3 },
-      { pts: [[-4, 476], [-4, 32], [-156, 32], [-156, 476]], speed: 10.8, count: 3 },
-      { pts: [[-316, 484], [476, 484], [476, 796], [-316, 796]], speed: 11.4, count: 5 },
-      { pts: [[484, 324], [796, 324], [796, 956], [484, 956]], speed: 11.6, count: 5 }
+      { pts: [[926, -636], [926, 956], [644, 956], [644, -636]], speed: 11.2, count: 7 },
+      { pts: [[934, 956], [934, -636], [484, -636], [484, 956]], speed: 10.8, count: 7 },
+      { pts: [[-156, -320], [-156, 320], [156, 320], [156, -320]], speed: 11.0, count: 7 },
+      { pts: [[-316, -320], [-316, 320], [-164, 320], [-164, -320]], speed: 10.5, count: 6 },
+      { pts: [[-156, -156], [476, -156], [476, -316], [-156, -316]], speed: 11.5, count: 6 },
+      { pts: [[-156, 164], [476, 164], [476, 324], [-156, 324]], speed: 11.2, count: 6 },
+      { pts: [[4, -476], [4, -32], [156, -32], [156, -476]], speed: 10.6, count: 4 },
+      { pts: [[-4, 476], [-4, 32], [-156, 32], [-156, 476]], speed: 10.6, count: 4 },
+      { pts: [[-316, 484], [476, 484], [476, 796], [-316, 796]], speed: 11.0, count: 6 },
+      { pts: [[484, 324], [796, 324], [796, 956], [484, 956]], speed: 11.2, count: 6 }
     ];
 
     loops.forEach((loop, idx) => {
       for (let k = 0; k < loop.count; k++) {
-        const style = styles[(idx + k) % styles.length];
-        const color = style === 'taxi' ? 0xfacc15 : colors[(idx * 3 + k) % colors.length];
+        const style = styles[(idx * 2 + k) % styles.length];
+        const color = style === 'taxi' || style === 'school_bus' ? 0xfacc15
+          : style === 'bus' ? (k % 2 === 0 ? 0x0284c7 : 0x059669)
+          : style === 'semi' ? (k % 2 === 0 ? 0xb91c1c : 0x1e3a8a)
+          : style === 'truck' ? 0xf8fafc
+          : colors[(idx * 3 + k) % colors.length];
         const built = this._makeTrafficCar(style, color);
         this.scene.add(built.mesh);
         const startSeg = k % loop.pts.length;
-        const startT = ((k * 0.23) % 0.82) + 0.08;
+        const startT = ((k * 0.19) % 0.8) + 0.08;
         const pA = loop.pts[startSeg];
         const pB = loop.pts[(startSeg + 1) % loop.pts.length];
         const x = pA[0] + (pB[0] - pA[0]) * startT;
@@ -1545,11 +1738,13 @@ export class OpenWorld {
           mesh: built.mesh,
           wheels: built.wheels,
           riderAnchor: built.riderAnchor,
+          halfLen: built.halfLen,
+          halfWidth: built.halfWidth,
           pts: loop.pts,
           seg: startSeg,
           t: startT,
-          maxSpeed: loop.speed,
-          curSpeed: loop.speed,
+          maxSpeed: (style === 'bus' || style === 'school_bus' || style === 'truck' || style === 'semi') ? loop.speed * 0.85 : loop.speed,
+          curSpeed: loop.speed * 0.85,
           yaw: Math.atan2(pB[0] - pA[0], pB[1] - pA[1])
         });
       }
@@ -1558,16 +1753,187 @@ export class OpenWorld {
 
   _makeTrafficCar(style, color) {
     const g = new THREE.Group();
-    const isSUV = style === 'suv';
-    const isCoupe = style === 'coupe';
-    const bodyMat = new THREE.MeshPhysicalMaterial({
-      color,
-      roughness: 0.2,
-      metalness: 0.65,
-      clearcoat: 0.85
-    });
+    const bodyMat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.24, metalness: 0.55, clearcoat: 0.8 });
     const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.08, metalness: 0.9 });
     const trimMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b83a, metalness: 0.85, roughness: 0.2 });
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.78 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.85, roughness: 0.22 });
+    const hlMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
+    const tlMat = new THREE.MeshBasicMaterial({ color: 0xff2244 });
+
+    const wheels = [];
+    const addWheelSet = (radius, width, coords) => {
+      const wGeo = new THREE.CylinderGeometry(radius, radius, width, 16);
+      wGeo.rotateZ(Math.PI / 2);
+      const rGeo = new THREE.CylinderGeometry(radius * 0.6, radius * 0.6, width + 0.02, 12);
+      rGeo.rotateZ(Math.PI / 2);
+      for (const [wx, wz] of coords) {
+        const steerPivot = new THREE.Group();
+        steerPivot.position.set(wx, radius, wz);
+        const spinPivot = new THREE.Group();
+        spinPivot.add(new THREE.Mesh(wGeo, wheelMat), new THREE.Mesh(rGeo, rimMat));
+        steerPivot.add(spinPivot);
+        g.add(steerPivot);
+        wheels.push({ steerPivot, spinPivot, isFront: wz > 0 });
+      }
+    };
+
+    if (style === 'bus' || style === 'school_bus') {
+      const isSchool = style === 'school_bus';
+      const busL = isSchool ? 8.6 : 9.2;
+      const lower = new THREE.Mesh(new THREE.BoxGeometry(2.45, 1.15, busL), bodyMat);
+      lower.position.y = 1.08;
+      lower.castShadow = true;
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.49, 0.22, busL + 0.04), isSchool ? trimMat : goldMat);
+      stripe.position.y = 1.56;
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(2.38, 1.05, busL - 0.5), glassMat);
+      glass.position.set(0, 2.15, 0.05);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.22, busL - 0.05), bodyMat);
+      roof.position.y = 2.78;
+      const dest = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.22, 0.08), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+      dest.position.set(0, 2.74, busL / 2);
+      for (const sx of [-0.88, 0.88]) {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.16, 0.08), hlMat);
+        hl.position.set(sx, 0.82, busL / 2 + 0.02);
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.24, 0.08), tlMat);
+        tl.position.set(sx, 0.88, -busL / 2 - 0.02);
+        g.add(hl, tl);
+      }
+      addWheelSet(0.52, 0.34, [[-1.24, busL * 0.32], [1.24, busL * 0.32], [-1.24, -busL * 0.32], [1.24, -busL * 0.32]]);
+      const riderAnchor = new THREE.Object3D();
+      riderAnchor.position.set(-0.6, 1.1, busL * 0.33);
+      g.add(lower, stripe, glass, roof, dest, riderAnchor);
+      return {
+        mesh: g,
+        wheels,
+        riderAnchor,
+        halfLen: busL / 2 + 0.15,
+        halfWidth: 1.32,
+        spec: {
+          id: `npc_${style}`,
+          bodyType: 'bus',
+          name: isSchool ? 'Royal School Bus' : 'Zitu City Bus',
+          category: 'car',
+          typeLabel: 'Transit Bus',
+          icon: '🚌',
+          maxSpeed: 21,
+          accel: 13.5,
+          turnRate: 1.55
+        }
+      };
+    }
+
+    if (style === 'truck' || style === 'semi') {
+      const isSemi = style === 'semi';
+      const totalL = isSemi ? 9.6 : 8.2;
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.34, totalL), trimMat);
+      frame.position.y = 0.68;
+      const cabZ = isSemi ? 2.8 : 2.5;
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.2, 2.45), isSemi ? bodyMat : new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3 }));
+      cab.position.set(0, 1.92, cabZ);
+      cab.castShadow = true;
+      const cabGlass = new THREE.Mesh(new THREE.BoxGeometry(2.24, 0.8, 2.49), glassMat);
+      cabGlass.position.set(0, 2.34, cabZ + 0.05);
+      const boxL = isSemi ? 5.8 : 5.0;
+      const boxZ = isSemi ? -1.8 : -1.5;
+      const box = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.65, boxL), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 }));
+      box.position.set(0, 2.2, boxZ);
+      box.castShadow = true;
+      const boxBand = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.36, boxL - 0.1), isSemi ? goldMat : new THREE.MeshStandardMaterial({ color: 0x059669 }));
+      boxBand.position.set(0, 2.25, boxZ);
+      const frontZ = cabZ + 1.25;
+      for (const sx of [-0.88, 0.88]) {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.16, 0.08), hlMat);
+        hl.position.set(sx, 1.0, frontZ);
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.08), tlMat);
+        tl.position.set(sx, 0.9, -totalL / 2 - 0.02);
+        const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.5, 8), rimMat);
+        stack.position.set(sx * 1.38, 2.3, cabZ - 1.15);
+        g.add(hl, tl, stack);
+      }
+      const wCoords = isSemi
+        ? [[-1.25, 3.7], [1.25, 3.7], [-1.25, -1.2], [1.25, -1.2], [-1.25, -3.4], [1.25, -3.4]]
+        : [[-1.22, 2.7], [1.22, 2.7], [-1.22, -2.5], [1.22, -2.5]];
+      addWheelSet(0.52, 0.35, wCoords);
+      const riderAnchor = new THREE.Object3D();
+      riderAnchor.position.set(-0.55, 1.2, cabZ);
+      g.add(frame, cab, cabGlass, box, boxBand, riderAnchor);
+      return {
+        mesh: g,
+        wheels,
+        riderAnchor,
+        halfLen: totalL / 2 + 0.15,
+        halfWidth: 1.32,
+        spec: {
+          id: `npc_${style}`,
+          bodyType: style,
+          name: isSemi ? 'Semi Hauler Truck' : 'Cargo Box Truck',
+          category: 'car',
+          typeLabel: 'Heavy Truck',
+          icon: isSemi ? '🚛' : '🚚',
+          maxSpeed: 22,
+          accel: 13.5,
+          turnRate: 1.5
+        }
+      };
+    }
+
+    if (style === 'pickup' || style === 'van') {
+      const isPickup = style === 'pickup';
+      const bodyL = isPickup ? 5.0 : 5.2;
+      const bodyH = isPickup ? 0.92 : 1.75;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, bodyH, bodyL), bodyMat);
+      body.position.y = 0.45 + bodyH / 2;
+      body.castShadow = true;
+      if (isPickup) {
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.78, 2.0), glassMat);
+        cab.position.set(0, 1.72, 0.35);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.1, 1.85), bodyMat);
+        roof.position.set(0, 2.15, 0.32);
+        const roll = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.06, 8, 14, Math.PI), trimMat);
+        roll.position.set(0, 1.4, -0.75);
+        g.add(cab, roof, roll);
+      } else {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.68, 2.0), glassMat);
+        win.position.set(0, 1.78, 1.45);
+        const band = new THREE.Mesh(new THREE.BoxGeometry(2.24, 0.2, 4.9), goldMat);
+        band.position.set(0, 1.15, -0.1);
+        g.add(win, band);
+      }
+      for (const sx of [-0.76, 0.76]) {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.14, 0.08), hlMat);
+        hl.position.set(sx, 0.85, bodyL / 2 + 0.02);
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.18, 0.08), tlMat);
+        tl.position.set(sx, 0.88, -bodyL / 2 - 0.02);
+        g.add(hl, tl);
+      }
+      addWheelSet(0.46, 0.32, [[-1.12, 1.55], [1.12, 1.55], [-1.12, -1.55], [1.12, -1.55]]);
+      const riderAnchor = new THREE.Object3D();
+      riderAnchor.position.set(-0.45, 0.35, 0.15);
+      g.add(body, riderAnchor);
+      return {
+        mesh: g,
+        wheels,
+        riderAnchor,
+        halfLen: bodyL / 2 + 0.1,
+        halfWidth: 1.2,
+        spec: {
+          id: `npc_${style}`,
+          bodyType: style,
+          name: isPickup ? 'Society 4x4 Pickup' : 'Delivery Van',
+          category: 'car',
+          typeLabel: isPickup ? '4x4 Pickup' : 'Commercial Van',
+          icon: isPickup ? '🛻' : '🚐',
+          maxSpeed: 24,
+          accel: 16.0,
+          turnRate: 1.85
+        }
+      };
+    }
+
+    const isSUV = style === 'suv';
+    const isCoupe = style === 'coupe';
 
     const bodyH = isSUV ? 0.88 : isCoupe ? 0.58 : 0.68;
     const bodyL = isSUV ? 4.6 : 4.45;
@@ -1590,8 +1956,6 @@ export class OpenWorld {
     const rBump = fBump.clone();
     rBump.position.z = -bodyL / 2 - 0.04;
 
-    const hlMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
-    const tlMat = new THREE.MeshBasicMaterial({ color: 0xff2244 });
     for (const sx of [-0.74, 0.74]) {
       const hl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.08), hlMat);
       hl.position.set(sx, 0.65, bodyL / 2 + 0.02);
@@ -1609,22 +1973,7 @@ export class OpenWorld {
       g.add(sign);
     }
 
-    const wheels = [];
-    const wheelGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.3, 16);
-    wheelGeo.rotateZ(Math.PI / 2);
-    const rimGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.32, 12);
-    rimGeo.rotateZ(Math.PI / 2);
-    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.78 });
-    const rimMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.85, roughness: 0.22 });
-    for (const [wx, wz] of [[-1.06, 1.38], [1.06, 1.38], [-1.06, -1.38], [1.06, -1.38]]) {
-      const steerPivot = new THREE.Group();
-      steerPivot.position.set(wx, 0.4, wz);
-      const spinPivot = new THREE.Group();
-      spinPivot.add(new THREE.Mesh(wheelGeo, wheelMat), new THREE.Mesh(rimGeo, rimMat));
-      steerPivot.add(spinPivot);
-      g.add(steerPivot);
-      wheels.push({ steerPivot, spinPivot, isFront: wz > 0 });
-    }
+    addWheelSet(0.4, 0.3, [[-1.06, 1.38], [1.06, 1.38], [-1.06, -1.38], [1.06, -1.38]]);
     const riderAnchor = new THREE.Object3D();
     riderAnchor.position.set(-0.4, 0.1, -0.15);
     g.add(body, cab, roof, fBump, rBump, riderAnchor);
@@ -1640,7 +1989,7 @@ export class OpenWorld {
       accel: 16.5,
       turnRate: 2.0
     };
-    return { mesh: g, wheels, riderAnchor, spec };
+    return { mesh: g, wheels, riderAnchor, spec, halfLen: bodyL / 2, halfWidth: 1.12 };
   }
 
   _addPalmTree(x, y, z, scale = 1) {
@@ -1725,10 +2074,15 @@ export class OpenWorld {
     ctx.stroke();
 
     ctx.fillStyle = color;
-    ctx.font = 'bold 42px Segoe UI, sans-serif';
+    let fontSize = 40;
+    ctx.font = `bold ${fontSize}px Segoe UI, sans-serif`;
+    while (ctx.measureText(text).width > 450 && fontSize > 22) {
+      fontSize -= 2;
+      ctx.font = `bold ${fontSize}px Segoe UI, sans-serif`;
+    }
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, 256, 66);
+    ctx.fillText(text, 256, 66, 456);
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -1789,13 +2143,30 @@ export class OpenWorld {
       const tz = tc.mesh.position.z;
       const dx = rx - tx;
       const dz = rz - tz;
-      const minD = radius + 1.65;
-      const distSq = dx * dx + dz * dz;
-      if (distSq < minD * minD) {
-        const dist = Math.sqrt(distSq) || 0.01;
-        const push = minD - dist;
-        rx += (dx / dist) * push;
-        rz += (dz / dist) * push;
+      const sin = Math.sin(tc.yaw || 0);
+      const cos = Math.cos(tc.yaw || 0);
+      const localRight = dx * cos - dz * sin;
+      const localFwd = dx * sin + dz * cos;
+      const hw = tc.halfWidth || 1.15;
+      const hl = tc.halfLen || 2.25;
+      const clRight = Math.max(-hw, Math.min(hw, localRight));
+      const clFwd = Math.max(-hl, Math.min(hl, localFwd));
+      const dr = localRight - clRight;
+      const df = localFwd - clFwd;
+      const distSq = dr * dr + df * df;
+      if (distSq < radius * radius) {
+        const dist = Math.sqrt(distSq);
+        let pushR = 0;
+        let pushF = 0;
+        if (dist > 0.0001) {
+          const push = radius - dist;
+          pushR = (dr / dist) * push;
+          pushF = (df / dist) * push;
+        } else {
+          pushR = localRight >= 0 ? (hw + radius - localRight) : (-hw - radius - localRight);
+        }
+        rx += pushR * cos + pushF * sin;
+        rz += -pushR * sin + pushF * cos;
       }
     }
     return { x: rx, z: rz };
@@ -1865,13 +2236,14 @@ export class OpenWorld {
       const cz = tc.mesh.position.z;
 
       // 1. Obey Traffic Lights when approaching an intersection stop line
+      const myHalfLen = tc.halfLen || 2.25;
       if (mySignal !== 'green') {
         for (const sig of this.trafficSignals) {
           const sx = sig.x - cx;
           const sz = sig.z - cz;
           const along = sx * dirX + sz * dirZ;
           const perp = Math.abs(sx * -dirZ + sz * dirX);
-          if (along > 9.5 && along < 19.5 && perp < 8.5) {
+          if (along > myHalfLen + 7.2 && along < myHalfLen + 17.5 && perp < 8.5) {
             blocked = true;
             break;
           }
@@ -1884,12 +2256,12 @@ export class OpenWorld {
         const pz = playerPos.z - cz;
         const along = px * dirX + pz * dirZ;
         const perp = Math.abs(px * -dirZ + pz * dirX);
-        if (along > 0.5 && along < 9.5 && perp < 2.6 && playerPos.y < 3) {
+        if (along > myHalfLen * 0.6 && along < myHalfLen + 7.5 && perp < 2.6 && playerPos.y < 3) {
           blocked = true;
         }
       }
 
-      // 3. Yield to slower/stopped traffic cars ahead
+      // 3. Yield to slower/stopped traffic vehicles ahead (accounting for long buses & trucks)
       if (!blocked) {
         for (const other of this.trafficCars) {
           if (other === tc) continue;
@@ -1897,7 +2269,8 @@ export class OpenWorld {
           const oz = other.mesh.position.z - cz;
           const along = ox * dirX + oz * dirZ;
           const perp = Math.abs(ox * -dirZ + oz * dirX);
-          if (along > 0.5 && along < 8.5 && perp < 2.1) {
+          const safeGap = myHalfLen + (other.halfLen || 2.25) + 4.0;
+          if (along > 0.5 && along < safeGap && perp < 2.3) {
             blocked = true;
             break;
           }

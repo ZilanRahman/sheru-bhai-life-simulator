@@ -97,6 +97,84 @@ export const VEHICLE_CATALOG = [
     maxSpeed: 56,
     accel: 26,
     turnRate: 1.35
+  },
+  {
+    id: 'city_bus',
+    name: 'Zitu Metro Bus',
+    category: 'car',
+    bodyType: 'bus',
+    typeLabel: 'Public City Bus',
+    icon: '🚌',
+    primary: 0x0284c7,
+    secondary: 0xe6b83a,
+    maxSpeed: 22,
+    accel: 13.5,
+    turnRate: 1.55
+  },
+  {
+    id: 'school_bus',
+    name: 'Royal School Bus',
+    category: 'car',
+    bodyType: 'bus',
+    typeLabel: 'School Transit Bus',
+    icon: '🚌',
+    primary: 0xfacc15,
+    secondary: 0x111827,
+    maxSpeed: 21,
+    accel: 13.0,
+    turnRate: 1.55
+  },
+  {
+    id: 'cargo_truck',
+    name: 'Heavy Cargo Truck',
+    category: 'car',
+    bodyType: 'truck',
+    typeLabel: 'Logistics Box Truck',
+    icon: '🚚',
+    primary: 0xf8fafc,
+    secondary: 0x059669,
+    maxSpeed: 22,
+    accel: 13.2,
+    turnRate: 1.5
+  },
+  {
+    id: 'semi_hauler',
+    name: 'King Semi Hauler',
+    category: 'car',
+    bodyType: 'semi',
+    typeLabel: 'Heavy Container Truck',
+    icon: '🚛',
+    primary: 0xb91c1c,
+    secondary: 0xe6b83a,
+    maxSpeed: 23,
+    accel: 13.8,
+    turnRate: 1.45
+  },
+  {
+    id: 'royal_suv',
+    name: 'Royal Armored SUV',
+    category: 'car',
+    bodyType: 'suv',
+    typeLabel: '4x4 Executive SUV',
+    icon: '🚙',
+    primary: 0x1e293b,
+    secondary: 0xe6b83a,
+    maxSpeed: 27,
+    accel: 18.5,
+    turnRate: 1.95
+  },
+  {
+    id: 'pickup_4x4',
+    name: 'Outback 4x4 Pickup',
+    category: 'car',
+    bodyType: 'pickup',
+    typeLabel: 'Heavy Utility Pickup',
+    icon: '🛻',
+    primary: 0xea580c,
+    secondary: 0x18181b,
+    maxSpeed: 26,
+    accel: 17.5,
+    turnRate: 1.9
   }
 ];
 
@@ -551,6 +629,193 @@ function buildPlaneMesh(spec) {
   };
 }
 
+function buildBusMesh(spec) {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshPhysicalMaterial({ color: spec.primary, metalness: 0.4, roughness: 0.28, clearcoat: 0.7 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: spec.secondary, metalness: 0.65, roughness: 0.25 });
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0b1220, metalness: 0.15, roughness: 0.06, transparent: true, opacity: 0.82 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.6 });
+
+  const lower = new THREE.Mesh(new THREE.BoxGeometry(2.55, 1.15, 9.2), bodyMat);
+  lower.position.set(0, 1.1, 0);
+  lower.castShadow = true;
+  lower.receiveShadow = true;
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 9.24), trimMat);
+  stripe.position.set(0, 1.56, 0);
+  const cabinGlass = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.15, 8.7), glassMat);
+  cabinGlass.position.set(0, 2.22, 0.06);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(2.56, 0.24, 9.15), bodyMat);
+  roof.position.set(0, 2.9, 0);
+  roof.castShadow = true;
+
+  // Roof AC pods & LED Destination Display
+  for (const az of [-2.2, 1.6]) {
+    const ac = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.26, 1.5), trimMat);
+    ac.position.set(0, 3.12, az);
+    g.add(ac);
+  }
+  const destSign = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.24, 0.1), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+  destSign.position.set(0, 2.86, 4.6);
+
+  const bumperF = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.3, 0.24), darkMat);
+  bumperF.position.set(0, 0.52, 4.62);
+  const bumperR = bumperF.clone();
+  bumperR.position.z = -4.62;
+
+  const headMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
+  const tailMat = new THREE.MeshBasicMaterial({ color: 0xff2244 });
+  for (const sx of [-0.92, 0.92]) {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.08), headMat);
+    hl.position.set(sx, 0.84, 4.62);
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.28, 0.08), tailMat);
+    tl.position.set(sx, 0.92, -4.62);
+    g.add(hl, tl);
+  }
+
+  const wheels = [];
+  for (const [wx, wz, isFront] of [[-1.28, 3.05, true], [1.28, 3.05, true], [-1.28, -2.85, false], [1.28, -2.85, false]]) {
+    const w = makeWheel(0.54, 0.36, trimMat);
+    w.steerPivot.position.set(wx, 0.54, wz);
+    g.add(w.steerPivot);
+    wheels.push({ steerPivot: w.steerPivot, spinPivot: w.spinPivot, isFront });
+  }
+
+  const riderAnchor = new THREE.Object3D();
+  riderAnchor.position.set(-0.65, 1.2, 3.2);
+  g.add(lower, stripe, cabinGlass, roof, destSign, bumperF, bumperR, riderAnchor);
+  return { mesh: g, wheels, riderAnchor, seatOffset: new THREE.Vector3(-0.65, 1.2, 3.2) };
+}
+
+function buildTruckMesh(spec) {
+  const g = new THREE.Group();
+  const isSemi = spec.bodyType === 'semi';
+  const cabMat = new THREE.MeshPhysicalMaterial({ color: spec.primary, metalness: 0.55, roughness: 0.25, clearcoat: 0.75 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: spec.secondary, metalness: 0.8, roughness: 0.2 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 });
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0b1220, roughness: 0.06, transparent: true, opacity: 0.85 });
+  const cargoMat = new THREE.MeshStandardMaterial({ color: isSemi ? 0xf8fafc : 0xe2e8f0, roughness: 0.45 });
+
+  // Heavy Chassis Rails
+  const length = isSemi ? 9.6 : 8.2;
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.36, length), darkMat);
+  frame.position.set(0, 0.68, 0);
+
+  // Cab (forward)
+  const cabZ = isSemi ? 2.85 : 2.55;
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.45, 2.25, 2.5), cabMat);
+  cab.position.set(0, 1.95, cabZ);
+  cab.castShadow = true;
+  if (isSemi) {
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.35, 1.45), cabMat);
+    hood.position.set(0, 1.48, cabZ + 1.8);
+    hood.castShadow = true;
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.05, 0.14), accentMat);
+    grille.position.set(0, 1.45, cabZ + 2.52);
+    g.add(hood, grille);
+  }
+  const cabGlass = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.82, 2.54), glassMat);
+  cabGlass.position.set(0, 2.38, cabZ + 0.05);
+
+  // Twin Chrome Vertical Exhaust Stacks
+  for (const sx of [-1.26, 1.26]) {
+    const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.7, 10), accentMat);
+    stack.position.set(sx, 2.45, cabZ - 1.18);
+    g.add(stack);
+  }
+
+  // Rear Cargo Box / Container Trailer
+  const boxL = isSemi ? 5.9 : 5.1;
+  const boxZ = isSemi ? -1.8 : -1.55;
+  const box = new THREE.Mesh(new THREE.BoxGeometry(2.58, 2.75, boxL), cargoMat);
+  box.position.set(0, 2.26, boxZ);
+  box.castShadow = true;
+  box.receiveShadow = true;
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.42, boxL * 0.96), accentMat);
+  stripe.position.set(0, 2.35, boxZ);
+
+  const headMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
+  const frontZ = isSemi ? cabZ + 2.54 : cabZ + 1.27;
+  for (const sx of [-0.9, 0.9]) {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.18, 0.08), headMat);
+    hl.position.set(sx, 1.02, frontZ);
+    g.add(hl);
+  }
+
+  const wheels = [];
+  const wheelCoords = isSemi
+    ? [[-1.28, 4.1, true], [1.28, 4.1, true], [-1.28, -1.3, false], [1.28, -1.3, false], [-1.28, -3.5, false], [1.28, -3.5, false]]
+    : [[-1.26, 2.7, true], [1.26, 2.7, true], [-1.26, -2.5, false], [1.26, -2.5, false]];
+  for (const [wx, wz, isFront] of wheelCoords) {
+    const w = makeWheel(0.55, 0.38, accentMat);
+    w.steerPivot.position.set(wx, 0.55, wz);
+    g.add(w.steerPivot);
+    wheels.push({ steerPivot: w.steerPivot, spinPivot: w.spinPivot, isFront });
+  }
+
+  const riderAnchor = new THREE.Object3D();
+  riderAnchor.position.set(-0.55, 1.25, cabZ);
+  g.add(frame, cab, cabGlass, box, stripe, riderAnchor);
+  return { mesh: g, wheels, riderAnchor, seatOffset: new THREE.Vector3(-0.55, 1.25, cabZ) };
+}
+
+function buildUtilitySUVMesh(spec) {
+  const g = new THREE.Group();
+  const isPickup = spec.bodyType === 'pickup';
+  const bodyMat = new THREE.MeshPhysicalMaterial({ color: spec.primary, metalness: 0.6, roughness: 0.26, clearcoat: 0.75 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: spec.secondary, metalness: 0.85, roughness: 0.2 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.65 });
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0b1220, roughness: 0.06, transparent: true, opacity: 0.84 });
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.98, 5.15), bodyMat);
+  body.position.set(0, 0.96, 0);
+  body.castShadow = true;
+
+  const cabL = isPickup ? 2.1 : 3.35;
+  const cabZ = isPickup ? 0.35 : -0.45;
+  const cabGlass = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.8, cabL), glassMat);
+  cabGlass.position.set(0, 1.8, cabZ);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.12, cabL * 0.94), bodyMat);
+  roof.position.set(0, 2.24, cabZ - 0.04);
+
+  if (isPickup) {
+    const bedRecess = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.14, 1.95), darkMat);
+    bedRecess.position.set(0, 1.4, -1.55);
+    const rollbar = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.07, 8, 16, Math.PI), trimMat);
+    rollbar.position.set(0, 1.45, -0.78);
+    g.add(bedRecess, rollbar);
+  } else {
+    const rack = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.1, 2.5), trimMat);
+    rack.position.set(0, 2.34, cabZ - 0.05);
+    g.add(rack);
+  }
+
+  const bullbar = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.44, 0.25), trimMat);
+  bullbar.position.set(0, 0.72, 2.66);
+
+  const headMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
+  const tailMat = new THREE.MeshBasicMaterial({ color: 0xff2244 });
+  for (const sx of [-0.84, 0.84]) {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.08), headMat);
+    hl.position.set(sx, 1.04, 2.6);
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.08), tailMat);
+    tl.position.set(sx, 1.04, -2.6);
+    g.add(hl, tl);
+  }
+
+  const wheels = [];
+  for (const [wx, wz, isFront] of [[-1.18, 1.65, true], [1.18, 1.65, true], [-1.18, -1.65, false], [1.18, -1.65, false]]) {
+    const w = makeWheel(0.5, 0.36, trimMat);
+    w.steerPivot.position.set(wx, 0.5, wz);
+    g.add(w.steerPivot);
+    wheels.push({ steerPivot: w.steerPivot, spinPivot: w.spinPivot, isFront });
+  }
+
+  const riderAnchor = new THREE.Object3D();
+  riderAnchor.position.set(-0.48, 0.45, 0.1);
+  g.add(body, cabGlass, roof, bullbar, riderAnchor);
+  return { mesh: g, wheels, riderAnchor, seatOffset: new THREE.Vector3(-0.48, 0.45, 0.1) };
+}
+
 export class VehicleManager {
   constructor(scene, world) {
     this.scene = scene;
@@ -559,14 +824,25 @@ export class VehicleManager {
     this.starterIds = new Set();
     this.speedMultiplier = 1.0;
 
-    const aurum = this.spawnVehicle('aurum_gt', -464, -404, 0.45, true);
-    const bike = this.spawnVehicle('zitu_gp', -454, -406, -0.4, true);
-    const heli = this.spawnVehicle('bhai_chopper', -482, -401, 0.55, true);
-    const jet = this.spawnVehicle('zitu_jet', -450, 175, 0, true);
-    this.starterIds.add(aurum.uid);
-    this.starterIds.add(bike.uid);
-    this.starterIds.add(heli.uid);
-    this.starterIds.add(jet.uid);
+    // Hilltop Mansion + Royal Mosque Fleet
+    const starters = [
+      this.spawnVehicle('aurum_gt', -464, -404, 0.45, true),
+      this.spawnVehicle('zitu_gp', -454, -406, -0.4, true),
+      this.spawnVehicle('bhai_chopper', -482, -401, 0.55, true),
+      this.spawnVehicle('royal_suv', -374, -390, 0.15, true),
+      // Airport Jet
+      this.spawnVehicle('zitu_jet', -450, 175, 0, true),
+      // Society Fleet across School, Downtown, Suburb & Cargo Port
+      this.spawnVehicle('school_bus', 54, -338, Math.PI / 2, true),
+      this.spawnVehicle('city_bus', -38, -22, 0, true),
+      this.spawnVehicle('semi_hauler', -416, 498, Math.PI / 2, true),
+      this.spawnVehicle('cargo_truck', -434, 498, 0, true),
+      this.spawnVehicle('pickup_4x4', -374, -180, Math.PI, true),
+      this.spawnVehicle('city_bus', 520, 776, Math.PI / 2, true)
+    ];
+    for (const v of starters) {
+      this.starterIds.add(v.uid);
+    }
   }
 
   setSpeedMultiplier(mult) {
@@ -576,7 +852,10 @@ export class VehicleManager {
   spawnVehicle(catalogId, x, z, yaw = 0, isStarter = false) {
     const spec = VEHICLE_CATALOG.find((v) => v.id === catalogId) || VEHICLE_CATALOG[0];
     let built;
-    if (spec.category === 'car') built = buildCarMesh(spec);
+    if (spec.bodyType === 'bus') built = buildBusMesh(spec);
+    else if (spec.bodyType === 'truck' || spec.bodyType === 'semi') built = buildTruckMesh(spec);
+    else if (spec.bodyType === 'suv' || spec.bodyType === 'pickup') built = buildUtilitySUVMesh(spec);
+    else if (spec.category === 'car') built = buildCarMesh(spec);
     else if (spec.category === 'bike') built = buildBikeMesh(spec);
     else if (spec.category === 'plane') built = buildPlaneMesh(spec);
     else built = buildHeliMesh(spec);
@@ -630,7 +909,8 @@ export class VehicleManager {
     let best = null;
     let bestDist = maxDist;
     for (const v of this.vehicles) {
-      const range = v.category === 'plane' ? Math.max(maxDist, 9.2) : maxDist;
+      const isHeavy = v.spec?.bodyType === 'bus' || v.spec?.bodyType === 'truck' || v.spec?.bodyType === 'semi';
+      const range = v.category === 'plane' ? Math.max(maxDist, 9.2) : isHeavy ? Math.max(maxDist, 7.8) : maxDist;
       const d = Math.hypot(v.mesh.position.x - pos.x, v.mesh.position.z - pos.z);
       const dy = Math.abs(v.mesh.position.y - pos.y);
       if (d < range && d < bestDist + 3.5 && dy < 5.5) {
@@ -640,9 +920,10 @@ export class VehicleManager {
     }
     if (this.world.trafficCars) {
       for (const tc of this.world.trafficCars) {
+        const range = (tc.halfLen || 2.2) > 3.2 ? Math.max(maxDist, 7.6) : bestDist;
         const d = Math.hypot(tc.mesh.position.x - pos.x, tc.mesh.position.z - pos.z);
         const dy = Math.abs(tc.mesh.position.y - pos.y);
-        if (d < bestDist && dy < 4.5) {
+        if (d < range && dy < 4.5) {
           bestDist = d;
           best = tc;
         }
@@ -739,7 +1020,8 @@ export class VehicleManager {
     if (nextX > OCEAN_X + 5 && groundY < -1.1) {
       v.speed *= -0.25;
     } else {
-      const colRadius = v.category === 'bike' ? 0.9 : 1.7;
+      const isHeavy = ['bus', 'truck', 'semi'].includes(v.spec?.bodyType);
+      const colRadius = v.category === 'bike' ? 0.9 : isHeavy ? 2.15 : 1.7;
       let resolved = this.world.resolveCollision(nextX, groundY + 0.5, nextZ, colRadius);
       // Also collide with NPC traffic cars
       if (this.world.resolveTrafficCollision) {
