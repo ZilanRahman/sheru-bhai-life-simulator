@@ -1,0 +1,90 @@
+name: Build Android AAB & APK (Play Store Ready)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'styles.css'
+      - 'manifest.webmanifest'
+      - 'sw.js'
+      - 'zitu_bhai.jpg'
+      - 'icons/**'
+      - 'src/**'
+      - 'vendor/**'
+      - '.github/workflows/build-android.yml'
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Prepare web assets & Capacitor project
+        run: |
+          mkdir -p android-build/www
+          cp index.html styles.css manifest.webmanifest sw.js zitu_bhai.jpg android-build/www/
+          cp -r icons src vendor android-build/www/
+          cd android-build
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npx cap init "Zitu Bhai Life Simulator" "com.zilanrahman.zitubhai" --web-dir www
+          npx cap add android
+          # Copy Zitu Bhai app icon into Android mipmap launcher folders
+          for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+            mkdir -p "android/app/src/main/res/$dir"
+            cp www/icons/icon-512.png "android/app/src/main/res/$dir/ic_launcher.png"
+            cp www/icons/icon-512.png "android/app/src/main/res/$dir/ic_launcher_round.png"
+          done
+          # Enable hardware acceleration and landscape/sensor orientation in AndroidManifest
+          python3 -c "import pathlib; mf = pathlib.Path('android/app/src/main/AndroidManifest.xml'); txt = mf.read_text(); mf.write_text(txt.replace('<application', '<application android:hardwareAccelerated=\"true\"', 1) if 'hardwareAccelerated' not in txt else txt)"
+
+      - name: Build Android Debug APK & Release AAB
+        working-directory: android-build/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug bundleRelease
+
+      - name: Sign Release AAB (when keystore secret is configured)
+        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
+          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
+            -keystore release.keystore \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
+            android-build/android/app/build/outputs/bundle/release/app-release.aab \
+            "$KEY_ALIAS"
+
+      - name: Upload Play Store AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zitu-Bhai-PlayStore-AAB
+          path: android-build/android/app/build/outputs/bundle/release/app-release.aab
+
+      - name: Upload Installable Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zitu-Bhai-Mobile-APK
+          path: android-build/android/app/build/outputs/apk/debug/app-debug.apk

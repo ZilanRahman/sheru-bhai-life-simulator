@@ -10,6 +10,8 @@ export class GameUI {
     this.modalOpen = false;
     this.helpOpen = false;
     this.gpsTarget = null;
+    this._lastRadarAt = 0;
+    this._hudCache = {};
 
     this.el = {
       splash: document.getElementById('splash-screen'),
@@ -324,10 +326,13 @@ export class GameUI {
   }
 
   setPrompt(text) {
-    if (!text) {
+    const val = text || '';
+    if (this._hudCache.prompt === val) return;
+    this._hudCache.prompt = val;
+    if (!val) {
       this.el.interactPrompt.classList.add('hidden');
     } else {
-      this.el.interactPrompt.textContent = text;
+      this.el.interactPrompt.textContent = val;
       this.el.interactPrompt.classList.remove('hidden');
     }
   }
@@ -349,51 +354,80 @@ export class GameUI {
   }
 
   updateHUD({ playerPos, playerYaw, activeVehicle, world, vehicles, missions }) {
-    this.el.zoneLabel.textContent = getZoneName(playerPos.x, playerPos.z);
+    const c = this._hudCache;
+    const zone = getZoneName(playerPos.x, playerPos.z);
+    if (c.zone !== zone) {
+      c.zone = zone;
+      this.el.zoneLabel.textContent = zone;
+    }
 
     if (missions) {
-      this.el.statusCash.textContent = `$ ${missions.cash.toLocaleString()}`;
-      const hpPct = Math.max(0, Math.min(100, (missions.playerHP / missions.maxHP) * 100));
-      this.el.hpBarFill.style.width = `${hpPct}%`;
-      this.el.hpBarFill.style.background = hpPct > 50
-        ? 'linear-gradient(90deg, #22c55e, #4ade80)'
-        : hpPct > 25
-          ? 'linear-gradient(90deg, #eab308, #facc15)'
-          : 'linear-gradient(90deg, #dc2626, #f87171)';
-      this.el.hpValue.textContent = Math.round(missions.playerHP);
+      if (c.cash !== missions.cash) {
+        c.cash = missions.cash;
+        this.el.statusCash.textContent = `$ ${missions.cash.toLocaleString()}`;
+      }
+      const hpVal = Math.round(missions.playerHP);
+      if (c.hpVal !== hpVal) {
+        c.hpVal = hpVal;
+        const hpPct = Math.max(0, Math.min(100, (missions.playerHP / missions.maxHP) * 100));
+        this.el.hpBarFill.style.width = `${hpPct}%`;
+        this.el.hpBarFill.style.background = hpPct > 50
+          ? 'linear-gradient(90deg, #22c55e, #4ade80)'
+          : hpPct > 25
+            ? 'linear-gradient(90deg, #eab308, #facc15)'
+            : 'linear-gradient(90deg, #dc2626, #f87171)';
+        this.el.hpValue.textContent = hpVal;
+      }
 
       const mState = missions.getMissionHUDState();
-      if (mState) {
-        this.el.missionHud.classList.remove('hidden');
-        this.el.missionHudTitle.textContent = `${mState.title} (+$${(mState.reward / 1000).toFixed(0)}K)`;
-        this.el.missionHudObj.textContent = mState.objective;
-      } else {
-        this.el.missionHud.classList.add('hidden');
+      const mKey = mState ? `${mState.title}|${mState.reward}|${mState.objective}` : '';
+      if (c.missionKey !== mKey) {
+        c.missionKey = mKey;
+        if (mState) {
+          this.el.missionHud.classList.remove('hidden');
+          this.el.missionHudTitle.textContent = `${mState.title} (+$${(mState.reward / 1000).toFixed(0)}K)`;
+          this.el.missionHudObj.textContent = mState.objective;
+        } else {
+          this.el.missionHud.classList.add('hidden');
+        }
       }
     }
 
     if (activeVehicle) {
-      this.el.statusMode.textContent = `DRIVING • ${activeVehicle.spec.name.toUpperCase()}`;
-      this.el.vehicleHud.classList.remove('hidden');
-      this.el.vehHudName.textContent = activeVehicle.spec.name.toUpperCase();
-      const kmh = Math.round(Math.abs(activeVehicle.speed) * 4.2);
-      this.el.vehHudSpeed.textContent = kmh;
-
-      if (activeVehicle.category === 'heli') {
-        const alt = Math.max(0, Math.round(activeVehicle.mesh.position.y));
-        this.el.vehHudExtra.textContent = `ALT: ${alt}m • SPACE Ascend • SHIFT Descend • F Exit`;
-      } else if (activeVehicle.category === 'plane') {
-        const alt = Math.max(0, Math.round(activeVehicle.mesh.position.y));
-        this.el.vehHudExtra.textContent = `ALT: ${alt}m • SPACE Climb • SHIFT Dive • [ ] Speed • F Exit`;
-      } else {
-        this.el.vehHudExtra.textContent = 'SHIFT: Nitro • SPACE: Brake • [ ] Speed • F: Exit';
+      const modeText = `DRIVING • ${activeVehicle.spec.name.toUpperCase()}`;
+      if (c.modeText !== modeText) {
+        c.modeText = modeText;
+        this.el.statusMode.textContent = modeText;
+        this.el.vehicleHud.classList.remove('hidden');
+        this.el.vehHudName.textContent = activeVehicle.spec.name.toUpperCase();
       }
-    } else {
-      this.el.statusMode.textContent = 'ON FOOT • ROYAL SWAG';
+      const kmh = Math.round(Math.abs(activeVehicle.speed) * 4.2);
+      if (c.kmh !== kmh) {
+        c.kmh = kmh;
+        this.el.vehHudSpeed.textContent = kmh;
+      }
+
+      let extra = 'SHIFT: Nitro • SPACE: Brake • [ ] Speed • F: Exit';
+      if (activeVehicle.category === 'heli') {
+        extra = `ALT: ${Math.max(0, Math.round(activeVehicle.mesh.position.y))}m • SPACE Ascend • SHIFT Descend • F Exit`;
+      } else if (activeVehicle.category === 'plane') {
+        extra = `ALT: ${Math.max(0, Math.round(activeVehicle.mesh.position.y))}m • SPACE Climb • SHIFT Dive • [ ] Speed • F Exit`;
+      }
+      if (c.vehExtra !== extra) {
+        c.vehExtra = extra;
+        this.el.vehHudExtra.textContent = extra;
+      }
+    } else if (c.modeText !== 'ON FOOT • ROYAL SWAG') {
+      c.modeText = 'ON FOOT • ROYAL SWAG';
+      this.el.statusMode.textContent = c.modeText;
       this.el.vehicleHud.classList.add('hidden');
     }
 
-    this._drawRadar(playerPos, playerYaw, world, vehicles, missions);
+    const now = performance.now();
+    if (now - this._lastRadarAt >= 55) {
+      this._lastRadarAt = now;
+      this._drawRadar(playerPos, playerYaw, world, vehicles, missions);
+    }
   }
 
   _drawRadar(playerPos, playerYaw, world, vehicles, missions) {

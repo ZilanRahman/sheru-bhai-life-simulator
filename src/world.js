@@ -222,19 +222,43 @@ export function getZoneName(x, z) {
 }
 
 export class OpenWorld {
-  constructor(scene) {
+  constructor(scene, options = {}) {
     this.scene = scene;
+    this.lowPower = !!options.lowPower;
     this.colliders = [];
     this.interactables = [];
     this.trafficCars = [];
-    this.trafficSignals = []; // { x, z, nsBulbs, ewBulbs }
+    this.trafficSignals = []; // { x, z }
     this.signalCycleTime = 0;
+    this._lastNsState = '';
+    this._lastEwState = '';
+    this._lastSunX = Infinity;
+    this._lastSunZ = Infinity;
     this.clouds = [];
     this.waterMesh = null;
     this.waterBump = null;
     this.poolMesh = null;
     this.roadRects = [];
     this.buildingRects = [];
+
+    this._shared = {
+      palmTrunkMat: new THREE.MeshStandardMaterial({ color: 0x7c4d2b, roughness: 0.9 }),
+      palmLeafMat: new THREE.MeshStandardMaterial({ color: 0x1f8a3e, roughness: 0.65, side: THREE.DoubleSide }),
+      lampPoleMat: new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.75 }),
+      lampBulbMat: new THREE.MeshBasicMaterial({ color: 0xfffbeb }),
+      lampPoleGeo: new THREE.CylinderGeometry(0.1, 0.14, 6.2, 8),
+      lampArmGeo: new THREE.BoxGeometry(1.5, 0.12, 0.12),
+      lampHeadGeo: new THREE.BoxGeometry(0.55, 0.18, 0.35),
+      trafficBodyMats: new Map(),
+      trafficWheelGeos: new Map(),
+      trafficGlassMat: new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.85 }),
+      trafficTrimMat: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 }),
+      trafficGoldMat: new THREE.MeshStandardMaterial({ color: 0xe6b83a, metalness: 0.85, roughness: 0.2 }),
+      trafficWheelMat: new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.78 }),
+      trafficRimMat: new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.82, roughness: 0.24 }),
+      trafficHlMat: new THREE.MeshBasicMaterial({ color: 0xfffbeb }),
+      trafficTlMat: new THREE.MeshBasicMaterial({ color: 0xff2244 })
+    };
 
     this.marbleTex = createMarbleTexture(6, 6);
     this.marbleFineTex = createMarbleTexture(2, 2);
@@ -256,7 +280,7 @@ export class OpenWorld {
   }
 
   _buildSkyAndLighting() {
-    const skyGeo = new THREE.SphereGeometry(2800, 36, 24);
+    const skyGeo = new THREE.SphereGeometry(1750, 28, 18);
     const skyCanvas = document.createElement('canvas');
     skyCanvas.width = 32;
     skyCanvas.height = 256;
@@ -274,24 +298,25 @@ export class OpenWorld {
     const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, depthWrite: false });
     this.scene.add(new THREE.Mesh(skyGeo, skyMat));
 
-    this.scene.fog = new THREE.FogExp2(0xaad9fa, 0.00032);
+    this.scene.fog = new THREE.FogExp2(0xaad9fa, 0.00042);
 
-    const hemi = new THREE.HemisphereLight(0xdbf0ff, 0xc8b282, 0.85);
+    const hemi = new THREE.HemisphereLight(0xdbf0ff, 0xc8b282, 0.88);
     this.scene.add(hemi);
 
     const sun = new THREE.DirectionalLight(0xfff1cf, 2.5);
     sun.position.set(145, 185, -115);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    const smSize = this.lowPower ? 1024 : 1536;
+    sun.shadow.mapSize.set(smSize, smSize);
     sun.shadow.camera.near = 20;
-    sun.shadow.camera.far = 480;
-    const d = 145;
+    sun.shadow.camera.far = 360;
+    const d = this.lowPower ? 90 : 125;
     sun.shadow.camera.left = -d;
     sun.shadow.camera.right = d;
     sun.shadow.camera.top = d;
     sun.shadow.camera.bottom = -d;
-    sun.shadow.bias = -0.00035;
-    sun.shadow.normalBias = 0.025;
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.03;
     this.scene.add(sun);
     this.scene.add(sun.target);
     this.sunLight = sun;
@@ -492,6 +517,9 @@ export class OpenWorld {
     const lineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
     const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.88 });
 
+    const hDashPositions = [];
+    const vDashPositions = [];
+
     const addRoadSegment = (x, z, w, l, horizontal) => {
       const sw = new THREE.Mesh(new THREE.BoxGeometry(w + 3.4, 0.14, l + 3.4), sidewalkMat);
       sw.position.set(x, 0.04, z);
@@ -507,18 +535,10 @@ export class OpenWorld {
 
       const length = horizontal ? w : l;
       const count = Math.floor(length / 16);
+      const target = horizontal ? hDashPositions : vDashPositions;
       for (let i = 0; i < count; i++) {
         const offset = -length / 2 + 8 + i * 16;
-        const dash = new THREE.Mesh(
-          new THREE.BoxGeometry(horizontal ? 6.5 : 0.35, 0.04, horizontal ? 0.35 : 6.5),
-          lineMat
-        );
-        dash.position.set(
-          horizontal ? x + offset : x,
-          0.16,
-          horizontal ? z : z + offset
-        );
-        this.scene.add(dash);
+        target.push(horizontal ? x + offset : x, 0.16, horizontal ? z : z + offset);
       }
     };
 
@@ -547,6 +567,26 @@ export class OpenWorld {
     addRoadSegment(-388, -125, 12, 260, false);
     addRoadSegment(-354, -160, 56, 12, true);
     addRoadSegment(-354, 0, 56, 12, true);
+
+    // Batch all ~1,850 road dashes into just 2 GPU InstancedMesh draw calls
+    const dummy = new THREE.Object3D();
+    for (const [positions, geo] of [
+      [hDashPositions, new THREE.BoxGeometry(6.5, 0.04, 0.35)],
+      [vDashPositions, new THREE.BoxGeometry(0.35, 0.04, 6.5)]
+    ]) {
+      const count = positions.length / 3;
+      if (count > 0) {
+        const im = new THREE.InstancedMesh(geo, lineMat, count);
+        im.frustumCulled = false;
+        for (let i = 0; i < count; i++) {
+          dummy.position.set(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
+          dummy.updateMatrix();
+          im.setMatrixAt(i, dummy.matrix);
+        }
+        im.instanceMatrix.needsUpdate = true;
+        this.scene.add(im);
+      }
+    }
 
     // Scenic Hilltop Ramps from Mansion & Royal Mosque down to West Highlands Ave (-320, -320)
     for (const [rStart, rEnd, width] of [[RAMP_A, RAMP_B, 13], [MOSQUE_RAMP_A, RAMP_B, 11]]) {
@@ -614,18 +654,17 @@ export class OpenWorld {
   _buildTrafficLights() {
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.3 });
     const housingMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 });
-
-    const makeLampCluster = () => {
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.75, 0.65), housingMat);
-      const red = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), new THREE.MeshBasicMaterial({ color: 0x3f1212 }));
-      const yellow = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), new THREE.MeshBasicMaterial({ color: 0x3f3312 }));
-      const green = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), new THREE.MeshBasicMaterial({ color: 0x123f1e }));
-      red.position.set(0, 0.5, 0.3);
-      yellow.position.set(0, 0.0, 0.3);
-      green.position.set(0, -0.5, 0.3);
-      const g = new THREE.Group();
-      g.add(box, red, yellow, green);
-      return { group: g, red, yellow, green };
+    this.signalMats = {
+      ns: {
+        red: new THREE.MeshBasicMaterial({ color: 0x3f1212 }),
+        yellow: new THREE.MeshBasicMaterial({ color: 0x3f3312 }),
+        green: new THREE.MeshBasicMaterial({ color: 0x22ff66 })
+      },
+      ew: {
+        red: new THREE.MeshBasicMaterial({ color: 0xff2b2b }),
+        yellow: new THREE.MeshBasicMaterial({ color: 0x3f3312 }),
+        green: new THREE.MeshBasicMaterial({ color: 0x123f1e })
+      }
     };
 
     const intersections = [];
@@ -633,45 +672,100 @@ export class OpenWorld {
       for (const iz of [-480, -320, -160, 0, 160, 320, 480, 640, 800]) {
         if (ix === 0 && iz === 0) continue; // Fountain plaza is a roundabout
         intersections.push({ x: ix, z: iz });
+        this.trafficSignals.push({ x: ix, z: iz });
       }
     }
 
+    const totalPoles = intersections.length * 2;
+    const totalClusters = totalPoles;
+    const postInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.22, 7.6, 8), poleMat, totalPoles);
+    const armNSInst = new THREE.InstancedMesh(new THREE.BoxGeometry(5.2, 0.16, 0.16), poleMat, totalPoles);
+    const armEWInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.16, 5.2), poleMat, totalPoles);
+    const boxInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.65, 1.75, 0.65), housingMat, totalPoles * 2);
+    const bulbGeo = new THREE.SphereGeometry(0.18, 6, 6);
+    const nsRedInst = new THREE.InstancedMesh(bulbGeo, this.signalMats.ns.red, totalClusters);
+    const nsYelInst = new THREE.InstancedMesh(bulbGeo, this.signalMats.ns.yellow, totalClusters);
+    const nsGrnInst = new THREE.InstancedMesh(bulbGeo, this.signalMats.ns.green, totalClusters);
+    const ewRedInst = new THREE.InstancedMesh(bulbGeo, this.signalMats.ew.red, totalClusters);
+    const ewYelInst = new THREE.InstancedMesh(bulbGeo, this.signalMats.ew.yellow, totalClusters);
+    const ewGrnInst = new THREE.InstancedMesh(bulbGeo, this.signalMats.ew.green, totalClusters);
+
+    const dummy = new THREE.Object3D();
+    let pIdx = 0;
+    let bIdx = 0;
     for (const inter of intersections) {
-      const nsBulbs = [];
-      const ewBulbs = [];
-
-      // Place two diagonally opposite signal poles cleanly behind the sidewalk corners
       const corners = [
-        { ox: -11.4, oz: -11.4, rotY: 0 },
-        { ox: 11.4, oz: 11.4, rotY: Math.PI }
+        { ox: -11.4, oz: -11.4 },
+        { ox: 11.4, oz: 11.4 }
       ];
-
       for (const c of corners) {
-        const poleGroup = new THREE.Group();
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 7.6, 10), poleMat);
-        post.position.y = 3.8;
-        const armNS = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.16, 0.16), poleMat);
-        armNS.position.set(c.ox < 0 ? 2.6 : -2.6, 7.4, 0);
-        const armEW = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 5.2), poleMat);
-        armEW.position.set(0, 7.4, c.oz < 0 ? 2.6 : -2.6);
+        const px = inter.x + c.ox;
+        const pz = inter.z + c.oz;
+        this._addCollider(px, pz, 0.7, 0.7, 8);
 
-        const nsCluster = makeLampCluster();
-        nsCluster.group.position.set(c.ox < 0 ? 4.8 : -4.8, 6.8, 0);
-        nsCluster.group.rotation.y = c.oz < 0 ? 0 : Math.PI;
-        nsBulbs.push(nsCluster);
+        dummy.rotation.set(0, 0, 0);
+        dummy.position.set(px, 3.8, pz);
+        dummy.updateMatrix();
+        postInst.setMatrixAt(pIdx, dummy.matrix);
 
-        const ewCluster = makeLampCluster();
-        ewCluster.group.position.set(0, 6.8, c.oz < 0 ? 4.8 : -4.8);
-        ewCluster.group.rotation.y = c.ox < 0 ? Math.PI / 2 : -Math.PI / 2;
-        ewBulbs.push(ewCluster);
+        dummy.position.set(px + (c.ox < 0 ? 2.6 : -2.6), 7.4, pz);
+        dummy.updateMatrix();
+        armNSInst.setMatrixAt(pIdx, dummy.matrix);
 
-        poleGroup.add(post, armNS, armEW, nsCluster.group, ewCluster.group);
-        poleGroup.position.set(inter.x + c.ox, 0, inter.z + c.oz);
-        this.scene.add(poleGroup);
-        this._addCollider(inter.x + c.ox, inter.z + c.oz, 0.7, 0.7, 8);
+        dummy.position.set(px, 7.4, pz + (c.oz < 0 ? 2.6 : -2.6));
+        dummy.updateMatrix();
+        armEWInst.setMatrixAt(pIdx, dummy.matrix);
+
+        // NS Housing + Bulbs
+        const nbx = px + (c.ox < 0 ? 4.8 : -4.8);
+        const nbz = pz;
+        const nRot = c.oz < 0 ? 0 : Math.PI;
+        const nFace = Math.cos(nRot) * 0.3;
+        dummy.position.set(nbx, 6.8, nbz);
+        dummy.rotation.set(0, nRot, 0);
+        dummy.updateMatrix();
+        boxInst.setMatrixAt(bIdx++, dummy.matrix);
+
+        dummy.rotation.set(0, 0, 0);
+        dummy.position.set(nbx, 7.3, nbz + nFace);
+        dummy.updateMatrix();
+        nsRedInst.setMatrixAt(pIdx, dummy.matrix);
+        dummy.position.set(nbx, 6.8, nbz + nFace);
+        dummy.updateMatrix();
+        nsYelInst.setMatrixAt(pIdx, dummy.matrix);
+        dummy.position.set(nbx, 6.3, nbz + nFace);
+        dummy.updateMatrix();
+        nsGrnInst.setMatrixAt(pIdx, dummy.matrix);
+
+        // EW Housing + Bulbs
+        const ebx = px;
+        const ebz = pz + (c.oz < 0 ? 4.8 : -4.8);
+        const eRot = c.ox < 0 ? Math.PI / 2 : -Math.PI / 2;
+        const eFace = Math.sin(eRot) * 0.3;
+        dummy.position.set(ebx, 6.8, ebz);
+        dummy.rotation.set(0, eRot, 0);
+        dummy.updateMatrix();
+        boxInst.setMatrixAt(bIdx++, dummy.matrix);
+
+        dummy.rotation.set(0, 0, 0);
+        dummy.position.set(ebx + eFace, 7.3, ebz);
+        dummy.updateMatrix();
+        ewRedInst.setMatrixAt(pIdx, dummy.matrix);
+        dummy.position.set(ebx + eFace, 6.8, ebz);
+        dummy.updateMatrix();
+        ewYelInst.setMatrixAt(pIdx, dummy.matrix);
+        dummy.position.set(ebx + eFace, 6.3, ebz);
+        dummy.updateMatrix();
+        ewGrnInst.setMatrixAt(pIdx, dummy.matrix);
+
+        pIdx++;
       }
+    }
 
-      this.trafficSignals.push({ x: inter.x, z: inter.z, nsBulbs, ewBulbs });
+    for (const im of [postInst, armNSInst, armEWInst, boxInst, nsRedInst, nsYelInst, nsGrnInst, ewRedInst, ewYelInst, ewGrnInst]) {
+      im.instanceMatrix.needsUpdate = true;
+      im.frustumCulled = false;
+      this.scene.add(im);
     }
   }
 
@@ -1336,8 +1430,9 @@ export class OpenWorld {
       ['560,720', 'ZITU TECH PARK']
     ]);
 
-    // Shared facade texture cache so 150+ skyscrapers stay fast at 60fps
+    // Shared facade & accent caches so 150+ skyscrapers stay fast at 60fps
     const facadeCache = new Map();
+    const accCache = new Map();
     const getFacadeMat = (color, accent, floors) => {
       const key = `${color}_${accent}_${floors}`;
       if (!facadeCache.has(key)) {
@@ -1345,6 +1440,12 @@ export class OpenWorld {
         facadeCache.set(key, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.25 }));
       }
       return facadeCache.get(key);
+    };
+    const getAccMat = (accent) => {
+      if (!accCache.has(accent)) {
+        accCache.set(accent, new THREE.MeshStandardMaterial({ color: accent, metalness: 0.72, roughness: 0.22 }));
+      }
+      return accCache.get(accent);
     };
 
     // Exact block centers between X=(-560,-320,-160,0,160,320,480,640,800,930) and Z=(-480..960)
@@ -1374,11 +1475,11 @@ export class OpenWorld {
           const cz = bz + oz;
           const bGroup = new THREE.Group();
           const bodyMat = getFacadeMat(pal.color, pal.accent, Math.max(7, Math.floor(h / 3.4)));
-          const accMat = new THREE.MeshStandardMaterial({ color: pal.accent, metalness: 0.72, roughness: 0.22 });
+          const accMat = getAccMat(pal.accent);
 
           const tower = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bodyMat);
           tower.position.y = h / 2;
-          tower.castShadow = true;
+          tower.castShadow = !this.lowPower;
           tower.receiveShadow = true;
           const crown = new THREE.Mesh(new THREE.BoxGeometry(w + 1.1, 1.8, d + 1.1), accMat);
           crown.position.y = h - 0.7;
@@ -1753,21 +1854,30 @@ export class OpenWorld {
 
   _makeTrafficCar(style, color) {
     const g = new THREE.Group();
-    const bodyMat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.24, metalness: 0.55, clearcoat: 0.8 });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.08, metalness: 0.9 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b83a, metalness: 0.85, roughness: 0.2 });
-    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.78 });
-    const rimMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.85, roughness: 0.22 });
-    const hlMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
-    const tlMat = new THREE.MeshBasicMaterial({ color: 0xff2244 });
+    const sPool = this._shared;
+    if (!sPool.trafficBodyMats.has(color)) {
+      sPool.trafficBodyMats.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.28, metalness: 0.55 }));
+    }
+    const bodyMat = sPool.trafficBodyMats.get(color);
+    const glassMat = sPool.trafficGlassMat;
+    const trimMat = sPool.trafficTrimMat;
+    const goldMat = sPool.trafficGoldMat;
+    const wheelMat = sPool.trafficWheelMat;
+    const rimMat = sPool.trafficRimMat;
+    const hlMat = sPool.trafficHlMat;
+    const tlMat = sPool.trafficTlMat;
 
     const wheels = [];
     const addWheelSet = (radius, width, coords) => {
-      const wGeo = new THREE.CylinderGeometry(radius, radius, width, 16);
-      wGeo.rotateZ(Math.PI / 2);
-      const rGeo = new THREE.CylinderGeometry(radius * 0.6, radius * 0.6, width + 0.02, 12);
-      rGeo.rotateZ(Math.PI / 2);
+      const key = `${radius}_${width}`;
+      if (!sPool.trafficWheelGeos.has(key)) {
+        const wGeo = new THREE.CylinderGeometry(radius, radius, width, 12);
+        wGeo.rotateZ(Math.PI / 2);
+        const rGeo = new THREE.CylinderGeometry(radius * 0.6, radius * 0.6, width + 0.02, 10);
+        rGeo.rotateZ(Math.PI / 2);
+        sPool.trafficWheelGeos.set(key, { wGeo, rGeo });
+      }
+      const { wGeo, rGeo } = sPool.trafficWheelGeos.get(key);
       for (const [wx, wz] of coords) {
         const steerPivot = new THREE.Group();
         steerPivot.position.set(wx, radius, wz);
@@ -1994,28 +2104,28 @@ export class OpenWorld {
 
   _addPalmTree(x, y, z, scale = 1) {
     const g = new THREE.Group();
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x7c4d2b, roughness: 0.9 });
-    const leafMat = new THREE.MeshStandardMaterial({ color: 0x1f8a3e, roughness: 0.6, side: THREE.DoubleSide });
+    const trunkMat = this._shared.palmTrunkMat;
+    const leafMat = this._shared.palmLeafMat;
 
     let curY = 0;
     let curX = 0;
-    const segs = 5;
+    const segs = 4;
     const segH = (7.6 * scale) / segs;
     for (let s = 0; s < segs; s++) {
-      const rBot = (0.42 - s * 0.04) * scale;
-      const rTop = (0.38 - s * 0.04) * scale;
-      const seg = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, segH + 0.12, 10), trunkMat);
-      curX += s * 0.12 * scale;
+      const rBot = (0.42 - s * 0.05) * scale;
+      const rTop = (0.37 - s * 0.05) * scale;
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, segH + 0.12, 8), trunkMat);
+      curX += s * 0.14 * scale;
       curY += segH;
       seg.position.set(curX, curY - segH / 2, 0);
-      seg.rotation.z = -s * 0.055;
-      seg.castShadow = true;
+      seg.rotation.z = -s * 0.065;
+      seg.castShadow = !this.lowPower;
       g.add(seg);
     }
 
     const crownPos = new THREE.Vector3(curX + 0.15 * scale, curY, 0);
     for (let layer = 0; layer < 2; layer++) {
-      const count = 6;
+      const count = 5;
       for (let i = 0; i < count; i++) {
         const angle = ((i + layer * 0.5) / count) * Math.PI * 2;
         const frondGroup = new THREE.Group();
@@ -2026,7 +2136,6 @@ export class OpenWorld {
         frond.scale.set(1.2, 1, 0.16);
         frond.rotation.z = -Math.PI * (0.48 + layer * 0.16);
         frond.position.set(1.85 * scale, 0.25 - layer * 0.35, 0);
-        frond.castShadow = true;
         frondGroup.add(frond);
         g.add(frondGroup);
       }
@@ -2039,13 +2148,12 @@ export class OpenWorld {
 
   _addStreetLamp(x, y, z) {
     const g = new THREE.Group();
-    const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.75 });
-    const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 6.2, 10), poleMat);
+    const sPool = this._shared;
+    const pole = new THREE.Mesh(sPool.lampPoleGeo, sPool.lampPoleMat);
     pole.position.y = 3.1;
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 0.12), poleMat);
+    const arm = new THREE.Mesh(sPool.lampArmGeo, sPool.lampPoleMat);
     arm.position.set(0.65, 6.1, 0);
-    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.18, 0.35), bulbMat);
+    const lamp = new THREE.Mesh(sPool.lampHeadGeo, sPool.lampBulbMat);
     lamp.position.set(1.25, 5.98, 0);
     g.add(pole, arm, lamp);
     g.position.set(x, y, z);
@@ -2177,27 +2285,33 @@ export class OpenWorld {
     const nsState = this.getSignalState('ns');
     const ewState = this.getSignalState('ew');
 
-    // Update 3D Traffic Light bulbs
-    for (const sig of this.trafficSignals) {
-      for (const b of sig.nsBulbs) {
-        b.red.material.color.setHex(nsState === 'red' ? 0xff2b2b : 0x3b1010);
-        b.yellow.material.color.setHex(nsState === 'yellow' ? 0xffd02b : 0x3b3010);
-        b.green.material.color.setHex(nsState === 'green' ? 0x22ff66 : 0x103b1b);
+    // Update 6 shared traffic signal materials ONLY when signal state flips
+    if (this.signalMats) {
+      if (nsState !== this._lastNsState) {
+        this._lastNsState = nsState;
+        this.signalMats.ns.red.color.setHex(nsState === 'red' ? 0xff2b2b : 0x3f1212);
+        this.signalMats.ns.yellow.color.setHex(nsState === 'yellow' ? 0xffd02b : 0x3f3312);
+        this.signalMats.ns.green.color.setHex(nsState === 'green' ? 0x22ff66 : 0x123f1e);
       }
-      for (const b of sig.ewBulbs) {
-        b.red.material.color.setHex(ewState === 'red' ? 0xff2b2b : 0x3b1010);
-        b.yellow.material.color.setHex(ewState === 'yellow' ? 0xffd02b : 0x3b3010);
-        b.green.material.color.setHex(ewState === 'green' ? 0x22ff66 : 0x103b1b);
+      if (ewState !== this._lastEwState) {
+        this._lastEwState = ewState;
+        this.signalMats.ew.red.color.setHex(ewState === 'red' ? 0xff2b2b : 0x3f1212);
+        this.signalMats.ew.yellow.color.setHex(ewState === 'yellow' ? 0xffd02b : 0x3f3312);
+        this.signalMats.ew.green.color.setHex(ewState === 'green' ? 0x22ff66 : 0x123f1e);
       }
     }
 
-    // Keep sun shadow frustum centered around player across the 10x map
+    // Keep sun shadow frustum centered around player (stepped on an 8m grid to avoid shadow shimmer)
     if (playerPos && this.sunLight) {
-      const sx = Math.round(playerPos.x / 4) * 4;
-      const sz = Math.round(playerPos.z / 4) * 4;
-      this.sunLight.position.set(sx + 145, 185, sz - 115);
-      this.sunLight.target.position.set(sx, 0, sz);
-      this.sunLight.target.updateMatrixWorld();
+      const sx = Math.round(playerPos.x / 8) * 8;
+      const sz = Math.round(playerPos.z / 8) * 8;
+      if (sx !== this._lastSunX || sz !== this._lastSunZ) {
+        this._lastSunX = sx;
+        this._lastSunZ = sz;
+        this.sunLight.position.set(sx + 145, 185, sz - 115);
+        this.sunLight.target.position.set(sx, 0, sz);
+        this.sunLight.target.updateMatrixWorld();
+      }
     }
 
     if (this.waterMesh) {
@@ -2291,15 +2405,24 @@ export class OpenWorld {
       const y = getTerrainHeight(x, z);
       tc.mesh.position.set(x, y + 0.06, z);
 
-      const targetYaw = Math.atan2(nb[0] - na[0], nb[1] - na[1]);
-      let yDiff = targetYaw - tc.yaw;
-      while (yDiff > Math.PI) yDiff -= Math.PI * 2;
-      while (yDiff < -Math.PI) yDiff += Math.PI * 2;
-      tc.yaw += yDiff * Math.min(1, dt * 8);
-      tc.mesh.rotation.y = tc.yaw;
+      // Distance-cull far traffic meshes beyond 580m to preserve high FPS across the 2x city
+      if (playerPos) {
+        const pdx = x - playerPos.x;
+        const pdz = z - playerPos.z;
+        tc.mesh.visible = (pdx * pdx + pdz * pdz) < (580 * 580);
+      }
 
-      for (const w of tc.wheels) {
-        w.spinPivot.rotation.x += tc.curSpeed * dt * 2.1;
+      if (tc.mesh.visible) {
+        const targetYaw = Math.atan2(nb[0] - na[0], nb[1] - na[1]);
+        let yDiff = targetYaw - tc.yaw;
+        while (yDiff > Math.PI) yDiff -= Math.PI * 2;
+        while (yDiff < -Math.PI) yDiff += Math.PI * 2;
+        tc.yaw += yDiff * Math.min(1, dt * 8);
+        tc.mesh.rotation.y = tc.yaw;
+
+        for (const w of tc.wheels) {
+          w.spinPivot.rotation.x += tc.curSpeed * dt * 2.1;
+        }
       }
     }
   }

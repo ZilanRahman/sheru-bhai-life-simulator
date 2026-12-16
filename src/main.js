@@ -102,21 +102,26 @@ class SoundFX {
 
 class ZituGame {
   constructor() {
+    this.isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
     this.canvas = document.getElementById('game-canvas');
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer = new THREE.WebGLRenderer({
+      canvas: this.canvas,
+      antialias: !this.isTouchDevice,
+      powerPreference: 'high-performance'
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isTouchDevice ? 1.25 : 1.5));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = this.isTouchDevice ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
 
     this.scene = new THREE.Scene();
     this.scene.environment = createTropicalEnvMap(this.renderer);
     this.scene.environmentIntensity = 1.05;
-    this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 4200);
+    this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, this.isTouchDevice ? 1900 : 2300);
 
-    this.world = new OpenWorld(this.scene);
+    this.world = new OpenWorld(this.scene, { lowPower: this.isTouchDevice });
     this.zitu = new ZituCharacter(this.scene);
     this.cub = new LionCub(this.scene, new THREE.Vector3(-456, getTerrainHeight(-456, -412), -412));
     this.vehicleMgr = new VehicleManager(this.scene, this.world);
@@ -900,3 +905,9 @@ class ZituGame {
 }
 
 new ZituGame();
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}

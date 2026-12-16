@@ -1063,8 +1063,8 @@ body.touch-mode .controls-hint {
     height: 98px;
   }
   .radar-panel {
-    top: 8px;
-    left: 8px;
+    top: calc(8px + env(safe-area-inset-top));
+    left: calc(8px + env(safe-area-inset-left));
     gap: 4px;
   }
   .zone-label {
@@ -1077,10 +1077,19 @@ body.touch-mode .controls-hint {
     text-overflow: ellipsis;
   }
   .status-panel {
-    top: 8px;
-    right: 8px;
+    top: calc(8px + env(safe-area-inset-top));
+    right: calc(8px + env(safe-area-inset-right));
     max-width: calc(100vw - 132px);
     gap: 5px;
+  }
+  .status-card,
+  .hud-pill,
+  .mission-hud,
+  .vehicle-hud,
+  .joy-base,
+  .m-btn {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
   .status-card {
     padding: 5px 8px;
@@ -1135,8 +1144,8 @@ body.touch-mode .controls-hint {
     gap: 6px;
   }
   .joy-zone {
-    left: 10px;
-    bottom: 12px;
+    left: calc(10px + env(safe-area-inset-left));
+    bottom: calc(12px + env(safe-area-inset-bottom));
     width: 124px;
     height: 124px;
   }
@@ -1149,8 +1158,8 @@ body.touch-mode .controls-hint {
     height: 42px;
   }
   .mobile-actions {
-    right: 12px;
-    bottom: 14px;
+    right: calc(12px + env(safe-area-inset-right));
+    bottom: calc(14px + env(safe-area-inset-bottom));
     gap: 8px;
   }
   .m-btn {
