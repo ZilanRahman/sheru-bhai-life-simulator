@@ -23,7 +23,7 @@ export const OUTFIT_CHAINS = [
   { id: 'none', name: 'No Chains', color: 0xe6b83a, double: false, visible: false }
 ];
 
-export class SheruCharacter {
+export class ZituCharacter {
   constructor(scene) {
     this.scene = scene;
     this.group = new THREE.Group();

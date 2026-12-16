@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { getTerrainHeight } from './world.js';
+import { getTerrainHeight, OCEAN_X } from './world.js';
 
 export const VEHICLE_CATALOG = [
   {
@@ -39,8 +39,8 @@ export const VEHICLE_CATALOG = [
     turnRate: 2.0
   },
   {
-    id: 'sheru_gp',
-    name: 'Sheru GP',
+    id: 'zitu_gp',
+    name: 'Zitu GP',
     category: 'bike',
     typeLabel: 'Gold-Black Superbike',
     icon: '🏍️',
@@ -87,8 +87,8 @@ export const VEHICLE_CATALOG = [
     turnRate: 1.8
   },
   {
-    id: 'sheru_jet',
-    name: 'Sheru Private Jet',
+    id: 'zitu_jet',
+    name: 'Zitu Private Jet',
     category: 'plane',
     typeLabel: 'Royal Supersonic Jet',
     icon: '✈️',
@@ -353,7 +353,7 @@ function buildBikeMesh(spec) {
     { steerPivot: rearW.steerPivot, spinPivot: rearW.spinPivot, isFront: false }
   ];
 
-  // Rider anchor mounted inside leanGroup so Sheru leans smoothly with the bike
+  // Rider anchor mounted inside leanGroup so Zitu leans smoothly with the bike
   const riderAnchor = new THREE.Object3D();
   riderAnchor.position.set(0, -0.02, -0.2);
   bodyGroup.add(riderAnchor);
@@ -560,9 +560,9 @@ export class VehicleManager {
     this.speedMultiplier = 1.0;
 
     const aurum = this.spawnVehicle('aurum_gt', -464, -404, 0.45, true);
-    const bike = this.spawnVehicle('sheru_gp', -454, -406, -0.4, true);
+    const bike = this.spawnVehicle('zitu_gp', -454, -406, -0.4, true);
     const heli = this.spawnVehicle('bhai_chopper', -482, -401, 0.55, true);
-    const jet = this.spawnVehicle('sheru_jet', -450, 175, 0, true);
+    const jet = this.spawnVehicle('zitu_jet', -450, 175, 0, true);
     this.starterIds.add(aurum.uid);
     this.starterIds.add(bike.uid);
     this.starterIds.add(heli.uid);
@@ -736,7 +736,7 @@ export class VehicleManager {
     const nextZ = v.mesh.position.z + Math.cos(v.yaw) * v.speed * dt;
     const groundY = getTerrainHeight(nextX, nextZ);
 
-    if (nextX > 535 && groundY < -1.1) {
+    if (nextX > OCEAN_X + 5 && groundY < -1.1) {
       v.speed *= -0.25;
     } else {
       const colRadius = v.category === 'bike' ? 0.9 : 1.7;

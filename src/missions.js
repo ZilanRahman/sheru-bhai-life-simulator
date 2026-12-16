@@ -4,7 +4,7 @@ import { getTerrainHeight } from './world.js';
 export const MISSION_LIST = [
   {
     id: 'm1_welcome',
-    title: 'Welcome to Sheru City',
+    title: 'Welcome to Zitu City',
     subtitle: 'Cruise down from Hilltop Mansion to Downtown Plaza',
     reward: 25000,
     steps: [
@@ -27,13 +27,13 @@ export const MISSION_LIST = [
     subtitle: 'Board the Private Jet at Airport & fly through 3 Sky Rings',
     reward: 75000,
     steps: [
-      { type: 'enter_air', x: -450, z: 175, desc: 'Board Sheru Private Jet (or Heli) at Airport' },
+      { type: 'enter_air', x: -450, z: 175, desc: 'Board Zitu Private Jet (or Heli) at Airport' },
       {
         type: 'fly_rings',
         rings: [
           { x: -260, y: 26, z: 120 },
-          { x: 0, y: 38, z: 20 },
-          { x: 320, y: 34, z: -40 }
+          { x: 160, y: 40, z: 20 },
+          { x: 640, y: 36, z: -40 }
         ],
         desc: 'Fly through Golden Sky Rings (0/3)'
       }
@@ -45,8 +45,8 @@ export const MISSION_LIST = [
     subtitle: 'Take down the Kala Gang Boss raiding Golden Beach Pier',
     reward: 100000,
     steps: [
-      { type: 'reach', x: 492, z: 0, radius: 26, desc: 'Go to Golden Beach & Pier' },
-      { type: 'clear_wave', x: 518, z: 0, count: 5, boss: true, desc: 'Defeat Kala Gang Boss & Guards' }
+      { type: 'reach', x: 962, z: 0, radius: 28, desc: 'Go to Golden Beach & Pier' },
+      { type: 'clear_wave', x: 985, z: 0, count: 5, boss: true, desc: 'Defeat Kala Gang Boss & Guards' }
     ]
   },
   {

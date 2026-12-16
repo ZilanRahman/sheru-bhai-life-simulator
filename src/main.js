@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { OpenWorld, getTerrainHeight, MANSION_POS } from './world.js';
-import { SheruCharacter, LionCub } from './character.js';
+import { ZituCharacter, LionCub } from './character.js';
 import { VehicleManager, VEHICLE_CATALOG } from './vehicles.js';
 import { GameUI } from './ui.js';
 import { createTropicalEnvMap } from './textures.js';
@@ -100,7 +100,7 @@ class SoundFX {
   }
 }
 
-class SheruGame {
+class ZituGame {
   constructor() {
     this.canvas = document.getElementById('game-canvas');
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true });
@@ -114,10 +114,10 @@ class SheruGame {
     this.scene = new THREE.Scene();
     this.scene.environment = createTropicalEnvMap(this.renderer);
     this.scene.environmentIntensity = 1.05;
-    this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 2400);
+    this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 4200);
 
     this.world = new OpenWorld(this.scene);
-    this.sheru = new SheruCharacter(this.scene);
+    this.zitu = new ZituCharacter(this.scene);
     this.cub = new LionCub(this.scene, new THREE.Vector3(-456, getTerrainHeight(-456, -412), -412));
     this.vehicleMgr = new VehicleManager(this.scene, this.world);
     this.sfx = new SoundFX();
@@ -132,12 +132,12 @@ class SheruGame {
       },
       onWasted: () => {
         this.ifExitForWasted();
-        this.ui.showBanner('WASTED', 'Recovering at Bhai General Hospital...', true);
+        this.ui.showBanner('WASTED', 'Recovering at Zitu General Hospital...', true);
       },
       onRespawnAtHospital: () => {
         this.playerPos.set(240, getTerrainHeight(240, -512), -512);
         this.playerVelY = 0;
-        this.ui.showToast('🏥 Discharged from Bhai General Hospital (100 HP)');
+        this.ui.showToast('🏥 Discharged from Zitu General Hospital (100 HP)');
       }
     });
 
@@ -149,7 +149,7 @@ class SheruGame {
     this.activeVehicle = null;
     this.spawnEffects = [];
 
-    // Camera orbit state (looking over Sheru's shoulder toward courtyard & coast)
+    // Camera orbit state (looking over Zitu's shoulder toward courtyard & coast)
     this.camYaw = Math.PI - 0.18;
     this.camPitch = 0.25;
     this.camDist = 7.2;
@@ -171,7 +171,7 @@ class SheruGame {
       onStartGame: () => {
         this.started = true;
         this.sfx.init();
-        this.ui.showToast('Welcome to Sheru Bhai’s Hilltop Mansion! Press [P] for Golden Phone.');
+        this.ui.showToast('Welcome to Zitu Bhai’s Hilltop Mansion! Press [P] for Golden Phone.');
       },
       onSpawnVehicle: (id, atGarage = false) => this.handleSpawnVehicle(id, atGarage),
       onClearVehicles: () => {
@@ -179,12 +179,12 @@ class SheruGame {
         this.ui.showToast(count > 0 ? `Cleared ${count} extra vehicle(s)` : 'No extra vehicles to clear');
       },
       onChangeOutfit: (patch) => {
-        this.sheru.applyOutfit(patch);
-        this.ui.refreshStyleUI(this.sheru.outfit);
+        this.zitu.applyOutfit(patch);
+        this.ui.refreshStyleUI(this.zitu.outfit);
         this.sfx.chime(760);
         this.ui.showToast('Royal drip updated!');
       },
-      getOutfit: () => ({ ...this.sheru.outfit }),
+      getOutfit: () => ({ ...this.zitu.outfit }),
       onTeleport: (loc) => {
         this.teleportTo(loc.x, loc.z, loc.name);
       },
@@ -290,7 +290,7 @@ class SheruGame {
     this.canvas.addEventListener('click', () => {
       if (!this.started || this.ui.isAnyOverlayOpen()) return;
       this.sfx.init();
-      if (!this.activeVehicle && this.sheru.pistolEquipped && document.pointerLockElement === this.canvas) {
+      if (!this.activeVehicle && this.zitu.pistolEquipped && document.pointerLockElement === this.canvas) {
         this.shootAction();
         return;
       }
@@ -305,7 +305,7 @@ class SheruGame {
     });
 
     this.canvas.addEventListener('mousedown', (e) => {
-      if (e.button === 0 && !this.activeVehicle && this.sheru.pistolEquipped && this.started && !this.ui.isAnyOverlayOpen()) {
+      if (e.button === 0 && !this.activeVehicle && this.zitu.pistolEquipped && this.started && !this.ui.isAnyOverlayOpen()) {
         this.shootAction();
       }
       this.draggingMouse = true;
@@ -504,28 +504,28 @@ class SheruGame {
 
   togglePistol() {
     if (this.activeVehicle) return;
-    const next = !this.sheru.pistolEquipped;
-    this.sheru.setPistolEquipped(next);
+    const next = !this.zitu.pistolEquipped;
+    this.zitu.setPistolEquipped(next);
     this.ui.setPistolEquipped(next);
     this.ui.showToast(next ? '🔫 Gold Pistol equipped!' : 'Gold Pistol holstered');
   }
 
   shootAction() {
     if (this.activeVehicle || !this.started) return;
-    if (!this.sheru.pistolEquipped) {
-      this.sheru.setPistolEquipped(true);
+    if (!this.zitu.pistolEquipped) {
+      this.zitu.setPistolEquipped(true);
       this.ui.setPistolEquipped(true);
     }
-    this.sheru.triggerShootPose();
+    this.zitu.triggerShootPose();
     const muzzle = new THREE.Vector3();
-    this.sheru.getMuzzleWorldPos(muzzle);
-    // Align shoot angle cleanly along Sheru's yaw (or camera yaw if aiming with pistol)
+    this.zitu.getMuzzleWorldPos(muzzle);
+    // Align shoot angle cleanly along Zitu's yaw (or camera yaw if aiming with pistol)
     this.missions.firePlayerPistol(muzzle, this.playerYaw, this.camPitch);
   }
 
   punchAction() {
     if (this.activeVehicle || !this.started) return;
-    this.sheru.triggerPunchPose();
+    this.zitu.triggerPunchPose();
     this.missions.playerPunch(this.playerPos, this.playerYaw);
   }
 
@@ -607,7 +607,7 @@ class SheruGame {
     this.playerPos.set(resolved.x, Math.max(getTerrainHeight(resolved.x, resolved.z), v.mesh.position.y), resolved.z);
     this.playerVelY = 0;
     this.activeVehicle = null;
-    this.sheru.group.rotation.set(0, this.playerYaw, 0);
+    this.zitu.group.rotation.set(0, this.playerYaw, 0);
   }
 
   tryInteractZone() {
@@ -690,10 +690,10 @@ class SheruGame {
       this.isGrounded = true;
     }
 
-    this.sheru.group.visible = true;
-    this.sheru.group.position.copy(this.playerPos);
-    this.sheru.group.rotation.set(0, this.playerYaw, 0);
-    this.sheru.updateAnimation(dt, horizSpeed, this.isGrounded, null);
+    this.zitu.group.visible = true;
+    this.zitu.group.position.copy(this.playerPos);
+    this.zitu.group.rotation.set(0, this.playerYaw, 0);
+    this.zitu.updateAnimation(dt, horizSpeed, this.isGrounded, null);
   }
 
   _syncPlayerInVehicle(dt) {
@@ -711,12 +711,12 @@ class SheruGame {
     this.playerPos.copy(worldSeat);
     this.playerYaw = v.yaw;
 
-    // Show Sheru seated cleanly on open superbikes & inside helicopter cockpits
-    this.sheru.group.visible = v.category !== 'car' && v.category !== 'plane';
-    if (this.sheru.group.visible) {
-      this.sheru.group.position.copy(worldSeat);
-      this.sheru.group.quaternion.copy(worldQuat);
-      this.sheru.updateAnimation(dt, Math.abs(v.speed), true, v.category);
+    // Show Zitu seated cleanly on open superbikes & inside helicopter cockpits
+    this.zitu.group.visible = v.category !== 'car' && v.category !== 'plane';
+    if (this.zitu.group.visible) {
+      this.zitu.group.position.copy(worldSeat);
+      this.zitu.group.quaternion.copy(worldQuat);
+      this.zitu.updateAnimation(dt, Math.abs(v.speed), true, v.category);
     }
   }
 
@@ -884,4 +884,4 @@ class SheruGame {
   }
 }
 
-new SheruGame();
+new ZituGame();

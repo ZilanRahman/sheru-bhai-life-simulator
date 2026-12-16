@@ -7,16 +7,16 @@ import {
   createBuildingFacadeTexture
 } from './textures.js';
 
-export const WORLD_BOUNDS = 1020;
+export const WORLD_BOUNDS = 1950;
 export const MANSION_POS = { x: -460, z: -425, y: 18 };
-export const BEACH_X = 490;
-export const OCEAN_X = 538;
+export const BEACH_X = 960;
+export const OCEAN_X = 1015;
 
 export const LOCATIONS = [
   {
     id: 'mansion',
     name: 'Hilltop Mansion',
-    desc: 'Sheru Bhai’s marble estate & helipad',
+    desc: 'Zitu Bhai’s marble estate & helipad',
     x: -460,
     z: -414,
     color: '#ffd65a'
@@ -24,7 +24,7 @@ export const LOCATIONS = [
   {
     id: 'mansion_inside',
     name: 'Mansion Interior Hall',
-    desc: 'Inside Sheru’s furnished marble palace',
+    desc: 'Inside Zitu’s furnished marble palace',
     x: -460,
     z: -443,
     color: '#fbbf24'
@@ -54,8 +54,16 @@ export const LOCATIONS = [
     color: '#60a5fa'
   },
   {
+    id: 'mosque',
+    name: 'Zitu Grand Mosque',
+    desc: 'Grand marble masjid, golden dome & minarets',
+    x: 560,
+    z: -348,
+    color: '#10b981'
+  },
+  {
     id: 'school',
-    name: 'Sheru Royal School',
+    name: 'Zitu Royal School',
     desc: 'Clocktower campus & basketball court',
     x: 80,
     z: -375,
@@ -63,7 +71,7 @@ export const LOCATIONS = [
   },
   {
     id: 'college',
-    name: 'Sheru City College',
+    name: 'Zitu City College',
     desc: 'Grand domed university & quad',
     x: -80,
     z: -512,
@@ -71,7 +79,7 @@ export const LOCATIONS = [
   },
   {
     id: 'hospital',
-    name: 'Bhai General Hospital',
+    name: 'Zitu General Hospital',
     desc: 'Medical center, ER bay & helipad',
     x: 240,
     z: -512,
@@ -79,15 +87,15 @@ export const LOCATIONS = [
   },
   {
     id: 'police',
-    name: 'Sheru Police HQ',
+    name: 'Zitu Police HQ',
     desc: 'Central city precinct & patrol',
-    x: 390,
+    x: 400,
     z: -512,
     color: '#818cf8'
   },
   {
     id: 'suburb',
-    name: 'Sheru Suburb (20 Houses)',
+    name: 'Zitu Suburb (20 Houses)',
     desc: 'West residential homes & South villas',
     x: -388,
     z: -155,
@@ -95,8 +103,8 @@ export const LOCATIONS = [
   },
   {
     id: 'airport',
-    name: 'Sheru International Airport',
-    desc: 'Open tarmac runway & VIP hangars',
+    name: 'Zitu International Airport',
+    desc: 'Open tarmac runway & Private Jet',
     x: -450,
     z: 260,
     color: '#c084fc'
@@ -105,7 +113,7 @@ export const LOCATIONS = [
     id: 'beach',
     name: 'Golden Beach & Pier',
     desc: 'Tropical oceanfront & boardwalk',
-    x: 496,
+    x: 966,
     z: 0,
     color: '#34d399'
   }
@@ -153,12 +161,12 @@ export function getTerrainHeight(x, z) {
     }
   }
 
-  // Scenic rolling green hills in far west & south-west (outside airport flat)
-  if (x < -560 || z < -580 || z > 580) {
+  // Scenic rolling green hills in far west & north/south edges
+  if (x < -590 || z < -700 || z > 1060) {
     const edgeFactor = Math.max(
-      x < -560 ? smoothstep(-560, -760, x) : 0,
-      z < -580 ? smoothstep(-580, -780, z) : 0,
-      z > 580 ? smoothstep(580, 780, z) : 0
+      x < -590 ? smoothstep(-590, -860, x) : 0,
+      z < -700 ? smoothstep(-700, -960, z) : 0,
+      z > 1060 ? smoothstep(1060, 1320, z) : 0
     );
     const wave = (Math.sin(x * 0.012) * Math.cos(z * 0.012) + 1) * 0.5;
     hillH = Math.max(hillH, edgeFactor * (8 + wave * 20));
@@ -175,20 +183,21 @@ export function getTerrainHeight(x, z) {
 
 export function getZoneName(x, z) {
   if (Math.abs(x - MANSION_CENTER.x) < 17.8 && z < MANSION_CENTER.z - 15.2 && z > MANSION_CENTER.z - 30.8) {
-    return 'SHERU MANSION HALL';
+    return 'ZITU MANSION HALL';
   }
   const distMansion = Math.hypot(x - MANSION_CENTER.x, z - MANSION_CENTER.z);
   if (distMansion < 75) return 'HILLTOP MANSION';
-  if (x > 195 && x < 285 && z < -495 && z > -590) return 'BHAI GENERAL HOSPITAL';
-  if (x > -130 && x < -30 && z < -495 && z > -595) return 'SHERU CITY COLLEGE';
-  if (x > 10 && x < 150 && z > -470 && z < -330) return 'SHERU ROYAL SCHOOL';
-  if (x > 350 && x < 430 && z < -495 && z > -585) return 'SHERU POLICE HQ';
-  if (x > -440 && x < -335 && z > -275 && z < 15) return 'SHERU RESIDENTIAL SUBURB';
-  if (z > 655 && z < 720 && x > -300 && x < 445) return 'PALM MARINA VILLAS';
+  if (x > 495 && x < 625 && z > -465 && z < -335) return 'ZITU GRAND MOSQUE';
+  if (x > 195 && x < 285 && z < -495 && z > -615) return 'ZITU GENERAL HOSPITAL';
+  if (x > -130 && x < -30 && z < -495 && z > -615) return 'ZITU CITY COLLEGE';
+  if (x > 10 && x < 150 && z > -470 && z < -330) return 'ZITU ROYAL SCHOOL';
+  if (x > 350 && x < 450 && z < -495 && z > -615) return 'ZITU POLICE HQ';
+  if (x > -440 && x < -335 && z > -275 && z < 15) return 'ZITU RESIDENTIAL SUBURB';
+  if (z > 975 && z < 1045 && x > -300 && x < 445) return 'PALM MARINA VILLAS';
   if (x > BEACH_X) return 'GOLDEN BEACH';
-  if (x > 442 && x <= BEACH_X) return 'COASTAL HIGHWAY';
-  if (x < -360 && z > 100 && z < 440) return 'SHERU INTL AIRPORT';
-  if (x > -580 && x < 442 && z > -510 && z < 650) return 'DOWNTOWN SHERU CITY';
+  if (x > 910 && x <= BEACH_X) return 'COASTAL HIGHWAY';
+  if (x < -360 && z > 100 && z < 440) return 'ZITU INTL AIRPORT';
+  if (x > -580 && x < 910 && z > -650 && z < 970) return 'DOWNTOWN ZITU CITY';
   return 'TROPICAL HIGHLANDS';
 }
 
@@ -226,7 +235,7 @@ export class OpenWorld {
   }
 
   _buildSkyAndLighting() {
-    const skyGeo = new THREE.SphereGeometry(1500, 36, 24);
+    const skyGeo = new THREE.SphereGeometry(2800, 36, 24);
     const skyCanvas = document.createElement('canvas');
     skyCanvas.width = 32;
     skyCanvas.height = 256;
@@ -244,7 +253,7 @@ export class OpenWorld {
     const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, depthWrite: false });
     this.scene.add(new THREE.Mesh(skyGeo, skyMat));
 
-    this.scene.fog = new THREE.FogExp2(0xaad9fa, 0.00055);
+    this.scene.fog = new THREE.FogExp2(0xaad9fa, 0.00032);
 
     const hemi = new THREE.HemisphereLight(0xdbf0ff, 0xc8b282, 0.85);
     this.scene.add(hemi);
@@ -299,7 +308,7 @@ export class OpenWorld {
   }
 
   _buildTerrain() {
-    const size = 2500;
+    const size = 4600;
     const segs = 190;
     const geo = new THREE.PlaneGeometry(size, size, segs, segs);
     geo.rotateX(-Math.PI / 2);
@@ -336,7 +345,7 @@ export class OpenWorld {
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geo.computeVertexNormals();
 
-    const detailTex = createTerrainDetailTexture(110, 110);
+    const detailTex = createTerrainDetailTexture(180, 180);
     const mat = new THREE.MeshStandardMaterial({
       vertexColors: true,
       map: detailTex,
@@ -349,8 +358,8 @@ export class OpenWorld {
   }
 
   _buildOceanAndBeach() {
-    this.waterBump = createWaterBumpTexture(36, 72);
-    const oceanGeo = new THREE.PlaneGeometry(900, 2200, 32, 64);
+    this.waterBump = createWaterBumpTexture(60, 120);
+    const oceanGeo = new THREE.PlaneGeometry(1800, 4600, 32, 64);
     oceanGeo.rotateX(-Math.PI / 2);
     const oceanMat = new THREE.MeshStandardMaterial({
       color: 0x0688c4,
@@ -362,12 +371,12 @@ export class OpenWorld {
       opacity: 0.86
     });
     this.waterMesh = new THREE.Mesh(oceanGeo, oceanMat);
-    this.waterMesh.position.set(OCEAN_X + 435, -0.45, 0);
+    this.waterMesh.position.set(OCEAN_X + 890, -0.45, 0);
     this.waterMesh.receiveShadow = true;
     this.scene.add(this.waterMesh);
 
     const foam = new THREE.Mesh(
-      new THREE.PlaneGeometry(8, 2200),
+      new THREE.PlaneGeometry(8, 4600),
       new THREE.MeshBasicMaterial({ color: 0xe0f7ff, transparent: true, opacity: 0.45 })
     );
     foam.rotation.x = -Math.PI / 2;
@@ -378,12 +387,12 @@ export class OpenWorld {
     const pierGroup = new THREE.Group();
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c4f27, roughness: 0.85 });
     const deck = new THREE.Mesh(new THREE.BoxGeometry(110, 0.5, 8.5), woodMat);
-    deck.position.set(550, 0.65, 0);
+    deck.position.set(BEACH_X + 60, 0.65, 0);
     deck.castShadow = true;
     deck.receiveShadow = true;
     pierGroup.add(deck);
 
-    for (let px = 500; px <= 602; px += 9) {
+    for (let px = BEACH_X + 10; px <= BEACH_X + 112; px += 9) {
       for (const pz of [-3.6, 3.6]) {
         const post = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 4.2, 10), woodMat);
         post.position.set(px, -0.8, pz);
@@ -396,16 +405,16 @@ export class OpenWorld {
     this.scene.add(pierGroup);
 
     const umbrellaColors = [0xff5e5b, 0xffd166, 0x06d6a0, 0x38bdf8];
-    for (let i = 0; i < 22; i++) {
-      const bz = -540 + i * 50;
+    for (let i = 0; i < 32; i++) {
+      const bz = -680 + i * 48;
       if (Math.abs(bz) < 18) continue;
-      const bx = 504 + (i % 3) * 6;
+      const bx = BEACH_X + 14 + (i % 3) * 6;
       const by = getTerrainHeight(bx, bz);
       this._addBeachSpot(bx, by, bz, umbrellaColors[i % umbrellaColors.length]);
     }
 
     // Beachfront Lifeguard Towers
-    for (const tz of [-220, 220]) {
+    for (const tz of [-340, 340, 720]) {
       const tower = new THREE.Group();
       const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
       const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 });
@@ -417,15 +426,15 @@ export class OpenWorld {
       roof.rotation.y = Math.PI / 4;
       roof.position.y = 6.3;
       tower.add(stilts, cabin, roof);
-      tower.position.set(500, getTerrainHeight(500, tz), tz);
+      tower.position.set(BEACH_X + 10, getTerrainHeight(BEACH_X + 10, tz), tz);
       tower.traverse((m) => { if (m.isMesh) m.castShadow = true; });
       this.scene.add(tower);
-      this._addCollider(500, tz, 4.0, 4.0, 8);
+      this._addCollider(BEACH_X + 10, tz, 4.0, 4.0, 8);
     }
 
-    for (let z = -560; z <= 560; z += 48) {
+    for (let z = -660; z <= 920; z += 56) {
       if (Math.abs(z) < 16) continue;
-      this._addPalmTree(491.5, getTerrainHeight(491.5, z), z, 1.1);
+      this._addPalmTree(BEACH_X + 1.5, getTerrainHeight(BEACH_X + 1.5, z), z, 1.1);
     }
   }
 
@@ -492,26 +501,26 @@ export class OpenWorld {
       }
     };
 
-    // 6 Major North-South Avenues spanning 1,240+ units
-    for (const ax of [-320, -160, 0, 160, 320, 460]) {
-      const startZ = ax === -320 ? -320 : -520;
-      const endZ = 655;
+    // 9 Major North-South Avenues spanning 1,600+ units (Doubled City East & South)
+    for (const ax of [-320, -160, 0, 160, 320, 480, 640, 800, 930]) {
+      const startZ = ax === -320 ? -320 : -648;
+      const endZ = 975;
       const len = endZ - startZ;
       const midZ = (startZ + endZ) / 2;
       addRoadSegment(ax, midZ, 16, len, false);
     }
 
-    // 8 Major East-West Boulevards (expanded south to Z = 640 South Harbor Blvd)
-    for (const sz of [-480, -320, -160, 0, 160, 320, 480, 640]) {
-      const startX = sz === -480 ? -160 : (sz >= 480 ? -560 : -320);
-      const endX = 468;
+    // 10 Major East-West Boulevards
+    for (const sz of [-640, -480, -320, -160, 0, 160, 320, 480, 640, 800, 960]) {
+      const startX = sz <= -480 ? -160 : (sz >= 480 ? -560 : -320);
+      const endX = 938;
       const len = endX - startX;
       const midX = (startX + endX) / 2;
       addRoadSegment(midX, sz, len, 16, true);
     }
 
-    // South-West Harbor Avenue (connects Z = 480 & Z = 640 west of Airport)
-    addRoadSegment(-560, 560, 16, 176, false);
+    // South-West Harbor Avenue (connects Z = 480..960 west of Airport)
+    addRoadSegment(-560, 720, 16, 496, false);
 
     // West Residential Suburb Street (serves the 10 West Houses & Fire Station)
     addRoadSegment(-388, -125, 12, 260, false);
@@ -565,16 +574,16 @@ export class OpenWorld {
     this.scene.add(plaza);
     this._addCollider(0, 0, 20, 20, 8);
 
-    // Coastal Highway Palms & Streetlamps (keep all cross-streets clear)
-    for (let z = -500; z <= 500; z += 40) {
+    // Coastal Highway Palms & Streetlamps at X = 930 (keep all cross-streets clear)
+    for (let z = -620; z <= 940; z += 40) {
       const palmClear = Math.abs(z % 160) >= 18;
       if (palmClear) {
-        this._addPalmTree(447, 0, z, 1.08);
+        this._addPalmTree(917, 0, z, 1.08);
       }
       const lampZ = z + 14;
       const lampMod = Math.abs(lampZ % 160);
-      if (lampMod >= 18 && lampMod <= 142 && lampZ <= 500) {
-        this._addStreetLamp(448.5, 0, lampZ);
+      if (lampMod >= 18 && lampMod <= 142 && lampZ <= 940) {
+        this._addStreetLamp(918.5, 0, lampZ);
       }
     }
   }
@@ -597,8 +606,8 @@ export class OpenWorld {
     };
 
     const intersections = [];
-    for (const ix of [-160, 0, 160, 320, 460]) {
-      for (const iz of [-320, -160, 0, 160, 320, 480]) {
+    for (const ix of [-160, 0, 160, 320, 480, 640, 800, 930]) {
+      for (const iz of [-480, -320, -160, 0, 160, 320, 480, 640, 800]) {
         if (ix === 0 && iz === 0) continue; // Fountain plaza is a roundabout
         intersections.push({ x: ix, z: iz });
       }
@@ -741,8 +750,8 @@ export class OpenWorld {
       g.add(bulb);
     }
 
-    // Framed Sheru Bhai Royal Portrait on the back interior wall
-    const artTex = new THREE.TextureLoader().load('sheru_bhai.jpg');
+    // Framed Zitu Bhai Royal Portrait on the back interior wall
+    const artTex = new THREE.TextureLoader().load('zitu_bhai.jpg');
     artTex.colorSpace = THREE.SRGBColorSpace;
     const pFrame = new THREE.Mesh(new THREE.BoxGeometry(8.4, 4.9, 0.25), gold);
     pFrame.position.set(0, 4.9, -30.05);
@@ -1004,7 +1013,7 @@ export class OpenWorld {
     towerPole.castShadow = true;
     const towerCab = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 5.0, 5.5, 12), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.85, roughness: 0.15 }));
     towerCab.position.set(-495, 25.5, 310);
-    const sign = this._makeSignSprite('SHERU AIRPORT', '#c084fc');
+    const sign = this._makeSignSprite('ZITU AIRPORT', '#c084fc');
     sign.position.set(-495, 32, 310);
     g.add(towerPole, towerCab, sign);
     this._addCollider(-495, 310, 10, 10, 30);
@@ -1026,36 +1035,51 @@ export class OpenWorld {
 
     const labels = new Map([
       ['80,-80', 'BHAI TOWERS'],
-      ['-80,80', 'SHERU MOTORS'],
+      ['-80,80', 'ZITU MOTORS'],
       ['80,80', 'GOLD EMPORIUM'],
       ['240,-80', 'SUNSET CLUB'],
       ['240,80', 'PALM SUITES'],
-      ['390,-80', 'OCEAN VIEW'],
+      ['400,-80', 'OCEAN VIEW'],
       ['-80,-240', 'ROYAL PLAZA'],
       ['240,240', 'MARINA MALL'],
       ['80,560', 'SOUTH HARBOR'],
       ['240,560', 'METRO BANK'],
-      ['-440,560', 'CARGO PORT']
+      ['-440,560', 'CARGO PORT'],
+      ['720,80', 'EAST FINANCIAL'],
+      ['865,240', 'BAYFRONT PLAZA'],
+      ['560,720', 'ZITU TECH PARK']
     ]);
 
-    // Exact block centers between X=(-560,-320,-160,0,160,320,460) and Z=(-480..640)
-    const colCenters = [-440, -240, -80, 80, 240, 390];
-    const rowCenters = [-400, -240, -80, 80, 240, 400, 560];
+    // Shared facade texture cache so 150+ skyscrapers stay fast at 60fps
+    const facadeCache = new Map();
+    const getFacadeMat = (color, accent, floors) => {
+      const key = `${color}_${accent}_${floors}`;
+      if (!facadeCache.has(key)) {
+        const tex = createBuildingFacadeTexture(color, accent, 7, floors);
+        facadeCache.set(key, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.25 }));
+      }
+      return facadeCache.get(key);
+    };
+
+    // Exact block centers between X=(-560,-320,-160,0,160,320,480,640,800,930) and Z=(-480..960)
+    const colCenters = [-440, -240, -80, 80, 240, 400, 560, 720, 865];
+    const rowCenters = [-400, -240, -80, 80, 240, 400, 560, 720, 880];
 
     let idx = 0;
     for (const bx of colCenters) {
       for (const bz of rowCenters) {
-        // West column (-440) is only for the new South-West Harbor block (bz === 560)
-        if (bx === -440 && bz !== 560) continue;
-        // Leave North-West corner near Mansion clear & reserve (80,-400) for Sheru Royal School
+        // West column (-440) is only for the South-West Harbor district (bz >= 560)
+        if (bx === -440 && bz < 560) continue;
+        // Reserve (80,-400) for Zitu Royal School and (560,-400) for Zitu Grand Mosque
         if (bx === -240 && bz === -400) continue;
         if (bx === 80 && bz === -400) continue;
+        if (bx === 560 && bz === -400) continue;
 
         const pal = palettes[idx % palettes.length];
         idx++;
-        const isNarrowEastCol = bx === 390;
+        const isNarrowEastCol = bx === 865;
         const offsets = isNarrowEastCol
-          ? [[-24, -26, 36, 42, 32 + (idx % 5) * 9], [24, 28, 36, 42, 28 + (idx % 4) * 10]]
+          ? [[-22, -26, 36, 42, 32 + (idx % 5) * 9], [22, 28, 36, 42, 28 + (idx % 4) * 10]]
           : (idx % 2 === 0)
             ? [[-34, -26, 46, 44, 34 + (idx % 5) * 9], [34, 28, 44, 46, 28 + (idx % 4) * 10]]
             : [[-30, 28, 48, 42, 42 + (idx % 4) * 11], [32, -26, 44, 46, 30 + (idx % 5) * 8]];
@@ -1064,8 +1088,7 @@ export class OpenWorld {
           const cx = bx + ox;
           const cz = bz + oz;
           const bGroup = new THREE.Group();
-          const facadeTex = createBuildingFacadeTexture(pal.color, pal.accent, 7, Math.max(7, Math.floor(h / 3.4)));
-          const bodyMat = new THREE.MeshStandardMaterial({ map: facadeTex, roughness: 0.35, metalness: 0.25 });
+          const bodyMat = getFacadeMat(pal.color, pal.accent, Math.max(7, Math.floor(h / 3.4)));
           const accMat = new THREE.MeshStandardMaterial({ color: pal.accent, metalness: 0.72, roughness: 0.22 });
 
           const tower = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bodyMat);
@@ -1099,7 +1122,7 @@ export class OpenWorld {
     const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
     const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b83a, metalness: 0.85, roughness: 0.2 });
 
-    // 1. SHERU ROYAL SCHOOL at (80, -400)
+    // 1. ZITU ROYAL SCHOOL at (80, -400)
     {
       const g = new THREE.Group();
       const brick = new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.68 });
@@ -1145,7 +1168,7 @@ export class OpenWorld {
       bus.position.set(-24, 0, 26);
       bus.rotation.y = Math.PI / 2;
 
-      const sign = this._makeSignSprite('SHERU ROYAL SCHOOL', '#fb923c');
+      const sign = this._makeSignSprite('ZITU ROYAL SCHOOL', '#fb923c');
       sign.position.set(0, 15.5, -2);
 
       g.add(main, roof, wingL, wingR, clockTower, spire, wBand, wBandLow, court, courtLine, bus, sign);
@@ -1206,17 +1229,17 @@ export class OpenWorld {
       amb.position.set(-16, 0, 24);
       amb.rotation.y = Math.PI / 2;
 
-      const sign = this._makeSignSprite('BHAI HOSPITAL', '#ef4444');
+      const sign = this._makeSignSprite('ZITU HOSPITAL', '#ef4444');
       sign.position.set(0, 26.5, 16);
 
       g.add(base, canopy, crossV, crossH, pad, padH1, padH2, padHBar, amb, sign);
-      g.position.set(240, 0, -548);
+      g.position.set(240, 0, -560);
       this.scene.add(g);
-      this._addCollider(240, -548, 62, 32, 24);
-      this.buildingRects.push({ x: 240, z: -548, w: 62, d: 32 });
+      this._addCollider(240, -560, 62, 32, 24);
+      this.buildingRects.push({ x: 240, z: -560, w: 62, d: 32 });
     }
 
-    // 3. SHERU CITY COLLEGE at (-80, -548) facing North Uptown St (Z = -480)
+    // 3. ZITU CITY COLLEGE at (-80, -560) facing North Uptown St (Z = -480)
     {
       const g = new THREE.Group();
       const stone = new THREE.MeshStandardMaterial({ color: 0xf5f5f4, roughness: 0.4 });
@@ -1250,17 +1273,17 @@ export class OpenWorld {
       const walkway = new THREE.Mesh(new THREE.BoxGeometry(10, 0.12, 36), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }));
       walkway.position.set(0, 0.06, 36);
 
-      const sign = this._makeSignSprite('SHERU CITY COLLEGE', '#38bdf8');
+      const sign = this._makeSignSprite('ZITU CITY COLLEGE', '#38bdf8');
       sign.position.set(0, 29, 8);
 
       g.add(hall, drum, dome, portico, walkway, sign);
-      g.position.set(-80, 0, -548);
+      g.position.set(-80, 0, -560);
       this.scene.add(g);
-      this._addCollider(-80, -548, 66, 28, 22);
-      this.buildingRects.push({ x: -80, z: -548, w: 66, d: 28 });
+      this._addCollider(-80, -560, 66, 28, 22);
+      this.buildingRects.push({ x: -80, z: -560, w: 66, d: 28 });
     }
 
-    // 4. SHERU POLICE HQ at (390, -546) & CENTRAL FIRE STATION at (-390, 42)
+    // 4. ZITU POLICE HQ at (400, -560) & CENTRAL FIRE STATION at (-390, 42)
     {
       const pg = new THREE.Group();
       const blueMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.35 });
@@ -1271,13 +1294,13 @@ export class OpenWorld {
       pTrim.position.y = 13.2;
       const pWin = new THREE.Mesh(new THREE.BoxGeometry(46.3, 3.0, 24.3), winMat);
       pWin.position.y = 7.5;
-      const pSign = this._makeSignSprite('POLICE HQ', '#60a5fa');
+      const pSign = this._makeSignSprite('ZITU POLICE HQ', '#60a5fa');
       pSign.position.set(0, 18, 12);
       pg.add(pBody, pTrim, pWin, pSign);
-      pg.position.set(390, 0, -546);
+      pg.position.set(400, 0, -560);
       this.scene.add(pg);
-      this._addCollider(390, -546, 46, 24, 16);
-      this.buildingRects.push({ x: 390, z: -546, w: 46, d: 24 });
+      this._addCollider(400, -560, 46, 24, 16);
+      this.buildingRects.push({ x: 400, z: -560, w: 46, d: 24 });
 
       const fg = new THREE.Group();
       const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 });
@@ -1296,6 +1319,92 @@ export class OpenWorld {
       this._addCollider(-390, 42, 30, 20, 12);
       this.buildingRects.push({ x: -390, z: 42, w: 30, d: 20 });
     }
+
+    // 5. ZITU GRAND MOSQUE (MASJID) at (560, -400)
+    {
+      const mg = new THREE.Group();
+      const marbleMat = new THREE.MeshStandardMaterial({ map: this.marbleFineTex, color: 0xfefefe, roughness: 0.25 });
+      const emeraldMat = new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.35, metalness: 0.25 });
+
+      // Marble courtyard plinth & stairs
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(74, 0.8, 74), marbleMat);
+      plinth.position.set(0, 0.4, 0);
+      plinth.receiveShadow = true;
+      const steps = new THREE.Mesh(new THREE.BoxGeometry(22, 0.4, 6), marbleMat);
+      steps.position.set(0, 0.2, 39);
+
+      // Prayer Hall
+      const hall = new THREE.Mesh(new THREE.BoxGeometry(46, 15, 36), marbleMat);
+      hall.position.set(0, 8.3, -6);
+      hall.castShadow = true;
+      hall.receiveShadow = true;
+
+      // Emerald & Gold Roof Trim
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(47, 1.4, 37), emeraldMat);
+      trim.position.set(0, 16.0, -6);
+      const goldBand = new THREE.Mesh(new THREE.BoxGeometry(47.4, 0.45, 37.4), goldMat);
+      goldBand.position.set(0, 15.1, -6);
+
+      // Grand Central Golden Dome + Drum + Crescent Spire
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 12.2, 4.5, 24), marbleMat);
+      drum.position.set(0, 18.5, -6);
+      const mainDome = new THREE.Mesh(new THREE.SphereGeometry(11.4, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), goldMat);
+      mainDome.position.set(0, 20.6, -6);
+      mainDome.castShadow = true;
+      const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, 4.5, 8), goldMat);
+      spire.position.set(0, 33.8, -6);
+      const crescent = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.2, 8, 20, Math.PI * 1.35), goldMat);
+      crescent.rotation.z = 0.6;
+      crescent.position.set(0, 36.2, -6);
+
+      // Two Side Domes
+      for (const sx of [-15, 15]) {
+        const sDome = new THREE.Mesh(new THREE.SphereGeometry(5.2, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), emeraldMat);
+        sDome.position.set(sx, 16.7, -6);
+        const sSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 2.4, 8), goldMat);
+        sSpire.position.set(sx, 22.8, -6);
+        mg.add(sDome, sSpire);
+      }
+
+      // Arched Portico Entrance
+      for (const px of [-9, -3, 3, 9]) {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.75, 11, 14), marbleMat);
+        col.position.set(px, 6.2, 14.5);
+        col.castShadow = true;
+        mg.add(col);
+      }
+      const archRoof = new THREE.Mesh(new THREE.BoxGeometry(22, 1.2, 6), marbleMat);
+      archRoof.position.set(0, 12.0, 13.5);
+      const door = new THREE.Mesh(new THREE.BoxGeometry(6.5, 7.5, 0.6), emeraldMat);
+      door.position.set(0, 4.5, 12.1);
+
+      // 4 Tall Corner Minarets
+      for (const [mx, mz] of [[-29, -29], [29, -29], [-29, 24], [29, 24]]) {
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.1, 30, 14), marbleMat);
+        shaft.position.set(mx, 15.8, mz);
+        shaft.castShadow = true;
+        const balc1 = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.2, 0.9, 14), goldMat);
+        balc1.position.set(mx, 22, mz);
+        const balc2 = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 1.9, 0.9, 14), goldMat);
+        balc2.position.set(mx, 29, mz);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(1.9, 6.5, 14), goldMat);
+        cap.position.set(mx, 34, mz);
+        mg.add(shaft, balc1, balc2, cap);
+        this._addCollider(560 + mx, -400 + mz, 4.2, 4.2, 38);
+      }
+
+      const mLight = new THREE.PointLight(0xfff1c2, 1.8, 60);
+      mLight.position.set(0, 14, 18);
+
+      const mSign = this._makeSignSprite('ZITU GRAND MOSQUE', '#10b981');
+      mSign.position.set(0, 18.5, 22);
+
+      mg.add(plinth, steps, hall, trim, goldBand, drum, mainDome, spire, crescent, archRoof, door, mLight, mSign);
+      mg.position.set(560, 0, -400);
+      this.scene.add(mg);
+      this._addCollider(560, -406, 46, 36, 24);
+      this.buildingRects.push({ x: 560, z: -406, w: 46, d: 36 });
+    }
   }
 
   _buildHouses() {
@@ -1307,10 +1416,10 @@ export class OpenWorld {
       this._addHouse(-362, z, -Math.PI / 2, houseIdx++);
     }
 
-    // 10 Luxury Marina Villas along South Harbor Blvd (Z = 640)
+    // 10 Luxury Marina Villas along South Harbor Blvd (Z = 960)
     const southXs = [-275, -210, -110, -45, 45, 110, 205, 270, 355, 415];
     for (const x of southXs) {
-      this._addHouse(x, 676, Math.PI, houseIdx++);
+      this._addHouse(x, 996, Math.PI, houseIdx++);
     }
   }
 
@@ -1367,12 +1476,13 @@ export class OpenWorld {
 
   _buildBillboards() {
     const loader = new THREE.TextureLoader();
-    const tex = loader.load('sheru_bhai.jpg');
+    const tex = loader.load('zitu_bhai.jpg');
     tex.colorSpace = THREE.SRGBColorSpace;
 
     const spots = [
-      { x: 438, z: -100, ry: -Math.PI / 3 },
-      { x: -138, z: -240, ry: Math.PI / 4 }
+      { x: 905, z: -100, ry: -Math.PI / 3 },
+      { x: -138, z: -240, ry: Math.PI / 4 },
+      { x: 540, z: 380, ry: -Math.PI / 4 }
     ];
 
     for (const s of spots) {
@@ -1404,15 +1514,16 @@ export class OpenWorld {
     const styles = ['sedan', 'suv', 'taxi', 'coupe'];
     // Loops strictly follow road grid lanes (offset ±4 from road centerlines) & avoid (0,0) roundabout
     const loops = [
-      { pts: [[456, -480], [456, 480], [324, 480], [324, -480]], speed: 11.5, count: 5 },
-      { pts: [[464, 480], [464, -480], [164, -480], [164, 480]], speed: 11.0, count: 5 },
+      { pts: [[926, -636], [926, 956], [644, 956], [644, -636]], speed: 11.5, count: 6 },
+      { pts: [[934, 956], [934, -636], [484, -636], [484, 956]], speed: 11.0, count: 6 },
       { pts: [[-156, -320], [-156, 320], [156, 320], [156, -320]], speed: 11.2, count: 6 },
       { pts: [[-316, -320], [-316, 320], [-164, 320], [-164, -320]], speed: 10.6, count: 5 },
-      { pts: [[-156, -156], [316, -156], [316, -316], [-156, -316]], speed: 11.8, count: 5 },
-      { pts: [[-156, 164], [316, 164], [316, 324], [-156, 324]], speed: 11.4, count: 5 },
+      { pts: [[-156, -156], [476, -156], [476, -316], [-156, -316]], speed: 11.8, count: 5 },
+      { pts: [[-156, 164], [476, 164], [476, 324], [-156, 324]], speed: 11.4, count: 5 },
       { pts: [[4, -476], [4, -32], [156, -32], [156, -476]], speed: 10.8, count: 3 },
       { pts: [[-4, 476], [-4, 32], [-156, 32], [-156, 476]], speed: 10.8, count: 3 },
-      { pts: [[-316, 484], [316, 484], [316, 636], [-316, 636]], speed: 11.4, count: 5 }
+      { pts: [[-316, 484], [476, 484], [476, 796], [-316, 796]], speed: 11.4, count: 5 },
+      { pts: [[484, 324], [796, 324], [796, 956], [484, 956]], speed: 11.6, count: 5 }
     ];
 
     loops.forEach((loop, idx) => {
