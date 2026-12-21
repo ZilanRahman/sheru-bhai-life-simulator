@@ -3,7 +3,7 @@ import { getTerrainHeight } from './world.js';
 import { createFurTexture, createGoldEmbroideryTexture } from './textures.js';
 
 export const OUTFIT_SUITS = [
-  { id: 'white_gold', name: 'White & Gold Royal', coat: 0xfafaf9, trim: 0xe6b83a, vest: 0xf3e5ab, pants: 0xf5f5f4 },
+  { id: 'white_gold', name: 'White & Gold Royal', coat: 0xfafaf9, trim: 0xe6b83a, vest: 0x1e293b, pants: 0xf3e5ab },
   { id: 'black_gold', name: 'Midnight Don', coat: 0x18181b, trim: 0xe6b83a, vest: 0x27272a, pants: 0x18181b },
   { id: 'crimson_maharaja', name: 'Crimson Maharaja', coat: 0x991b1b, trim: 0xfacc15, vest: 0xfef3c7, pants: 0x7f1d1d },
   { id: 'emerald_velvet', name: 'Emerald Velvet', coat: 0x065f46, trim: 0xfde047, vest: 0xecfdf5, pants: 0x064e3b }
@@ -40,8 +40,8 @@ export class ZituCharacter {
     this.mats = {
       coat: new THREE.MeshStandardMaterial({ color: 0xfafaf9, roughness: 0.42, metalness: 0.05 }),
       trim: new THREE.MeshStandardMaterial({ map: goldTex, color: 0xe8bc42, metalness: 0.88, roughness: 0.22 }),
-      vest: new THREE.MeshStandardMaterial({ color: 0xf3e5ab, roughness: 0.45 }),
-      pants: new THREE.MeshStandardMaterial({ color: 0xf5f5f4, roughness: 0.5 }),
+      vest: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 }),
+      pants: new THREE.MeshStandardMaterial({ color: 0xf3e5ab, roughness: 0.5 }),
       fur: new THREE.MeshStandardMaterial({ map: furTex, color: 0xfaf7f0, roughness: 0.78 }),
       mane: new THREE.MeshStandardMaterial({ map: maneTex, color: 0xf2ede2, roughness: 0.85 }),
       lens: new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.06, metalness: 0.95 }),

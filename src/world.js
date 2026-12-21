@@ -300,10 +300,10 @@ export class OpenWorld {
 
     this.scene.fog = new THREE.FogExp2(0xaad9fa, 0.00042);
 
-    const hemi = new THREE.HemisphereLight(0xdbf0ff, 0xc8b282, 0.88);
+    const hemi = new THREE.HemisphereLight(0xdbf0ff, 0x9c8253, 0.65);
     this.scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xfff1cf, 2.5);
+    const sun = new THREE.DirectionalLight(0xffe9ba, 2.15);
     sun.position.set(145, 185, -115);
     sun.castShadow = true;
     const smSize = this.lowPower ? 1024 : 1536;
@@ -515,7 +515,7 @@ export class OpenWorld {
       metalness: 0.05
     });
     const lineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
-    const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.88 });
+    const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9 });
 
     const hDashPositions = [];
     const vDashPositions = [];
@@ -787,8 +787,10 @@ export class OpenWorld {
     const baseY = MANSION_HEIGHT;
     g.position.set(MANSION_CENTER.x, baseY, MANSION_CENTER.z);
 
-    const marble = new THREE.MeshStandardMaterial({ map: this.marbleFineTex, color: 0xffffff, roughness: 0.22, metalness: 0.06 });
-    const marbleDeck = new THREE.MeshStandardMaterial({ map: this.marbleTex, color: 0xfdfcf9, roughness: 0.25, metalness: 0.08 });
+    const marble = new THREE.MeshStandardMaterial({ map: this.marbleFineTex, color: 0xead4b2, roughness: 0.34, metalness: 0.04 });
+    const marbleDeck = new THREE.MeshStandardMaterial({ map: this.marbleTex, color: 0xd4b48c, roughness: 0.38, metalness: 0.05 });
+    const slateTrim = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.2 });
+    const woodGazebo = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.5 });
     const gold = new THREE.MeshStandardMaterial({ color: 0xe8bc42, metalness: 0.92, roughness: 0.16 });
     const glass = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.08, metalness: 0.9, emissive: 0x3b2f17, emissiveIntensity: 0.22 });
     const roofTile = new THREE.MeshStandardMaterial({ color: 0x8c2f15, roughness: 0.65 });
@@ -798,7 +800,7 @@ export class OpenWorld {
     courtyard.receiveShadow = true;
     g.add(courtyard);
 
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(44, 0.32, 8, 64), marble);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(44, 0.32, 8, 64), slateTrim);
     rim.rotation.x = Math.PI / 2;
     rim.position.set(0, 0.1, 2);
     g.add(rim);
@@ -985,7 +987,7 @@ export class OpenWorld {
       }
     }
 
-    const wardGazebo = new THREE.Mesh(new THREE.BoxGeometry(7, 5, 6), marble);
+    const wardGazebo = new THREE.Mesh(new THREE.BoxGeometry(7, 5, 6), woodGazebo);
     wardGazebo.position.set(22, 2.5, -12);
     wardGazebo.castShadow = true;
     const wardRoof = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.5, 6.6), gold);
@@ -1011,11 +1013,11 @@ export class OpenWorld {
       ring: wardRing
     });
 
-    const garBack = new THREE.Mesh(new THREE.BoxGeometry(12, 6.5, 1.0), marble);
+    const garBack = new THREE.Mesh(new THREE.BoxGeometry(12, 6.5, 1.0), slateTrim);
     garBack.position.set(-27, 3.25, -8);
-    const garSideL = new THREE.Mesh(new THREE.BoxGeometry(1.0, 6.5, 13), marble);
+    const garSideL = new THREE.Mesh(new THREE.BoxGeometry(1.0, 6.5, 13), slateTrim);
     garSideL.position.set(-32.5, 3.25, -2);
-    const garSideR = new THREE.Mesh(new THREE.BoxGeometry(1.0, 6.5, 13), marble);
+    const garSideR = new THREE.Mesh(new THREE.BoxGeometry(1.0, 6.5, 13), slateTrim);
     garSideR.position.set(-21.5, 3.25, -2);
     const garRoof = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.8, 14.2), gold);
     garRoof.position.set(-27, 6.7, -2);
@@ -1041,7 +1043,7 @@ export class OpenWorld {
       ring: garRing
     });
 
-    const poolFrame = new THREE.Mesh(new THREE.BoxGeometry(14, 0.5, 22), marble);
+    const poolFrame = new THREE.Mesh(new THREE.BoxGeometry(14, 0.5, 22), new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.35 }));
     poolFrame.position.set(28, 0.12, 10);
     const poolWater = new THREE.Mesh(
       new THREE.BoxGeometry(12.2, 0.4, 20.2),
@@ -1103,11 +1105,11 @@ export class OpenWorld {
     const baseY = MOSQUE_POS.y;
     g.position.set(MOSQUE_POS.x, baseY, MOSQUE_POS.z);
 
-    const marble = new THREE.MeshStandardMaterial({ map: this.marbleFineTex, color: 0xffffff, roughness: 0.2, metalness: 0.06 });
-    const marbleDeck = new THREE.MeshStandardMaterial({ map: this.marbleTex, color: 0xfefcf7, roughness: 0.24, metalness: 0.06 });
+    const marble = new THREE.MeshStandardMaterial({ map: this.marbleFineTex, color: 0xead5b4, roughness: 0.32, metalness: 0.05 });
+    const marbleDeck = new THREE.MeshStandardMaterial({ map: this.marbleTex, color: 0xc9aa80, roughness: 0.38, metalness: 0.05 });
     const gold = new THREE.MeshStandardMaterial({ color: 0xe6b83a, metalness: 0.92, roughness: 0.16 });
     const emerald = new THREE.MeshStandardMaterial({ color: 0x047857, roughness: 0.32, metalness: 0.22 });
-    const emeraldLight = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.28, metalness: 0.35 });
+    const emeraldLight = new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.28, metalness: 0.35 });
     const glass = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.08, metalness: 0.85, emissive: 0xfde68a, emissiveIntensity: 0.35 });
 
     // Raised Marble Courtyard Terrace (top sits flush at +0.03m so feet & carpets never sink)
@@ -1403,14 +1405,14 @@ export class OpenWorld {
 
   _buildCity() {
     const palettes = [
-      { color: '#f8fafc', accent: '#e6b83a' },
-      { color: '#ffedd5', accent: '#f97316' },
-      { color: '#e0f2fe', accent: '#0284c7' },
-      { color: '#fce7f3', accent: '#ec4899' },
-      { color: '#f1f5f9', accent: '#e6b83a' },
-      { color: '#dcfce7', accent: '#10b981' },
-      { color: '#fef3c7', accent: '#d97706' },
-      { color: '#ede9fe', accent: '#8b5cf6' }
+      { color: '#1e3a5f', accent: '#38bdf8' },
+      { color: '#b45309', accent: '#fbbf24' },
+      { color: '#065f46', accent: '#34d399' },
+      { color: '#27272a', accent: '#e6b83a' },
+      { color: '#7c2d12', accent: '#fb923c' },
+      { color: '#0f766e', accent: '#5eead4' },
+      { color: '#d6b384', accent: '#b45309' },
+      { color: '#312e81', accent: '#a78bfa' }
     ];
 
     const labels = new Map([
@@ -1505,7 +1507,9 @@ export class OpenWorld {
 
   _buildCivicCampuses() {
     const winMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.12, metalness: 0.85, emissive: 0x93c5fd, emissiveIntensity: 0.2 });
-    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xe2c9a6, roughness: 0.42 });
+    const tealHospMat = new THREE.MeshStandardMaterial({ color: 0x0e7490, roughness: 0.35 });
+    const navyPoliceMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 });
     const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b83a, metalness: 0.85, roughness: 0.2 });
 
     // 1. ZITU ROYAL SCHOOL at (80, -400)
@@ -1559,10 +1563,10 @@ export class OpenWorld {
     // 2. ZITU GENERAL HOSPITAL at (240, -548) facing North Uptown St (Z = -480)
     {
       const g = new THREE.Group();
-      const hospBlue = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, roughness: 0.3 });
+      const hospBlue = new THREE.MeshStandardMaterial({ color: 0x67e8f9, roughness: 0.3 });
       const redCrossMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
 
-      const base = new THREE.Mesh(new THREE.BoxGeometry(62, 22, 32), whiteMat);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(62, 22, 32), tealHospMat);
       base.position.set(0, 11, 0);
       base.castShadow = true;
       base.receiveShadow = true;
@@ -1618,7 +1622,7 @@ export class OpenWorld {
     // 3. ZITU CITY COLLEGE at (-80, -560) facing North Uptown St (Z = -480)
     {
       const g = new THREE.Group();
-      const stone = new THREE.MeshStandardMaterial({ color: 0xf5f5f4, roughness: 0.4 });
+      const stone = new THREE.MeshStandardMaterial({ color: 0xd6b384, roughness: 0.45 });
       const domeMat = new THREE.MeshStandardMaterial({ color: 0x0d9488, metalness: 0.55, roughness: 0.3 });
 
       const hall = new THREE.Mesh(new THREE.BoxGeometry(66, 15, 28), stone);
@@ -1646,7 +1650,7 @@ export class OpenWorld {
         g.add(col);
       }
 
-      const walkway = new THREE.Mesh(new THREE.BoxGeometry(10, 0.12, 36), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }));
+      const walkway = new THREE.Mesh(new THREE.BoxGeometry(10, 0.12, 36), new THREE.MeshStandardMaterial({ color: 0x9a3412 }));
       walkway.position.set(0, 0.06, 36);
 
       const sign = this._makeSignSprite('ZITU CITY COLLEGE', '#38bdf8');
@@ -1662,8 +1666,8 @@ export class OpenWorld {
     // 4. ZITU POLICE HQ at (400, -560) & CENTRAL FIRE STATION at (-390, 42)
     {
       const pg = new THREE.Group();
-      const blueMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.35 });
-      const pBody = new THREE.Mesh(new THREE.BoxGeometry(46, 14, 24), whiteMat);
+      const blueMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35 });
+      const pBody = new THREE.Mesh(new THREE.BoxGeometry(46, 14, 24), navyPoliceMat);
       pBody.position.set(0, 7, 0);
       pBody.castShadow = true;
       const pTrim = new THREE.Mesh(new THREE.BoxGeometry(46.6, 2.2, 24.6), blueMat);
@@ -1714,13 +1718,13 @@ export class OpenWorld {
   }
 
   _addHouse(x, z, yaw, idx) {
-    const wallColors = [0xfef3c7, 0xe0f2fe, 0xdcfce7, 0xfce7f3, 0xffedd5, 0xf1f5f9];
-    const roofColors = [0x9a3412, 0x334155, 0x7c2d12, 0x1e3a8a, 0x065f46];
+    const wallColors = [0xd97706, 0x0284c7, 0x059669, 0xbe185d, 0xea580c, 0x7c3aed, 0xb45309, 0x0f766e];
+    const roofColors = [0x7c2d12, 0x1e293b, 0x451a03, 0x1e3a8a, 0x064e3b];
 
     const g = new THREE.Group();
-    const wallMat = new THREE.MeshStandardMaterial({ color: wallColors[idx % wallColors.length], roughness: 0.65 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: wallColors[idx % wallColors.length], roughness: 0.62 });
     const roofMat = new THREE.MeshStandardMaterial({ color: roofColors[idx % roofColors.length], roughness: 0.72 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.4 });
     const winMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.12, metalness: 0.8, emissive: 0xfde68a, emissiveIntensity: 0.25 });
 
     const yard = new THREE.Mesh(new THREE.BoxGeometry(17, 0.08, 16), new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.9 }));

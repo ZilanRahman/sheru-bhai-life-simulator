@@ -114,11 +114,11 @@ class ZituGame {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = this.isTouchDevice ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 0.96;
 
     this.scene = new THREE.Scene();
     this.scene.environment = createTropicalEnvMap(this.renderer);
-    this.scene.environmentIntensity = 1.05;
+    this.scene.environmentIntensity = 0.85;
     this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, this.isTouchDevice ? 1900 : 2300);
 
     this.world = new OpenWorld(this.scene, { lowPower: this.isTouchDevice });
