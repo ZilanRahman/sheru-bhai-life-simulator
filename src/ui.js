@@ -530,10 +530,20 @@ export class GameUI {
     if (missions && missions.enemies) {
       for (const e of missions.enemies) {
         const p = toRadar(e.mesh.position.x, e.mesh.position.z);
-        ctx.fillStyle = e.isBoss ? '#facc15' : '#ef4444';
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, e.isBoss ? 3.8 : 2.6, 0, Math.PI * 2);
-        ctx.fill();
+        if (e.isRivalDuo) {
+          ctx.fillStyle = e.rivalId === 'banna' ? '#f43f5e' : '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 4.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = e.isBoss ? '#facc15' : '#ef4444';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, e.isBoss ? 3.8 : 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
 

@@ -55,6 +55,14 @@ export const LOCATIONS = [
     color: '#60a5fa'
   },
   {
+    id: 'rivals',
+    name: 'Banna & Sumon Turf',
+    desc: "Best-friend rival bosses (Zitu's Enemies!)",
+    x: 46,
+    z: -22,
+    color: '#f43f5e'
+  },
+  {
     id: 'mosque',
     name: 'Zitu Royal Grand Mosque',
     desc: 'Premium marble masjid beside Hilltop Mansion',

@@ -57,8 +57,161 @@ export const MISSION_LIST = [
     steps: [
       { type: 'clear_wave', x: 80, z: 560, count: 6, boss: true, desc: 'Clear Cartel Squad at South Harbor' }
     ]
+  },
+  {
+    id: 'm6_banna_sumon',
+    title: 'Best Friend Rivals: Banna & Sumon',
+    subtitle: 'Defeat Banna Bhai & Sumon Bhai at their Downtown Rival Turf',
+    reward: 200000,
+    steps: [
+      { type: 'reach', x: 46, z: -22, radius: 18, desc: 'Confront Banna Bhai & Sumon Bhai near Bhai Towers' },
+      { type: 'clear_duo', x: 46, z: -36, count: 3, desc: 'Defeat Banna Bhai, Sumon Bhai & Crew' }
+    ]
   }
 ];
+
+export const RIVAL_DUO = [
+  {
+    id: 'banna',
+    partnerId: 'sumon',
+    name: 'Banna Bhai',
+    subtitle: "SUMON'S BESTIE • ZITU ENEMY",
+    suitColor: 0x991b1b,
+    vestColor: 0x111827,
+    trimColor: 0xe6b83a,
+    skinColor: 0xd4a373,
+    hairColor: 0x1c1917,
+    chainColor: 0xe6b83a,
+    lensColor: 0x090d16,
+    badgeColor: '#f43f5e',
+    beard: true,
+    x: 43,
+    z: -36
+  },
+  {
+    id: 'sumon',
+    partnerId: 'banna',
+    name: 'Sumon Bhai',
+    subtitle: "BANNA'S BESTIE • ZITU ENEMY",
+    suitColor: 0x1d4ed8,
+    vestColor: 0x0f172a,
+    trimColor: 0x38bdf8,
+    skinColor: 0xdeb887,
+    hairColor: 0x0f172a,
+    chainColor: 0xe2e8f0,
+    lensColor: 0x020617,
+    badgeColor: '#38bdf8',
+    beard: false,
+    x: 49,
+    z: -36
+  }
+];
+
+function makeRivalNameSprite(name, subtitle, borderColor) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 140;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(10, 14, 24, 0.9)';
+  ctx.roundRect(14, 12, 484, 116, 22);
+  ctx.fill();
+  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = 6;
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 46px Segoe UI, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(name.toUpperCase(), 256, 52, 440);
+
+  ctx.fillStyle = borderColor;
+  ctx.font = 'bold 22px Segoe UI, sans-serif';
+  ctx.fillText(subtitle, 256, 98, 440);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+  sp.scale.set(2.9, 0.8, 1);
+  return sp;
+}
+
+function makeRivalBossMesh(cfg) {
+  const g = new THREE.Group();
+  const suitMat = new THREE.MeshStandardMaterial({ color: cfg.suitColor, roughness: 0.45 });
+  const vestMat = new THREE.MeshStandardMaterial({ color: cfg.vestColor, roughness: 0.5 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: cfg.trimColor, metalness: 0.78, roughness: 0.25 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: cfg.skinColor, roughness: 0.65 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: cfg.hairColor, roughness: 0.75 });
+  const chainMat = new THREE.MeshStandardMaterial({ color: cfg.chainColor, metalness: 0.92, roughness: 0.16 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: cfg.lensColor, metalness: 0.9, roughness: 0.08 });
+
+  const legL = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.54, 6, 10), suitMat);
+  legL.position.set(-0.17, 0.47, 0);
+  legL.castShadow = true;
+  const legR = legL.clone();
+  legR.position.x = 0.17;
+
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.38, 8, 12), suitMat);
+  torso.scale.set(1.18, 1, 0.74);
+  torso.position.y = 1.26;
+  torso.castShadow = true;
+
+  const vest = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.46, 0.32), vestMat);
+  vest.position.set(0, 1.26, 0.09);
+
+  // Heavy Gold/Platinum Chain + Medallion
+  const chain = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.026, 8, 20), chainMat);
+  chain.rotation.x = Math.PI / 2 - 0.35;
+  chain.position.set(0, 1.48, 0.16);
+  const medal = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 12), chainMat);
+  medal.rotation.x = Math.PI / 2;
+  medal.position.set(0, 1.33, 0.24);
+
+  const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.45, 6, 10), suitMat);
+  armL.position.set(-0.39, 1.25, 0);
+  const cuffL = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.08, 10), trimMat);
+  cuffL.position.set(-0.39, 1.0, 0);
+
+  const armR = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.45, 6, 10), suitMat);
+  armR.position.set(0.39, 1.32, 0.2);
+  armR.rotation.x = -Math.PI / 2.3;
+  const gun = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 0.32), trimMat);
+  gun.position.set(0, -0.34, 0.08);
+  gun.rotation.x = Math.PI / 2;
+  armR.add(gun);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 12), skinMat);
+  head.position.set(0, 1.82, 0);
+  head.castShadow = true;
+
+  // Signature Hair / Beard Styling
+  const hairTop = new THREE.Mesh(
+    new THREE.BoxGeometry(cfg.beard ? 0.38 : 0.34, cfg.beard ? 0.14 : 0.19, cfg.beard ? 0.38 : 0.4),
+    hairMat
+  );
+  hairTop.position.set(0, 2.02, cfg.beard ? -0.01 : 0.03);
+  if (cfg.beard) {
+    const beard = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 8, 0, Math.PI * 2, Math.PI * 0.48, Math.PI * 0.52), hairMat);
+    beard.position.set(0, 1.77, 0.04);
+    g.add(beard);
+  }
+
+  const shades = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.085, 0.07), glassMat);
+  shades.position.set(0, 1.84, 0.21);
+
+  const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.12), new THREE.MeshBasicMaterial({ color: 0x111827, side: THREE.DoubleSide }));
+  hpBg.position.set(0, 2.32, 0);
+  const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.08), new THREE.MeshBasicMaterial({ color: cfg.suitColor === 0x991b1b ? 0xf43f5e : 0x38bdf8, side: THREE.DoubleSide }));
+  hpFill.position.set(0, 2.32, 0.01);
+
+  const nameTag = makeRivalNameSprite(cfg.name, cfg.subtitle, cfg.badgeColor);
+  nameTag.position.set(0, 2.86, 0);
+
+  g.add(legL, legR, torso, vest, chain, medal, armL, cuffL, armR, head, hairTop, shades, hpBg, hpFill, nameTag);
+  g.scale.setScalar(1.16);
+  return { group: g, hpFill, hpBg, armR };
+}
 
 function makeEnemyMesh(isBoss) {
   const g = new THREE.Group();
@@ -138,9 +291,14 @@ export class MissionAndCombatManager {
     this.completedIds = new Set();
     this.shootCooldown = 0;
     this.punchCooldown = 0;
+    this.rivalRespawnTimer = 0;
+    this.duoChatCooldown = 0;
+    this._duoSpottedNotified = false;
+    this._duoRevengeNotified = false;
 
     this._buildBeacon();
     this._spawnAmbientGangsters();
+    this._spawnRivalDuo(false);
     this.startMission('m1_welcome', true);
   }
 
@@ -171,6 +329,55 @@ export class MissionAndCombatManager {
         this.spawnEnemy(s.x + (i - 0.5) * 7, s.z + (i % 2) * 6, false, false);
       }
     }
+  }
+
+  _spawnRivalDuo(isMission = false) {
+    if (isMission) {
+      // Remove ambient free-roam duo so only one Banna & Sumon exist during mission
+      this.enemies = this.enemies.filter((e) => {
+        if (!e.isRivalDuo) return true;
+        this.scene.remove(e.mesh);
+        return false;
+      });
+    } else if (this.enemies.some((e) => e.isRivalDuo)) {
+      return;
+    }
+
+    this._duoSpottedNotified = false;
+    this._duoRevengeNotified = false;
+    for (const cfg of RIVAL_DUO) {
+      const built = makeRivalBossMesh(cfg);
+      const y = getTerrainHeight(cfg.x, cfg.z);
+      built.group.position.set(cfg.x, y, cfg.z);
+      built.group.rotation.y = Math.atan2(-cfg.x, -cfg.z); // Face Downtown Plaza
+      this.scene.add(built.group);
+
+      const maxHp = 260;
+      this.enemies.push({
+        mesh: built.group,
+        hpFill: built.hpFill,
+        hpBg: built.hpBg,
+        armR: built.armR,
+        hp: maxHp,
+        maxHp,
+        isBoss: true,
+        isMission,
+        isRivalDuo: true,
+        rivalId: cfg.id,
+        partnerId: cfg.partnerId,
+        rivalName: cfg.name,
+        provoked: false,
+        enraged: false,
+        homeX: cfg.x,
+        homeZ: cfg.z,
+        fireCooldown: 0.7 + Math.random() * 0.6,
+        hitFlash: 0
+      });
+    }
+  }
+
+  _hasAliveRivalDuo() {
+    return this.enemies.some((e) => e.isRivalDuo);
   }
 
   spawnEnemy(x, z, isBoss = false, isMission = false) {
@@ -235,13 +442,16 @@ export class MissionAndCombatManager {
       const y = getTerrainHeight(step.x, step.z);
       this.beacon.position.set(step.x, y + 32, step.z);
       this.beacon.visible = true;
-    } else if (step.type === 'clear_wave') {
-      const total = step.count + (step.boss ? 1 : 0);
+    } else if (step.type === 'clear_wave' || step.type === 'clear_duo') {
+      const isDuo = step.type === 'clear_duo';
+      const total = step.count + (isDuo ? 2 : step.boss ? 1 : 0);
       for (let i = 0; i < step.count; i++) {
         const angle = (i / step.count) * Math.PI * 2;
-        this.spawnEnemy(step.x + Math.cos(angle) * 10, step.z + Math.sin(angle) * 10, false, true);
+        this.spawnEnemy(step.x + Math.cos(angle) * 11, step.z + Math.sin(angle) * 11, false, true);
       }
-      if (step.boss) {
+      if (isDuo) {
+        this._spawnRivalDuo(true);
+      } else if (step.boss) {
         this.spawnEnemy(step.x, step.z, true, true);
       }
       step._total = total;
@@ -273,10 +483,12 @@ export class MissionAndCombatManager {
     let target = null;
 
     if (step) {
-      if (step.type === 'clear_wave') {
+      if (step.type === 'clear_wave' || step.type === 'clear_duo') {
         const alive = this.enemies.filter((e) => e.isMission).length;
         const done = Math.max(0, (step._total || step.count) - alive);
-        objectiveText = `${step.boss ? 'Defeat Gang Boss & Crew' : 'Eliminate Kala Gang'} (${done}/${step._total || step.count})`;
+        objectiveText = step.type === 'clear_duo'
+          ? `Defeat Banna & Sumon + Crew (${done}/${step._total || step.count})`
+          : `${step.boss ? 'Defeat Gang Boss & Crew' : 'Eliminate Kala Gang'} (${done}/${step._total || step.count})`;
         const firstAlive = this.enemies.find((e) => e.isMission);
         target = firstAlive
           ? { x: firstAlive.mesh.position.x, z: firstAlive.mesh.position.z, color: '#ef4444' }
@@ -374,6 +586,17 @@ export class MissionAndCombatManager {
     if (!e) return;
     e.hp -= dmg;
     e.hitFlash = 0.14;
+    if (e.isRivalDuo) {
+      e.provoked = true;
+      const bestie = this.enemies.find((other) => other.rivalId === e.partnerId);
+      if (bestie) {
+        bestie.provoked = true;
+        if (!this._duoSpottedNotified) {
+          this._duoSpottedNotified = true;
+          this.cb.onToast(`🔥 ${bestie.rivalName}: Hey Zitu! Touch ${e.rivalName} & face BOTH of us!`);
+        }
+      }
+    }
     const ratio = Math.max(0, e.hp / e.maxHp);
     e.hpFill.scale.x = Math.max(0.01, ratio);
 
@@ -383,11 +606,23 @@ export class MissionAndCombatManager {
       this.enemies.splice(index, 1);
 
       // Drop Cash & Health
-      this._spawnPickup(pos.x, pos.z, 'cash', e.isBoss ? 15000 : 2000);
+      this._spawnPickup(pos.x, pos.z, 'cash', e.isRivalDuo ? 25000 : e.isBoss ? 15000 : 2000);
       if (Math.random() < 0.45 || e.isBoss) {
         this._spawnPickup(pos.x + 1.2, pos.z + 0.8, 'health', 30);
       }
-      this.cb.onToast(e.isBoss ? '💀 Kala Gang Boss defeated!' : '💥 Rival Gangster defeated! +$');
+      if (e.isRivalDuo) {
+        const survivor = this.enemies.find((other) => other.rivalId === e.partnerId);
+        if (survivor && !this._duoRevengeNotified) {
+          this._duoRevengeNotified = true;
+          survivor.enraged = true;
+          survivor.provoked = true;
+          this.cb.onToast(`😡 ${survivor.rivalName}: NO! You hurt ${e.rivalName}! Avenging my best friend!`);
+        } else {
+          this.cb.onToast(`💀 ${e.rivalName} defeated! (+$25,000)`);
+        }
+      } else {
+        this.cb.onToast(e.isBoss ? '💀 Kala Gang Boss defeated!' : '💥 Rival Gangster defeated! +$');
+      }
     }
   }
 
@@ -419,7 +654,10 @@ export class MissionAndCombatManager {
       this._clearMissionObjects();
       this.cb.onMissionPassed(finished);
 
-      // Auto-queue next mission cleanly
+      // Auto-queue next mission cleanly + respawn free-roam Banna & Sumon duo if needed
+      if (!this._hasAliveRivalDuo()) {
+        this.rivalRespawnTimer = 4.0;
+      }
       const idx = MISSION_LIST.findIndex((m) => m.id === finished.id);
       const next = MISSION_LIST[(idx + 1) % MISSION_LIST.length];
       setTimeout(() => {
@@ -437,6 +675,17 @@ export class MissionAndCombatManager {
   update(dt, time, { playerPos, activeVehicle, cameraPos }) {
     this.shootCooldown = Math.max(0, this.shootCooldown - dt);
     this.punchCooldown = Math.max(0, this.punchCooldown - dt);
+    this.duoChatCooldown = Math.max(0, this.duoChatCooldown - dt);
+
+    // Respawn free-roam Banna Bhai & Sumon Bhai together if defeated outside mission
+    if (!this._hasAliveRivalDuo() && this.activeMission?.id !== 'm6_banna_sumon') {
+      if (this.rivalRespawnTimer <= 0) this.rivalRespawnTimer = 22.0;
+      this.rivalRespawnTimer -= dt;
+      if (this.rivalRespawnTimer <= 0) {
+        this._spawnRivalDuo(false);
+        this.cb.onToast('🔥 Banna Bhai & Sumon Bhai are back at their Downtown Turf!');
+      }
+    }
 
     if (this.wastedTimer > 0) {
       this.wastedTimer -= dt;
@@ -512,13 +761,36 @@ export class MissionAndCombatManager {
         e.hpFill.lookAt(cameraPos);
       }
 
-      const aggroRange = e.isMission ? 75 : 34;
-      if (dist < aggroRange && Math.abs(playerPos.y - pos.y) < 12) {
+      const bestie = e.isRivalDuo ? this.enemies.find((other) => other.rivalId === e.partnerId) : null;
+      const aggroRange = e.isMission ? 78 : (e.isRivalDuo ? 44 : 34);
+      const engaged = e.provoked || (dist < aggroRange && Math.abs(playerPos.y - pos.y) < 12);
+
+      if (engaged) {
+        if (e.isRivalDuo) {
+          if (bestie && !bestie.provoked) bestie.provoked = true;
+          if (!this._duoSpottedNotified && dist < 42) {
+            this._duoSpottedNotified = true;
+            this.cb.onToast('🔥 Banna Bhai & Sumon Bhai spotted Zitu! Best-friend rivals attack together!');
+          }
+        }
         e.mesh.rotation.y = Math.atan2(dx, dz);
-        if (dist > 11) {
-          const spd = e.isBoss ? 5.2 : 4.5;
-          const nx = pos.x + (dx / dist) * spd * dt;
-          const nz = pos.z + (dz / dist) * spd * dt;
+        // Duo flank offset so Banna & Sumon fight side-by-side without stacking
+        let goalX = playerPos.x;
+        let goalZ = playerPos.z;
+        if (e.isRivalDuo && bestie) {
+          const perpX = -dz / (dist || 1);
+          const perpZ = dx / (dist || 1);
+          const side = e.rivalId === 'banna' ? -2.6 : 2.6;
+          goalX += perpX * side;
+          goalZ += perpZ * side;
+        }
+        const gdx = goalX - pos.x;
+        const gdz = goalZ - pos.z;
+        const gDist = Math.hypot(gdx, gdz);
+        if (gDist > 10.5) {
+          const spd = e.enraged ? 6.8 : e.isBoss ? 5.4 : 4.5;
+          const nx = pos.x + (gdx / gDist) * spd * dt;
+          const nz = pos.z + (gdz / gDist) * spd * dt;
           const resolved = this.world.resolveCollision(nx, pos.y + 0.5, nz, 0.65);
           pos.x = resolved.x;
           pos.z = resolved.z;
@@ -527,8 +799,8 @@ export class MissionAndCombatManager {
 
         // Shoot back
         e.fireCooldown -= dt;
-        if (e.fireCooldown <= 0 && dist < 34) {
-          e.fireCooldown = e.isBoss ? 0.95 : 1.55;
+        if (e.fireCooldown <= 0 && dist < 38) {
+          e.fireCooldown = e.enraged ? 0.68 : e.isBoss ? 0.92 : 1.55;
           const origin = new THREE.Vector3(pos.x, pos.y + 1.35, pos.z);
           const target = new THREE.Vector3(
             playerPos.x + (Math.random() - 0.5) * 1.4,
@@ -536,7 +808,22 @@ export class MissionAndCombatManager {
             playerPos.z + (Math.random() - 0.5) * 1.4
           );
           const dir = target.sub(origin).normalize();
-          this._spawnBullet(origin, dir, 38, false, e.isBoss ? 12 : 7, 0xff3b3b);
+          const bulletCol = e.rivalId === 'sumon' ? 0x38bdf8 : 0xff3b3b;
+          this._spawnBullet(origin, dir, 40, false, e.enraged ? 14 : e.isBoss ? 11 : 7, bulletCol);
+        }
+      } else if (e.isRivalDuo && bestie) {
+        // Stay close together as best friends when hanging out at Turf
+        const bdx = bestie.mesh.position.x - pos.x;
+        const bdz = bestie.mesh.position.z - pos.z;
+        const bDist = Math.hypot(bdx, bdz);
+        if (bDist > 7.0) {
+          const nx = pos.x + (bdx / bDist) * 3.8 * dt;
+          const nz = pos.z + (bdz / bDist) * 3.8 * dt;
+          const resolved = this.world.resolveCollision(nx, pos.y + 0.5, nz, 0.65);
+          pos.x = resolved.x;
+          pos.z = resolved.z;
+          pos.y = getTerrainHeight(pos.x, pos.z);
+          e.mesh.rotation.y = Math.atan2(bdx, bdz);
         }
       }
     }
@@ -582,7 +869,7 @@ export class MissionAndCombatManager {
       if (Math.hypot(playerPos.x - step.x, playerPos.z - step.z) <= step.radius) {
         this._advanceStep();
       }
-    } else if (step.type === 'clear_wave') {
+    } else if (step.type === 'clear_wave' || step.type === 'clear_duo') {
       const alive = this.enemies.filter((e) => e.isMission).length;
       if (alive === 0) {
         this._advanceStep();
