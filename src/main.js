@@ -171,11 +171,15 @@ class ZituGame {
       enabled: false
     };
     this.started = false;
+    this.allowPortraitMobile = false;
 
     this.ui = new GameUI({
       onStartGame: () => {
         this.started = true;
         this.sfx.init();
+        if (this.isTouchDevice) {
+          this._enterMobileLandscape();
+        }
         this.ui.showToast('Welcome to Zitu Bhai’s Hilltop Mansion! Press [P] for Golden Phone.');
       },
       onSpawnVehicle: (id, atGarage = false) => this.handleSpawnVehicle(id, atGarage),
@@ -225,8 +229,58 @@ class ZituGame {
 
     this._bindInputs();
     this._bindTouchControls();
+    this._bindOrientationGuard();
     this.clock = new THREE.Clock();
     this._animate();
+  }
+
+  _enterMobileLandscape() {
+    const docEl = document.documentElement;
+    const reqFs = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+    const lockLandscape = () => {
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('landscape').catch(() => {});
+      }
+    };
+    if (reqFs && !document.fullscreenElement) {
+      try {
+        const p = reqFs.call(docEl);
+        if (p && typeof p.then === 'function') p.then(lockLandscape).catch(lockLandscape);
+        else lockLandscape();
+      } catch (_) {
+        lockLandscape();
+      }
+    } else {
+      lockLandscape();
+    }
+  }
+
+  _syncOrientationPrompt() {
+    const overlay = document.getElementById('rotate-overlay');
+    if (!overlay) return;
+    const isMobileUA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    const isPortraitMobile = (this.isTouchDevice || isMobileUA) && window.innerWidth <= 920 && window.innerHeight > window.innerWidth;
+    if (!isPortraitMobile) {
+      this.allowPortraitMobile = false;
+    }
+    overlay.classList.toggle('hidden', !(isPortraitMobile && !this.allowPortraitMobile));
+  }
+
+  _bindOrientationGuard() {
+    const btnForce = document.getElementById('btn-force-landscape');
+    const btnSkip = document.getElementById('btn-allow-portrait');
+    btnForce?.addEventListener('click', () => {
+      this._enterMobileLandscape();
+      this._syncOrientationPrompt();
+    });
+    btnSkip?.addEventListener('click', () => {
+      this.allowPortraitMobile = true;
+      this._syncOrientationPrompt();
+    });
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => this._syncOrientationPrompt(), 120);
+    });
+    this._syncOrientationPrompt();
   }
 
   _bindInputs() {
@@ -238,6 +292,7 @@ class ZituGame {
         const isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 920 || window.innerHeight <= 500;
         this._setTouchMode(isMobile);
       }
+      this._syncOrientationPrompt();
     });
 
     window.addEventListener('keydown', (e) => {
@@ -908,6 +963,8 @@ new ZituGame();
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+      reg.update().catch(() => {});
+    }).catch(() => {});
   });
 }

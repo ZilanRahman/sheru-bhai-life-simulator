@@ -54,8 +54,8 @@ jobs:
             cp www/icons/icon-512.png "android/app/src/main/res/$dir/ic_launcher.png"
             cp www/icons/icon-512.png "android/app/src/main/res/$dir/ic_launcher_round.png"
           done
-          # Enable hardware acceleration and landscape/sensor orientation in AndroidManifest
-          python3 -c "import pathlib; mf = pathlib.Path('android/app/src/main/AndroidManifest.xml'); txt = mf.read_text(); mf.write_text(txt.replace('<application', '<application android:hardwareAccelerated=\"true\"', 1) if 'hardwareAccelerated' not in txt else txt)"
+          # Enable hardware acceleration and sensorLandscape orientation in AndroidManifest
+          python3 -c "import pathlib; mf = pathlib.Path('android/app/src/main/AndroidManifest.xml'); txt = mf.read_text(); txt = txt.replace('<application', '<application android:hardwareAccelerated=\"true\"', 1) if 'hardwareAccelerated' not in txt else txt; txt = txt.replace('<activity', '<activity android:screenOrientation=\"sensorLandscape\"', 1) if 'screenOrientation' not in txt else txt; mf.write_text(txt)"
 
       - name: Build Android Debug APK & Release AAB
         working-directory: android-build/android

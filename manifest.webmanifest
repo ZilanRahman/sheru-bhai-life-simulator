@@ -7,7 +7,7 @@
   "scope": "./",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],
-  "orientation": "any",
+  "orientation": "landscape",
   "background_color": "#0a0d16",
   "theme_color": "#0e111a",
   "categories": ["games", "action", "simulation"],
