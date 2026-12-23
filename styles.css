@@ -963,6 +963,7 @@ body.touch-mode .controls-hint {
 }
 
 .joy-base {
+  position: relative;
   width: 118px;
   height: 118px;
   border-radius: 50%;
@@ -973,6 +974,31 @@ body.touch-mode .controls-hint {
   align-items: center;
   justify-content: center;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  transition: width 0.16s ease, height 0.16s ease, border-radius 0.16s ease;
+}
+
+body.driving-mode .joy-base {
+  width: 136px !important;
+  height: 68px !important;
+  border-radius: 999px;
+  border-color: rgba(255, 226, 138, 0.8);
+}
+
+.joy-steer-label {
+  position: absolute;
+  top: -19px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.9px;
+  color: var(--gold-1);
+  background: rgba(14, 17, 28, 0.85);
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(230, 184, 58, 0.45);
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .joy-knob {
@@ -1025,6 +1051,39 @@ body.touch-mode .controls-hint {
   background: linear-gradient(135deg, #ffe799, #dca525);
   color: #1c1303;
   border-color: transparent;
+}
+
+.m-btn-pedal {
+  min-width: 54px;
+  height: 54px;
+  padding: 4px 8px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.pedal-lbl {
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+}
+
+.m-btn-brake {
+  background: linear-gradient(135deg, #ef4444, #991b1b);
+  border-color: rgba(254, 202, 202, 0.55);
+  color: #ffffff;
+}
+
+.m-btn-gas {
+  min-width: 62px;
+  background: linear-gradient(135deg, #22c55e, #15803d);
+  border-color: rgba(187, 247, 208, 0.65);
+  color: #ffffff;
 }
 
 .m-btn-enter,

@@ -133,17 +133,24 @@
     <div id="mobile-controls" class="mobile-controls hidden">
       <div id="joy-zone" class="joy-zone">
         <div id="joy-base" class="joy-base">
+          <span id="joy-steer-label" class="joy-steer-label hidden">◀ STEER ▶</span>
           <div id="joy-knob" class="joy-knob"></div>
         </div>
       </div>
       <div class="mobile-actions">
         <button id="btn-m-interact" class="m-btn m-btn-interact hidden">✨ Use</button>
         <button id="btn-m-enter" class="m-btn m-btn-enter hidden">🚗 Enter</button>
-        <div class="mobile-action-row">
+        <div id="mobile-foot-row" class="mobile-action-row">
           <button id="btn-m-punch" class="m-btn">👊</button>
           <button id="btn-m-shoot" class="m-btn m-btn-gold">🔫</button>
           <button id="btn-m-boost" class="m-btn">⚡</button>
           <button id="btn-m-jump" class="m-btn m-btn-gold">▲</button>
+        </div>
+        <div id="mobile-drive-row" class="mobile-action-row hidden">
+          <button id="btn-m-rev" class="m-btn m-btn-pedal">⏪<span class="pedal-lbl">REV</span></button>
+          <button id="btn-m-brake" class="m-btn m-btn-pedal m-btn-brake">🛑<span class="pedal-lbl">BRAKE</span></button>
+          <button id="btn-m-nitro" class="m-btn m-btn-pedal">⚡<span class="pedal-lbl">NITRO</span></button>
+          <button id="btn-m-gas" class="m-btn m-btn-pedal m-btn-gas">🚀<span class="pedal-lbl">SPEED</span></button>
         </div>
       </div>
     </div>

@@ -168,6 +168,9 @@ class ZituGame {
       y: 0,
       jump: false,
       boost: false,
+      gas: false,
+      brake: false,
+      reverse: false,
       enabled: false
     };
     this.started = false;
@@ -428,14 +431,14 @@ class ZituGame {
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
         let dx = clientX - cx;
-        let dy = clientY - cy;
+        let dy = this.activeVehicle ? 0 : (clientY - cy);
         const dist = Math.hypot(dx, dy);
         if (dist > maxR) {
           dx = (dx / dist) * maxR;
           dy = (dy / dist) * maxR;
         }
         this.touchControls.x = dx / maxR;
-        this.touchControls.y = dy / maxR;
+        this.touchControls.y = this.activeVehicle ? 0 : (dy / maxR);
         joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
       };
 
@@ -531,6 +534,10 @@ class ZituGame {
     };
     bindHoldBtn('btn-m-jump', 'jump');
     bindHoldBtn('btn-m-boost', 'boost');
+    bindHoldBtn('btn-m-gas', 'gas');
+    bindHoldBtn('btn-m-brake', 'brake');
+    bindHoldBtn('btn-m-rev', 'reverse');
+    bindHoldBtn('btn-m-nitro', 'boost');
 
     const enterBtn = document.getElementById('btn-m-enter');
     if (enterBtn) {
@@ -667,6 +674,11 @@ class ZituGame {
     this.playerPos.set(resolved.x, Math.max(getTerrainHeight(resolved.x, resolved.z), v.mesh.position.y), resolved.z);
     this.playerVelY = 0;
     this.activeVehicle = null;
+    this.touchControls.gas = false;
+    this.touchControls.brake = false;
+    this.touchControls.reverse = false;
+    this.touchControls.boost = false;
+    this.touchControls.jump = false;
     this.zitu.group.rotation.set(0, this.playerYaw, 0);
   }
 
@@ -685,6 +697,33 @@ class ZituGame {
     if (!this.started || this.ui.isAnyOverlayOpen()) {
       return { forward: false, backward: false, left: false, right: false, strafeLeft: false, strafeRight: false, sprint: false, jump: false };
     }
+    if (this.activeVehicle) {
+      const isAir = this.activeVehicle.category === 'heli' || this.activeVehicle.category === 'plane';
+      if (isAir) {
+        return {
+          forward: !!(this.keys.KeyW || this.keys.ArrowUp || this.touchControls.gas),
+          backward: !!(this.keys.KeyS || this.keys.ArrowDown || this.touchControls.reverse),
+          left: !!(this.keys.KeyA || this.keys.ArrowLeft || this.touchControls.x < -0.14),
+          right: !!(this.keys.KeyD || this.keys.ArrowRight || this.touchControls.x > 0.14),
+          strafeLeft: !!this.keys.KeyQ,
+          strafeRight: !!this.keys.KeyE,
+          sprint: !!(this.keys.ShiftLeft || this.keys.ShiftRight || this.touchControls.brake),
+          jump: !!(this.keys.Space || this.touchControls.boost || this.touchControls.jump)
+        };
+      }
+      // Ground vehicles: joystick ONLY turns (no speed on Y), dedicated Speed / Nitro / Brake / Reverse buttons!
+      return {
+        forward: !!(this.keys.KeyW || this.keys.ArrowUp || this.touchControls.gas || this.touchControls.boost),
+        backward: !!(this.keys.KeyS || this.keys.ArrowDown || this.touchControls.reverse),
+        left: !!(this.keys.KeyA || this.keys.ArrowLeft || this.touchControls.x < -0.14),
+        right: !!(this.keys.KeyD || this.keys.ArrowRight || this.touchControls.x > 0.14),
+        strafeLeft: !!this.keys.KeyQ,
+        strafeRight: !!this.keys.KeyE,
+        sprint: !!(this.keys.ShiftLeft || this.keys.ShiftRight || this.touchControls.boost),
+        jump: !!(this.keys.Space || this.touchControls.brake || this.touchControls.jump)
+      };
+    }
+
     const joyMag = Math.hypot(this.touchControls.x, this.touchControls.y);
     return {
       forward: !!(this.keys.KeyW || this.keys.ArrowUp || this.touchControls.y < -0.22),
@@ -693,7 +732,7 @@ class ZituGame {
       right: !!(this.keys.KeyD || this.keys.ArrowRight || this.touchControls.x > 0.22),
       strafeLeft: !!this.keys.KeyQ,
       strafeRight: !!this.keys.KeyE,
-      sprint: !!(this.keys.ShiftLeft || this.keys.ShiftRight || this.touchControls.boost || (!this.activeVehicle && joyMag > 0.78)),
+      sprint: !!(this.keys.ShiftLeft || this.keys.ShiftRight || this.touchControls.boost || joyMag > 0.78),
       jump: !!(this.keys.Space || this.touchControls.jump)
     };
   }
@@ -842,39 +881,56 @@ class ZituGame {
   _updatePrompts() {
     const mEnter = document.getElementById('btn-m-enter');
     const mInteract = document.getElementById('btn-m-interact');
-    const mBoost = document.getElementById('btn-m-boost');
-    const mJump = document.getElementById('btn-m-jump');
-
-    const mShoot = document.getElementById('btn-m-shoot');
-    const mPunch = document.getElementById('btn-m-punch');
+    const footRow = document.getElementById('mobile-foot-row');
+    const driveRow = document.getElementById('mobile-drive-row');
+    const steerLbl = document.getElementById('joy-steer-label');
 
     if (!this.started || this.ui.isAnyOverlayOpen()) {
       this.ui.setPrompt(null);
       if (mEnter) mEnter.classList.add('hidden');
       if (mInteract) mInteract.classList.add('hidden');
+      document.body.classList.remove('driving-mode');
       return;
     }
 
     if (this.activeVehicle) {
       this.ui.setPrompt(null);
       if (mInteract) mInteract.classList.add('hidden');
-      if (mShoot) mShoot.classList.add('hidden');
-      if (mPunch) mPunch.classList.add('hidden');
+      if (footRow) footRow.classList.add('hidden');
+      if (driveRow) driveRow.classList.remove('hidden');
+      if (steerLbl) steerLbl.classList.remove('hidden');
+      document.body.classList.add('driving-mode');
       if (mEnter) {
         mEnter.textContent = '🚪 Exit';
         mEnter.classList.remove('hidden');
       }
       const isAir = this.activeVehicle.category === 'heli' || this.activeVehicle.category === 'plane';
-      if (mJump) mJump.textContent = isAir ? '▲' : '🛑';
-      if (mBoost) mBoost.textContent = isAir ? '▼' : '⚡';
+      const pedalMode = isAir ? 'air' : 'ground';
+      if (this._lastPedalMode !== pedalMode) {
+        this._lastPedalMode = pedalMode;
+        const revBtn = document.getElementById('btn-m-rev');
+        const brkBtn = document.getElementById('btn-m-brake');
+        const ntrBtn = document.getElementById('btn-m-nitro');
+        const gasBtn = document.getElementById('btn-m-gas');
+        if (isAir) {
+          if (revBtn) revBtn.innerHTML = '🛑<span class="pedal-lbl">SLOW</span>';
+          if (brkBtn) brkBtn.innerHTML = '▼<span class="pedal-lbl">DOWN</span>';
+          if (ntrBtn) ntrBtn.innerHTML = '▲<span class="pedal-lbl">UP</span>';
+          if (gasBtn) gasBtn.innerHTML = '✈️<span class="pedal-lbl">SPEED</span>';
+        } else {
+          if (revBtn) revBtn.innerHTML = '⏪<span class="pedal-lbl">REV</span>';
+          if (brkBtn) brkBtn.innerHTML = '🛑<span class="pedal-lbl">BRAKE</span>';
+          if (ntrBtn) ntrBtn.innerHTML = '⚡<span class="pedal-lbl">NITRO</span>';
+          if (gasBtn) gasBtn.innerHTML = '🚀<span class="pedal-lbl">SPEED</span>';
+        }
+      }
       return;
     }
 
-    if (mShoot) mShoot.classList.remove('hidden');
-    if (mPunch) mPunch.classList.remove('hidden');
-
-    if (mJump) mJump.textContent = '▲';
-    if (mBoost) mBoost.textContent = '⚡';
+    document.body.classList.remove('driving-mode');
+    if (footRow) footRow.classList.remove('hidden');
+    if (driveRow) driveRow.classList.add('hidden');
+    if (steerLbl) steerLbl.classList.add('hidden');
 
     // Check interactables (Wardrobe / Garage)
     for (const it of this.world.interactables) {
