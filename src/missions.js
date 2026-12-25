@@ -281,7 +281,8 @@ export class MissionAndCombatManager {
     this.wastedTimer = 0;
 
     this.enemies = []; // { mesh, hpFill, hpBg, hp, maxHp, isBoss, isMission, homeX, homeZ, fireCooldown, hitFlash }
-    this.bullets = []; // { mesh, vx, vy, vz, life, fromPlayer, dmg }
+    this.bullets = []; // { mesh, prevX, prevY, prevZ, vx, vy, vz, life, fromPlayer, dmg }
+    this.sparks = []; // { mesh, life }
     this.pickups = []; // { mesh, type: 'cash'|'health', value, life }
     this.skyRings = []; // { mesh, x, y, z, collected }
     this.beacon = null;
@@ -511,30 +512,51 @@ export class MissionAndCombatManager {
     };
   }
 
-  firePlayerPistol(originPos, yaw, camPitch = 0) {
-    if (this.shootCooldown > 0 || this.wastedTimer > 0) return false;
-    this.shootCooldown = 0.24;
-
-    // Aim along player's facing direction (plus slight auto-aim assist toward nearby enemy in front!)
-    let dir = new THREE.Vector3(Math.sin(yaw), Math.max(-0.18, Math.min(0.18, -camPitch * 0.35)), Math.cos(yaw)).normalize();
-    let bestScore = 0.65; // cosine threshold (~50 deg cone)
+  getNearestEnemy(pos, maxDist = 36, maxVertical = 14) {
+    let best = null;
+    let bestDist = maxDist;
     for (const e of this.enemies) {
-      const toE = new THREE.Vector3(
-        e.mesh.position.x - originPos.x,
-        (e.mesh.position.y + 1.2) - originPos.y,
-        e.mesh.position.z - originPos.z
-      );
-      const dist = toE.length();
-      if (dist > 45 || dist < 0.5) continue;
-      toE.normalize();
-      const dot = dir.dot(toE);
-      if (dot > bestScore) {
-        bestScore = dot;
-        dir = toE;
+      if (e.hp <= 0) continue;
+      const dx = e.mesh.position.x - pos.x;
+      const dz = e.mesh.position.z - pos.z;
+      const dy = Math.abs(e.mesh.position.y - pos.y);
+      if (dy > maxVertical) continue;
+      const dist = Math.hypot(dx, dz);
+      if (dist <= bestDist) {
+        bestDist = dist;
+        best = e;
       }
     }
+    if (!best) return null;
+    return {
+      enemy: best,
+      dist: bestDist,
+      yaw: Math.atan2(best.mesh.position.x - pos.x, best.mesh.position.z - pos.z)
+    };
+  }
 
-    this._spawnBullet(originPos, dir, 72, true, 38, 0xfacc15);
+  firePlayerPistol(originPos, yaw, aimYaw = null, playerPos = null) {
+    if (this.shootCooldown > 0 || this.wastedTimer > 0) return false;
+    this.shootCooldown = 0.21;
+
+    // 360-degree smart target lock onto nearest enemy within 48m; otherwise fire cleanly horizontally along aim/facing
+    const lock = this.getNearestEnemy(playerPos || originPos, 48);
+    let dir;
+    if (lock) {
+      const e = lock.enemy;
+      dir = new THREE.Vector3(
+        e.mesh.position.x - originPos.x,
+        (e.mesh.position.y + 1.25) - originPos.y,
+        e.mesh.position.z - originPos.z
+      ).normalize();
+    } else {
+      const fx = aimYaw != null ? -Math.sin(aimYaw) : Math.sin(yaw);
+      const fz = aimYaw != null ? -Math.cos(aimYaw) : Math.cos(yaw);
+      dir = new THREE.Vector3(fx, 0.015, fz).normalize();
+    }
+
+    this._spawnBullet(originPos, dir, 82, true, 42, 0xfacc15);
+    this._spawnSpark(originPos, 0xfef08a, 0.24, 0.07);
     this.cb.onSound('shoot');
     return true;
   }
@@ -563,15 +585,28 @@ export class MissionAndCombatManager {
     return true;
   }
 
+  _spawnSpark(pos, color = 0xfacc15, size = 0.32, life = 0.14) {
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(size, 6, 6),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.92 })
+    );
+    mesh.position.copy(pos);
+    this.scene.add(mesh);
+    this.sparks.push({ mesh, life, maxLife: life });
+  }
+
   _spawnBullet(pos, dir, speed, fromPlayer, dmg, color) {
     const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(fromPlayer ? 0.14 : 0.12, 6, 6),
+      new THREE.SphereGeometry(fromPlayer ? 0.18 : 0.14, 6, 6),
       new THREE.MeshBasicMaterial({ color })
     );
     mesh.position.copy(pos);
     this.scene.add(mesh);
     this.bullets.push({
       mesh,
+      prevX: pos.x,
+      prevY: pos.y,
+      prevZ: pos.z,
       vx: dir.x * speed,
       vy: dir.y * speed,
       vz: dir.z * speed,
@@ -701,31 +736,51 @@ export class MissionAndCombatManager {
       this.playerHP = Math.min(this.maxHP, this.playerHP + 18 * dt);
     }
 
-    // Update bullets & hit detection
+    // Update bullets & swept-segment hit detection (prevents fast bullets tunneling past enemies)
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const b = this.bullets[i];
       b.life -= dt;
+      b.prevX = b.mesh.position.x;
+      b.prevY = b.mesh.position.y;
+      b.prevZ = b.mesh.position.z;
       b.mesh.position.x += b.vx * dt;
       b.mesh.position.y += b.vy * dt;
       b.mesh.position.z += b.vz * dt;
+
+      const sx = b.mesh.position.x - b.prevX;
+      const sy = b.mesh.position.y - b.prevY;
+      const sz = b.mesh.position.z - b.prevZ;
+      const segLenSq = sx * sx + sy * sy + sz * sz || 1e-6;
 
       let hit = false;
       if (b.fromPlayer) {
         for (let ei = this.enemies.length - 1; ei >= 0; ei--) {
           const e = this.enemies[ei];
           const ex = e.mesh.position.x;
-          const ey = e.mesh.position.y + 1.1;
+          const ey = e.mesh.position.y + 1.15;
           const ez = e.mesh.position.z;
-          const dist = Math.hypot(b.mesh.position.x - ex, b.mesh.position.z - ez);
-          if (dist < (e.isBoss ? 1.1 : 0.85) && Math.abs(b.mesh.position.y - ey) < 1.35) {
+          const t = Math.max(0, Math.min(1, ((ex - b.prevX) * sx + (ey - b.prevY) * sy + (ez - b.prevZ) * sz) / segLenSq));
+          const cx = b.prevX + sx * t;
+          const cy = b.prevY + sy * t;
+          const cz = b.prevZ + sz * t;
+          const distXZ = Math.hypot(cx - ex, cz - ez);
+          if (distXZ < (e.isBoss ? 1.45 : 1.25) && Math.abs(cy - ey) < 1.65) {
+            this._spawnSpark(new THREE.Vector3(cx, cy, cz), 0xfb923c, 0.36, 0.16);
             this._damageEnemy(ei, b.dmg);
             hit = true;
             break;
           }
         }
       } else {
-        const distP = Math.hypot(b.mesh.position.x - playerPos.x, b.mesh.position.z - playerPos.z);
-        if (distP < 0.85 && Math.abs(b.mesh.position.y - (playerPos.y + 1.1)) < 1.3) {
+        const px = playerPos.x;
+        const py = playerPos.y + 1.1;
+        const pz = playerPos.z;
+        const t = Math.max(0, Math.min(1, ((px - b.prevX) * sx + (py - b.prevY) * sy + (pz - b.prevZ) * sz) / segLenSq));
+        const cx = b.prevX + sx * t;
+        const cy = b.prevY + sy * t;
+        const cz = b.prevZ + sz * t;
+        const distP = Math.hypot(cx - px, cz - pz);
+        if (distP < 0.9 && Math.abs(cy - py) < 1.35) {
           this._damagePlayer(activeVehicle ? Math.ceil(b.dmg * 0.45) : b.dmg);
           hit = true;
         }
@@ -734,6 +789,19 @@ export class MissionAndCombatManager {
       if (hit || b.life <= 0) {
         this.scene.remove(b.mesh);
         this.bullets.splice(i, 1);
+      }
+    }
+
+    // Update muzzle & hit sparks
+    for (let i = this.sparks.length - 1; i >= 0; i--) {
+      const sp = this.sparks[i];
+      sp.life -= dt;
+      const ratio = Math.max(0, sp.life / sp.maxLife);
+      sp.mesh.scale.setScalar(1 + (1 - ratio) * 1.4);
+      sp.mesh.material.opacity = ratio;
+      if (sp.life <= 0) {
+        this.scene.remove(sp.mesh);
+        this.sparks.splice(i, 1);
       }
     }
 

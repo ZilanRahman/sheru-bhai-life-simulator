@@ -317,6 +317,13 @@ kbd {
   background: rgba(34, 38, 56, 0.9);
 }
 
+.hud-pill.active {
+  border-color: var(--gold-1);
+  background: linear-gradient(135deg, rgba(230, 184, 58, 0.28), rgba(18, 22, 36, 0.92));
+  color: #fff2b8;
+  box-shadow: 0 0 12px rgba(230, 184, 58, 0.28);
+}
+
 /* Interaction Prompt */
 .interact-prompt {
   position: absolute;

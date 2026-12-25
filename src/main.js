@@ -175,6 +175,9 @@ class ZituGame {
     };
     this.started = false;
     this.allowPortraitMobile = false;
+    this.autoFire = true;
+    this.shootHeld = false;
+    this._lastAutoEnemy = null;
 
     this.ui = new GameUI({
       onStartGame: () => {
@@ -211,6 +214,7 @@ class ZituGame {
         this.ui.setAudioMuted(this.sfx.muted);
       },
       onTogglePistol: () => this.togglePistol(),
+      onToggleAutoFire: () => this.toggleAutoFire(),
       onStartMission: (id) => {
         this.missions.startMission(id);
         this.ui.refreshMissionsUI(id, this.missions.completedIds);
@@ -229,6 +233,7 @@ class ZituGame {
 
     this.ui.refreshMissionsUI(this.missions.activeMission?.id, this.missions.completedIds);
     this.ui.refreshSpeedUI(this.vehicleMgr.speedMultiplier);
+    this.ui.setAutoFire(this.autoFire);
 
     this._bindInputs();
     this._bindTouchControls();
@@ -330,7 +335,10 @@ class ZituGame {
         this.tryInteractZone();
       } else if (code === 'KeyR' && !this.ui.isAnyOverlayOpen() && !this.activeVehicle) {
         this.togglePistol();
+      } else if (code === 'KeyT' && !this.ui.isAnyOverlayOpen()) {
+        this.toggleAutoFire();
       } else if (code === 'KeyJ' && !this.ui.isAnyOverlayOpen() && !this.activeVehicle) {
+        this.shootHeld = true;
         this.shootAction();
       } else if (code === 'KeyG' && !this.ui.isAnyOverlayOpen() && !this.activeVehicle) {
         this.punchAction();
@@ -347,13 +355,14 @@ class ZituGame {
 
     window.addEventListener('keyup', (e) => {
       this.keys[e.code] = false;
+      if (e.code === 'KeyJ') this.shootHeld = false;
     });
 
-    // Smooth camera orbit via Pointer Lock OR Mouse Drag (+ Left click shoots when Pistol is ON)
+    // Smooth camera orbit via Pointer Lock OR Mouse Drag (+ Left click auto-equips & shoots immediately!)
     this.canvas.addEventListener('click', () => {
       if (!this.started || this.ui.isAnyOverlayOpen()) return;
       this.sfx.init();
-      if (!this.activeVehicle && this.zitu.pistolEquipped && document.pointerLockElement === this.canvas) {
+      if (!this.activeVehicle && document.pointerLockElement === this.canvas) {
         this.shootAction();
         return;
       }
@@ -368,13 +377,19 @@ class ZituGame {
     });
 
     this.canvas.addEventListener('mousedown', (e) => {
-      if (e.button === 0 && !this.activeVehicle && this.zitu.pistolEquipped && this.started && !this.ui.isAnyOverlayOpen()) {
+      if (e.button === 0 && !this.activeVehicle && this.started && !this.ui.isAnyOverlayOpen()) {
+        this.shootHeld = true;
         this.shootAction();
       }
       this.draggingMouse = true;
     });
     window.addEventListener('mouseup', () => {
       this.draggingMouse = false;
+      this.shootHeld = false;
+    });
+    window.addEventListener('blur', () => {
+      this.draggingMouse = false;
+      this.shootHeld = false;
     });
 
     window.addEventListener('mousemove', (e) => {
@@ -556,8 +571,16 @@ class ZituGame {
       shootBtn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         this.sfx.init();
-        if (this.started && !this.ui.isAnyOverlayOpen() && !this.activeVehicle) this.shootAction();
+        if (this.started && !this.ui.isAnyOverlayOpen() && !this.activeVehicle) {
+          this.shootHeld = true;
+          this.shootAction();
+        }
       });
+      for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) {
+        shootBtn.addEventListener(ev, () => {
+          this.shootHeld = false;
+        });
+      }
     }
     const punchBtn = document.getElementById('btn-m-punch');
     if (punchBtn) {
@@ -577,17 +600,31 @@ class ZituGame {
     this.ui.showToast(next ? '🔫 Gold Pistol equipped!' : 'Gold Pistol holstered');
   }
 
-  shootAction() {
-    if (this.activeVehicle || !this.started) return;
+  toggleAutoFire() {
+    this.autoFire = !this.autoFire;
+    this.ui.setAutoFire(this.autoFire);
+    this.ui.showToast(this.autoFire ? '🎯 Auto-Fire Defense: ON (shoots nearby enemies!)' : '🎯 Auto-Fire Defense: OFF');
+  }
+
+  shootAction(targetLock = null) {
+    if (this.activeVehicle || !this.started || this.missions.wastedTimer > 0) return;
     if (!this.zitu.pistolEquipped) {
       this.zitu.setPistolEquipped(true);
       this.ui.setPistolEquipped(true);
     }
+    const lock = targetLock || this.missions.getNearestEnemy(this.playerPos, 48);
+    if (lock) {
+      this.playerYaw = lock.yaw;
+      this.zitu.group.rotation.y = this.playerYaw;
+    } else if (Math.hypot((this.keys.KeyW || this.keys.ArrowUp ? 1 : 0), (this.keys.KeyD || this.keys.ArrowRight ? 1 : 0)) < 0.1) {
+      // Face camera forward cleanly when standing still & shooting manually without nearby enemy
+      this.playerYaw = this.camYaw + Math.PI;
+      this.zitu.group.rotation.y = this.playerYaw;
+    }
     this.zitu.triggerShootPose();
     const muzzle = new THREE.Vector3();
     this.zitu.getMuzzleWorldPos(muzzle);
-    // Align shoot angle cleanly along Zitu's yaw (or camera yaw if aiming with pistol)
-    this.missions.firePlayerPistol(muzzle, this.playerYaw, this.camPitch);
+    this.missions.firePlayerPistol(muzzle, this.playerYaw, this.camYaw, this.playerPos);
   }
 
   punchAction() {
@@ -607,8 +644,8 @@ class ZituGame {
     const spec = VEHICLE_CATALOG.find((v) => v.id === catalogId) || VEHICLE_CATALOG[0];
     let sx, sz, syaw;
     if (atGarage) {
-      sx = -479;
-      sz = -412;
+      sx = -488;
+      sz = -410;
       syaw = 0.25;
     } else {
       const dist = spec.category === 'heli' ? 8.5 : 6.0;
@@ -836,9 +873,9 @@ class ZituGame {
     this.camTarget.lerp(focus, Math.min(1, dt * 14));
 
     const insideMansion = !this.activeVehicle
-      && Math.abs(this.playerPos.x - MANSION_POS.x) < 17.5
-      && this.playerPos.z < MANSION_POS.z - 15.3
-      && this.playerPos.z > MANSION_POS.z - 30.8
+      && Math.abs(this.playerPos.x - MANSION_POS.x) < 27.5
+      && this.playerPos.z < MANSION_POS.z - 15.0
+      && this.playerPos.z > MANSION_POS.z - 43.4
       && this.playerPos.y >= MANSION_POS.y - 1;
 
     const insideMosque = !this.activeVehicle
@@ -854,7 +891,7 @@ class ZituGame {
         : this.activeVehicle.category === 'heli' ? 6.5
         : isHeavyVeh ? 6.8 : 2.8)
       : 0;
-    const dist = insideHall ? Math.min(this.camDist, 4.4) : (this.camDist + extraDist);
+    const dist = insideHall ? Math.min(this.camDist, 3.6) : (this.camDist + extraDist);
 
     const horizDist = Math.cos(this.camPitch) * dist;
     let camX = this.camTarget.x + Math.sin(this.camYaw) * horizDist;
@@ -862,9 +899,21 @@ class ZituGame {
     let camY = this.camTarget.y + Math.sin(this.camPitch) * dist;
 
     if (insideMansion) {
-      camX = Math.max(MANSION_POS.x - 16.4, Math.min(MANSION_POS.x + 16.4, camX));
-      camZ = Math.max(MANSION_POS.z - 29.4, Math.min(MANSION_POS.z - 15.8, camZ));
-      camY = Math.min(MANSION_POS.y + 10.2, camY);
+      const px = this.playerPos.x - MANSION_POS.x;
+      const pz = this.playerPos.z - MANSION_POS.z;
+      let minX = -25.8, maxX = 25.8, minZ = -42.0, maxZ = -15.8;
+      if (Math.abs(px + 11) > 2.2 && Math.abs(px - 11) > 2.2) {
+        if (px < -11) maxX = -11.6;
+        else if (px > 11) minX = 11.6;
+        else { minX = -10.4; maxX = 10.4; }
+      }
+      if (Math.abs(pz + 29) > 2.2) {
+        if (pz < -29) maxZ = -29.6;
+        else minZ = -28.4;
+      }
+      camX = Math.max(MANSION_POS.x + minX, Math.min(MANSION_POS.x + maxX, camX));
+      camZ = Math.max(MANSION_POS.z + minZ, Math.min(MANSION_POS.z + maxZ, camZ));
+      camY = Math.min(MANSION_POS.y + 10.6, camY);
     } else if (insideMosque) {
       camX = Math.max(MOSQUE_POS.x - 20.4, Math.min(MOSQUE_POS.x + 20.4, camX));
       camZ = Math.max(MOSQUE_POS.z - 26.6, Math.min(MOSQUE_POS.z + 6.8, camZ));
@@ -975,6 +1024,23 @@ class ZituGame {
       this._syncPlayerInVehicle(dt);
     } else {
       this._updatePlayerOnFoot(dt, controls);
+      if (this.started && !this.ui.isAnyOverlayOpen() && this.missions.wastedTimer <= 0) {
+        if (this.shootHeld) {
+          this.shootAction();
+        } else if (this.autoFire) {
+          const threat = this.missions.getNearestEnemy(this.playerPos, 36);
+          if (threat) {
+            if (this._lastAutoEnemy !== threat.enemy) {
+              this._lastAutoEnemy = threat.enemy;
+              const label = threat.enemy.rivalName || (threat.enemy.isBoss ? 'Gang Boss' : 'Enemy');
+              this.ui.showToast(`🎯 Auto-Fire locked onto ${label}!`);
+            }
+            this.shootAction(threat);
+          } else {
+            this._lastAutoEnemy = null;
+          }
+        }
+      }
     }
 
     this.cub.update(dt, this.playerPos, !!this.activeVehicle);

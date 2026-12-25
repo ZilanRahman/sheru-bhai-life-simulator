@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zitu-bhai-v11';
+const CACHE_NAME = 'zitu-bhai-v13';
 const ASSETS = [
   './',
   './index.html',
@@ -36,7 +36,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const req = event.request.mode === 'navigate'
-    ? event.request
+    ? new Request(event.request.url, { cache: 'no-cache' })
     : new Request(event.request, { cache: 'no-cache' });
   event.respondWith(
     fetch(req)

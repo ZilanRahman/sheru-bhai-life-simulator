@@ -27,6 +27,7 @@ export class GameUI {
       hpValue: document.getElementById('hp-value'),
       cubState: document.getElementById('cub-state-text'),
       pistolBtn: document.getElementById('btn-pistol-toggle'),
+      autoFireBtn: document.getElementById('btn-autofire-toggle'),
       gtaBanner: document.getElementById('gta-banner'),
       gtaBannerTitle: document.getElementById('gta-banner-title'),
       gtaBannerSub: document.getElementById('gta-banner-sub'),
@@ -77,6 +78,9 @@ export class GameUI {
     document.getElementById('btn-clear-vehicles').addEventListener('click', () => this.cb.onClearVehicles());
     if (this.el.pistolBtn) {
       this.el.pistolBtn.addEventListener('click', () => this.cb.onTogglePistol());
+    }
+    if (this.el.autoFireBtn) {
+      this.el.autoFireBtn.addEventListener('click', () => this.cb.onToggleAutoFire());
     }
 
     // Vehicle Speed Multiplier Controls
@@ -207,6 +211,13 @@ export class GameUI {
   setPistolEquipped(equipped) {
     if (this.el.pistolBtn) {
       this.el.pistolBtn.textContent = equipped ? '🔫 Pistol: ON' : '🔫 Pistol';
+    }
+  }
+
+  setAutoFire(enabled) {
+    if (this.el.autoFireBtn) {
+      this.el.autoFireBtn.innerHTML = enabled ? '🎯 Auto: ON <kbd>T</kbd>' : '🎯 Auto: OFF <kbd>T</kbd>';
+      this.el.autoFireBtn.classList.toggle('active', enabled);
     }
   }
 
