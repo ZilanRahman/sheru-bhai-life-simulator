@@ -434,7 +434,7 @@ export class GameUI {
     const ctx = this.radarCtx;
     const size = 190;
     const half = size / 2;
-    const zoom = 0.15; // Scaled for the 2x doubled open-world map
+    const zoom = 0.12; // Scaled for the vast open-world map & 5 far villages
 
     ctx.clearRect(0, 0, size, size);
     ctx.save();

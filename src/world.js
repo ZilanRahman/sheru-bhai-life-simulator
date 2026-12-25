@@ -7,11 +7,19 @@ import {
   createBuildingFacadeTexture
 } from './textures.js';
 
-export const WORLD_BOUNDS = 1950;
+export const WORLD_BOUNDS = 3600;
 export const MANSION_POS = { x: -460, z: -425, y: 18 };
 export const MOSQUE_POS = { x: -354, z: -430, y: 18 };
 export const BEACH_X = 960;
 export const OCEAN_X = 1015;
+
+export const VILLAGES = [
+  { id: 'village_sundarpur', name: 'Sundarpur Village', desc: 'NW Valley • Bazar, Masjid, School, Clinic & Pukur', x: -1550, z: -1450, color: '#22c55e', accent: 0x16a34a, wall: 0xfde68a },
+  { id: 'village_shonargram', name: 'Shonargram Village', desc: 'North Riverbend • Farms, Haat Bazar & Masjid', x: 480, z: -2050, color: '#f59e0b', accent: 0xd97706, wall: 0xfed7aa },
+  { id: 'village_modhupur', name: 'Modhupur Village', desc: 'Far West Plains • Crops, School, Clinic & Cottages', x: -2150, z: 480, color: '#10b981', accent: 0x059669, wall: 0xa7f3d0 },
+  { id: 'village_greenvalley', name: 'Greenvalley Village', desc: 'SW Lakeside • Orchard, Masjid, Market & Pukur', x: -1550, z: 2050, color: '#06b6d4', accent: 0x0284c7, wall: 0xbae6fd },
+  { id: 'village_chandipur', name: 'Chandipur Village', desc: 'Deep South • Coastal Fishing Village & Bazar', x: 320, z: 2350, color: '#f472b6', accent: 0xdb2777, wall: 0xfbcfe8 }
+];
 
 export const LOCATIONS = [
   {
@@ -125,7 +133,8 @@ export const LOCATIONS = [
     x: 966,
     z: 0,
     color: '#34d399'
-  }
+  },
+  ...VILLAGES
 ];
 
 const MANSION_CENTER = { x: MANSION_POS.x, z: MANSION_POS.z };
@@ -185,15 +194,15 @@ export function getTerrainHeight(x, z) {
     hillH = hillH * (1 - rMosque.blend) + Math.max(hillH, rMosque.rampTarget) * rMosque.blend;
   }
 
-  // Scenic rolling green hills in far west & north/south edges
-  if (x < -590 || z < -700 || z > 1060) {
+  // Scenic rolling green mountain rim beyond the countryside & 5 villages
+  if (x < -2750 || z < -2650 || z > 2850) {
     const edgeFactor = Math.max(
-      x < -590 ? smoothstep(-590, -860, x) : 0,
-      z < -700 ? smoothstep(-700, -960, z) : 0,
-      z > 1060 ? smoothstep(1060, 1320, z) : 0
+      x < -2750 ? smoothstep(-2750, -3200, x) : 0,
+      z < -2650 ? smoothstep(-2650, -3100, z) : 0,
+      z > 2850 ? smoothstep(2850, 3300, z) : 0
     );
-    const wave = (Math.sin(x * 0.012) * Math.cos(z * 0.012) + 1) * 0.5;
-    hillH = Math.max(hillH, edgeFactor * (8 + wave * 20));
+    const wave = (Math.sin(x * 0.008) * Math.cos(z * 0.008) + 1) * 0.5;
+    hillH = Math.max(hillH, edgeFactor * (14 + wave * 28));
   }
 
   // Golden Beach slope into the ocean on the east side
@@ -222,11 +231,15 @@ export function getZoneName(x, z) {
   if (x > 350 && x < 450 && z < -495 && z > -615) return 'ZITU POLICE HQ';
   if (x > -440 && x < -335 && z > -275 && z < 15) return 'ZITU RESIDENTIAL SUBURB';
   if (z > 975 && z < 1045 && x > -300 && x < 445) return 'PALM MARINA VILLAS';
+  for (const v of VILLAGES) {
+    if (Math.hypot(x - v.x, z - v.z) < 125) return v.name.toUpperCase();
+  }
   if (x > BEACH_X) return 'GOLDEN BEACH';
   if (x > 910 && x <= BEACH_X) return 'COASTAL HIGHWAY';
   if (x < -360 && z > 100 && z < 440) return 'ZITU INTL AIRPORT';
   if (x > -580 && x < 910 && z > -650 && z < 970) return 'DOWNTOWN ZITU CITY';
-  return 'TROPICAL HIGHLANDS';
+  if (x < -2700 || z < -2600 || z > 2800) return 'OUTER HIGHLANDS';
+  return 'ZITU COUNTRYSIDE';
 }
 
 export class OpenWorld {
@@ -248,6 +261,8 @@ export class OpenWorld {
     this.poolMesh = null;
     this.roadRects = [];
     this.buildingRects = [];
+    this._treeGrid = new Map();
+    this._treeClearZones = [];
 
     this._shared = {
       palmTrunkMat: new THREE.MeshStandardMaterial({ color: 0x7c4d2b, roughness: 0.9 }),
@@ -283,12 +298,14 @@ export class OpenWorld {
     this._buildCity();
     this._buildCivicCampuses();
     this._buildHouses();
+    this._buildVillages();
+    this._buildWorldForests();
     this._buildBillboards();
     this._buildTraffic();
   }
 
   _buildSkyAndLighting() {
-    const skyGeo = new THREE.SphereGeometry(1750, 28, 18);
+    const skyGeo = new THREE.SphereGeometry(1850, 28, 18);
     const skyCanvas = document.createElement('canvas');
     skyCanvas.width = 32;
     skyCanvas.height = 256;
@@ -304,9 +321,10 @@ export class OpenWorld {
     const skyTex = new THREE.CanvasTexture(skyCanvas);
     skyTex.colorSpace = THREE.SRGBColorSpace;
     const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, depthWrite: false });
-    this.scene.add(new THREE.Mesh(skyGeo, skyMat));
+    this.skyMesh = new THREE.Mesh(skyGeo, skyMat);
+    this.scene.add(this.skyMesh);
 
-    this.scene.fog = new THREE.FogExp2(0xaad9fa, 0.00042);
+    this.scene.fog = new THREE.FogExp2(0xaad9fa, 0.00028);
 
     const hemi = new THREE.HemisphereLight(0xdbf0ff, 0x9c8253, 0.65);
     this.scene.add(hemi);
@@ -338,6 +356,7 @@ export class OpenWorld {
       new THREE.MeshBasicMaterial({ color: 0xfff8d6 })
     );
     sunDisc.position.set(780, 620, -640);
+    this.sunDisc = sunDisc;
     this.scene.add(sunDisc);
 
     const cloudMat = new THREE.MeshStandardMaterial({
@@ -347,23 +366,23 @@ export class OpenWorld {
       transparent: true,
       opacity: 0.84
     });
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 40; i++) {
       const cg = new THREE.Group();
       for (let p = 0; p < 5; p++) {
-        const puff = new THREE.Mesh(new THREE.SphereGeometry(10 + Math.random() * 10, 10, 8), cloudMat);
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(12 + (p % 3) * 5, 8, 6), cloudMat);
         puff.scale.set(1.6, 0.65, 1.1);
-        puff.position.set((p - 2) * 10, Math.random() * 3, (Math.random() - 0.5) * 8);
+        puff.position.set((p - 2) * 11, (p % 2) * 2.5, ((p * 3) % 5 - 2) * 3);
         cg.add(puff);
       }
-      cg.position.set(-850 + i * 78, 120 + (i % 4) * 20, -680 + (i % 5) * 310);
+      cg.position.set(-2800 + (i % 10) * 620, 125 + (i % 4) * 22, -2600 + Math.floor(i / 10) * 1650);
       this.scene.add(cg);
       this.clouds.push({ mesh: cg, speed: 2.2 + (i % 3) * 0.8 });
     }
   }
 
   _buildTerrain() {
-    const size = 4600;
-    const segs = 190;
+    const size = 8600;
+    const segs = 210;
     const geo = new THREE.PlaneGeometry(size, size, segs, segs);
     geo.rotateX(-Math.PI / 2);
 
@@ -412,8 +431,8 @@ export class OpenWorld {
   }
 
   _buildOceanAndBeach() {
-    this.waterBump = createWaterBumpTexture(60, 120);
-    const oceanGeo = new THREE.PlaneGeometry(1800, 4600, 32, 64);
+    this.waterBump = createWaterBumpTexture(80, 200);
+    const oceanGeo = new THREE.PlaneGeometry(3000, 8600, 32, 80);
     oceanGeo.rotateX(-Math.PI / 2);
     const oceanMat = new THREE.MeshStandardMaterial({
       color: 0x0688c4,
@@ -425,12 +444,12 @@ export class OpenWorld {
       opacity: 0.86
     });
     this.waterMesh = new THREE.Mesh(oceanGeo, oceanMat);
-    this.waterMesh.position.set(OCEAN_X + 890, -0.45, 0);
+    this.waterMesh.position.set(OCEAN_X + 1490, -0.45, 0);
     this.waterMesh.receiveShadow = true;
     this.scene.add(this.waterMesh);
 
     const foam = new THREE.Mesh(
-      new THREE.PlaneGeometry(8, 4600),
+      new THREE.PlaneGeometry(8, 8600),
       new THREE.MeshBasicMaterial({ color: 0xe0f7ff, transparent: true, opacity: 0.45 })
     );
     foam.rotation.x = -Math.PI / 2;
@@ -575,6 +594,26 @@ export class OpenWorld {
     addRoadSegment(-388, -125, 12, 260, false);
     addRoadSegment(-354, -160, 56, 12, true);
     addRoadSegment(-354, 0, 56, 12, true);
+
+    // 5 Long Intercity Countryside Highways connecting to the 5 Far Villages
+    // 1) Sundarpur NW Highway: X=-160 (-648..-1450) then Z=-1450 (-160..-1550)
+    addRoadSegment(-160, -1054, 14, 812, false);
+    addRoadSegment(-860, -1450, 1412, 14, true);
+    // 2) Shonargram North Highway: X=480 (-648..-2050)
+    addRoadSegment(480, -1354, 14, 1412, false);
+    // 3) Modhupur West Highway: Z=480 (-560..-2150)
+    addRoadSegment(-1360, 480, 1612, 14, true);
+    // 4) Greenvalley SW Highway: X=-560 (960..2050) then Z=2050 (-560..-1550)
+    addRoadSegment(-560, 1510, 14, 1100, false);
+    addRoadSegment(-1060, 2050, 1012, 14, true);
+    // 5) Chandipur South Coastal Highway: X=320 (975..2350)
+    addRoadSegment(320, 1665, 14, 1390, false);
+
+    // Village Crossroads inside each of the 5 Villages
+    for (const v of VILLAGES) {
+      addRoadSegment(v.x, v.z, 156, 12, true);
+      addRoadSegment(v.x, v.z, 12, 156, false);
+    }
 
     // Batch all ~1,850 road dashes into just 2 GPU InstancedMesh draw calls
     const dummy = new THREE.Object3D();
@@ -1776,6 +1815,347 @@ export class OpenWorld {
     this.buildingRects.push({ x, z, w, d });
   }
 
+  _buildVillages() {
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0xd6b384, roughness: 0.45 });
+    const whiteTrim = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.4 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b83a, metalness: 0.88, roughness: 0.2 });
+    const emeraldMat = new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.35 });
+    const brickMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.65 });
+    const tealMat = new THREE.MeshStandardMaterial({ color: 0x0e7490, roughness: 0.4 });
+    const redMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 });
+    const winMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.12, metalness: 0.8, emissive: 0xfde68a, emissiveIntensity: 0.3 });
+    const roofPal = [0x9a3412, 0x1e3a8a, 0x065f46, 0x7c2d12, 0x334155];
+    const stallColors = [0xdc2626, 0x059669, 0xd97706, 0x0284c7];
+
+    VILLAGES.forEach((v, vIdx) => {
+      const vg = new THREE.Group();
+      vg.position.set(v.x, 0, v.z);
+      this._treeClearZones.push({ x: v.x, z: v.z, r: 96 });
+
+      // 1. Welcome Gate & Village Sign
+      const gateL = new THREE.Mesh(new THREE.BoxGeometry(1.4, 7.5, 1.4), brickMat);
+      gateL.position.set(-8.5, 3.75, 68);
+      const gateR = gateL.clone();
+      gateR.position.x = 8.5;
+      const gateBeam = new THREE.Mesh(new THREE.BoxGeometry(19, 1.6, 1.6), new THREE.MeshStandardMaterial({ color: v.accent, roughness: 0.4 }));
+      gateBeam.position.set(0, 8.2, 68);
+      const sign = this._makeSignSprite(v.name.toUpperCase(), v.color);
+      sign.scale.set(13, 3.0, 1);
+      sign.position.set(0, 11.4, 68);
+      vg.add(gateL, gateR, gateBeam, sign);
+
+      // 2. Village Mosque (Grameen Masjid) in NW Quadrant (-38, -36)
+      const mg = new THREE.Group();
+      mg.position.set(-38, 0, -36);
+      const mPlinth = new THREE.Mesh(new THREE.BoxGeometry(24, 0.4, 22), stoneMat);
+      mPlinth.position.y = 0.2;
+      const mHall = new THREE.Mesh(new THREE.BoxGeometry(16, 7.5, 14), new THREE.MeshStandardMaterial({ color: 0xedd9b8, roughness: 0.35 }));
+      mHall.position.set(0, 4.1, -1);
+      mHall.castShadow = true;
+      const mTrim = new THREE.Mesh(new THREE.BoxGeometry(16.6, 0.7, 14.6), emeraldMat);
+      mTrim.position.set(0, 8.0, -1);
+      const mDome = new THREE.Mesh(new THREE.SphereGeometry(4.6, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), emeraldMat);
+      mDome.position.set(0, 8.3, -1);
+      const mSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.18, 2.2, 8), goldMat);
+      mSpire.position.set(0, 13.8, -1);
+      const minShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 1.05, 15, 10), stoneMat);
+      minShaft.position.set(9.2, 7.5, 5.5);
+      const minCap = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.8, 10), goldMat);
+      minCap.position.set(9.2, 16.2, 5.5);
+      const mDoor = new THREE.Mesh(new THREE.BoxGeometry(3.4, 4.4, 0.35), emeraldMat);
+      mDoor.position.set(0, 2.5, 6.05);
+      const mSign = this._makeSignSprite('VILLAGE MASJID', '#34d399');
+      mSign.scale.set(7.5, 1.9, 1);
+      mSign.position.set(0, 11.2, 6.5);
+      mg.add(mPlinth, mHall, mTrim, mDome, mSpire, minShaft, minCap, mDoor, mSign);
+      vg.add(mg);
+      this._addCollider(v.x - 38, v.z - 37, 17, 15, 12);
+      this.buildingRects.push({ x: v.x - 38, z: v.z - 37, w: 17, d: 15 });
+
+      // 3. Village Primary School & Clinic in NE Quadrant (+38, -38)
+      const scBody = new THREE.Mesh(new THREE.BoxGeometry(20, 6.5, 11), brickMat);
+      scBody.position.set(34, 3.25, -42);
+      scBody.castShadow = true;
+      const scRoof = new THREE.Mesh(new THREE.BoxGeometry(21.4, 0.7, 12.2), whiteTrim);
+      scRoof.position.set(34, 6.8, -42);
+      const scWin = new THREE.Mesh(new THREE.BoxGeometry(16, 1.8, 11.2), winMat);
+      scWin.position.set(34, 3.6, -42);
+      const scSign = this._makeSignSprite('PRIMARY SCHOOL', '#fbbf24');
+      scSign.scale.set(7.4, 1.8, 1);
+      scSign.position.set(34, 9.4, -36);
+      vg.add(scBody, scRoof, scWin, scSign);
+      this._addCollider(v.x + 34, v.z - 42, 20, 11, 9);
+      this.buildingRects.push({ x: v.x + 34, z: v.z - 42, w: 20, d: 11 });
+
+      const clBody = new THREE.Mesh(new THREE.BoxGeometry(14, 5.4, 10), tealMat);
+      clBody.position.set(55, 2.7, -32);
+      clBody.castShadow = true;
+      const clRoof = new THREE.Mesh(new THREE.BoxGeometry(14.8, 0.6, 10.8), whiteTrim);
+      clRoof.position.set(55, 5.7, -32);
+      const clCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.4, 0.3), redMat);
+      clCrossV.position.set(55, 3.6, -26.9);
+      const clCrossH = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.8, 0.3), redMat);
+      clCrossH.position.set(55, 3.6, -26.9);
+      const clSign = this._makeSignSprite('CLINIC', '#f87171');
+      clSign.scale.set(5.4, 1.5, 1);
+      clSign.position.set(55, 8.2, -27);
+      vg.add(clBody, clRoof, clCrossV, clCrossH, clSign);
+      this._addCollider(v.x + 55, v.z - 32, 14, 10, 8);
+      this.buildingRects.push({ x: v.x + 55, z: v.z - 32, w: 14, d: 10 });
+
+      // 4. Village Haat Bazar (Market Square + 4 Colorful Stalls) in SW Quadrant (-40, +36)
+      const bazPad = new THREE.Mesh(new THREE.BoxGeometry(34, 0.16, 28), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 }));
+      bazPad.position.set(-40, 0.08, 36);
+      const bazSign = this._makeSignSprite('HAAT BAZAR', '#fb923c');
+      bazSign.scale.set(7.5, 1.9, 1);
+      bazSign.position.set(-40, 8.2, 22);
+      vg.add(bazPad, bazSign);
+      for (let si = 0; si < 4; si++) {
+        const sx = -49 + (si % 2) * 18;
+        const sz = 29 + Math.floor(si / 2) * 14;
+        const canopy = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.45, 5.5), new THREE.MeshStandardMaterial({ color: stallColors[si], roughness: 0.6 }));
+        canopy.position.set(sx, 3.5, sz);
+        canopy.castShadow = true;
+        const counter = new THREE.Mesh(new THREE.BoxGeometry(8.2, 1.3, 2.2), woodMat);
+        counter.position.set(sx, 0.65, sz);
+        vg.add(canopy, counter);
+        this._addCollider(v.x + sx, v.z + sz, 8.4, 2.6, 5);
+      }
+
+      // 5. Shimmering Village Pond (Pukur) & Rice/Crop Farm Plots
+      const pondBank = new THREE.Mesh(new THREE.BoxGeometry(28, 0.35, 22), stoneMat);
+      pondBank.position.set(-40, 0.12, 68);
+      const pondWater = new THREE.Mesh(
+        new THREE.BoxGeometry(24, 0.38, 18),
+        new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.1, metalness: 0.3, bumpMap: this.waterBump, bumpScale: 0.12 })
+      );
+      pondWater.position.set(-40, 0.18, 68);
+      vg.add(pondBank, pondWater);
+
+      for (const [fx, fz, col] of [[-74, -64, 0x65a30d], [74, -64, 0x84cc16], [74, 68, 0xeab308]]) {
+        const crop = new THREE.Mesh(new THREE.BoxGeometry(26, 0.25, 22), new THREE.MeshStandardMaterial({ color: col, roughness: 0.9 }));
+        crop.position.set(fx, 0.1, fz);
+        const hay = new THREE.Mesh(new THREE.ConeGeometry(2.6, 3.2, 10), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.85 }));
+        hay.position.set(fx - 7, 1.7, fz + 6);
+        vg.add(crop, hay);
+      }
+
+      // 6. 6 Village Cottages per Village (30 Rural Homes!)
+      const houseSpots = [
+        [28, 28, Math.PI], [52, 28, Math.PI],
+        [28, 52, Math.PI], [52, 52, Math.PI],
+        [-68, -22, Math.PI / 2], [72, 16, -Math.PI / 2]
+      ];
+      houseSpots.forEach(([hx, hz, hyaw], hi) => {
+        const wallM = new THREE.MeshStandardMaterial({ color: hi % 2 === 0 ? v.wall : 0xfef3c7, roughness: 0.72 });
+        const roofM = new THREE.MeshStandardMaterial({ color: roofPal[(vIdx + hi) % roofPal.length], roughness: 0.7 });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(10.5, 4.4, 8.5), wallM);
+        body.position.set(hx, 2.2, hz);
+        body.castShadow = true;
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(7.8, 2.8, 4), roofM);
+        roof.rotation.y = Math.PI / 4;
+        roof.scale.set(1.06, 1, 0.88);
+        roof.position.set(hx, 5.8, hz);
+        const door = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.7, 0.25), woodMat);
+        door.position.set(hx, 1.35, hz + (Math.cos(hyaw) >= 0 ? 4.3 : -4.3));
+        vg.add(body, roof, door);
+        this._addCollider(v.x + hx, v.z + hz, 10.5, 8.5, 7);
+        this.buildingRects.push({ x: v.x + hx, z: v.z + hz, w: 10.5, d: 8.5 });
+      });
+
+      // Village Crossroads Lamps
+      for (const [lx, lz] of [[-11, -24], [11, 24], [-28, 11], [28, -11]]) {
+        this._addStreetLamp(v.x + lx, 0, v.z + lz);
+      }
+
+      this.scene.add(vg);
+    });
+  }
+
+  _isSpotClearForTree(x, z) {
+    if (x > BEACH_X - 4) return false;
+    if (Math.hypot(x - MANSION_CENTER.x, z - MANSION_CENTER.z) < 92) return false;
+    if (Math.hypot(x - MOSQUE_POS.x, z - MOSQUE_POS.z) < 88) return false;
+    if (x > -525 && x < -410 && z > 105 && z < 415) return false; // Airport
+    for (const cz of this._treeClearZones) {
+      if (Math.hypot(x - cz.x, z - cz.z) < cz.r * 0.45) return false;
+    }
+    for (const r of this.roadRects) {
+      if (Math.abs(x - r.x) < r.w / 2 + 4.2 && Math.abs(z - r.z) < r.l / 2 + 4.2) return false;
+    }
+    for (const b of this.buildingRects) {
+      if (Math.abs(x - b.x) < b.w / 2 + 4.0 && Math.abs(z - b.z) < b.d / 2 + 4.0) return false;
+    }
+    return true;
+  }
+
+  _buildWorldForests() {
+    const shadeTrees = []; // { x, z, scale, tone }
+    const palmTrees = [];
+
+    const tryAddShade = (x, z, scale = 1.0) => {
+      if (x < -3400 || x > BEACH_X - 8 || z < -3400 || z > 3400) return;
+      if (this._isSpotClearForTree(x, z)) {
+        shadeTrees.push({ x, z, y: getTerrainHeight(x, z), scale });
+      }
+    };
+    const tryAddPalm = (x, z, scale = 1.0) => {
+      if (x < -3400 || x > BEACH_X + 6 || z < -3400 || z > 3400) return;
+      if (this._isSpotClearForTree(x, z)) {
+        palmTrees.push({ x, z, y: getTerrainHeight(x, z), scale });
+      }
+    };
+
+    // 1. Trees along all 5 Intercity Village Highways (every 48m on both sides)
+    for (let z = -680; z >= -1420; z -= 48) {
+      tryAddShade(-176, z, 1.15);
+      tryAddPalm(-144, z + 18, 1.1);
+    }
+    for (let x = -190; x >= -1440; x -= 48) {
+      tryAddShade(x, -1466, 1.18);
+      tryAddShade(x, -1434, 1.05);
+    }
+    for (let z = -680; z >= -1960; z -= 48) {
+      tryAddShade(464, z, 1.15);
+      tryAddPalm(496, z + 20, 1.15);
+    }
+    for (let x = -590; x >= -2040; x -= 48) {
+      tryAddShade(x, 464, 1.15);
+      tryAddPalm(x, 496, 1.1);
+    }
+    for (let z = 990; z <= 2020; z += 48) {
+      tryAddShade(-576, z, 1.15);
+      tryAddShade(-544, z, 1.1);
+    }
+    for (let x = -590; x >= -1440; x -= 48) {
+      tryAddShade(x, 2034, 1.15);
+      tryAddPalm(x, 2066, 1.1);
+    }
+    for (let z = 1010; z <= 2240; z += 48) {
+      tryAddPalm(304, z, 1.15);
+      tryAddShade(336, z + 22, 1.12);
+    }
+
+    // 2. Dense Village Orchards, Banyan Groves & Palms around each of the 5 Villages
+    for (const v of VILLAGES) {
+      for (let i = 0; i < 36; i++) {
+        const ang = (i / 36) * Math.PI * 2;
+        const rad = 86 + (i % 4) * 24;
+        const tx = v.x + Math.cos(ang) * rad;
+        const tz = v.z + Math.sin(ang) * rad;
+        if (i % 3 === 0) tryAddPalm(tx, tz, 1.05 + (i % 3) * 0.14);
+        else tryAddShade(tx, tz, 1.0 + (i % 4) * 0.18);
+      }
+      // Cozy inner village mango/shade trees near cottages & pond
+      for (const [ox, oz] of [[-18, -16], [18, -16], [-18, 16], [18, 16], [-62, 58], [-22, 72], [44, 72]]) {
+        tryAddShade(v.x + ox, v.z + oz, 1.05);
+      }
+    }
+
+    // 3. Downtown Parkland, Suburbs, Foothills & Vast Countryside Woods (deterministic grid + golden-angle offsets)
+    for (let gx = -2400; gx <= 900; gx += 190) {
+      for (let gz = -2300; gz <= 2500; gz += 190) {
+        const seed = Math.abs(Math.sin(gx * 0.017 + gz * 0.031));
+        const tx = gx + (seed - 0.5) * 95;
+        const tz = gz + (Math.cos(gx * 0.023 - gz * 0.019) * 48);
+        if (seed > 0.62) tryAddPalm(tx, tz, 1.0 + seed * 0.35);
+        else tryAddShade(tx, tz, 0.95 + seed * 0.45);
+        // Cluster partner tree nearby for woodland feel
+        if (seed > 0.38) tryAddShade(tx + 14, tz - 11, 0.88 + seed * 0.3);
+      }
+    }
+
+    // Extra Downtown / Mansion Foothills / South Marina Trees
+    for (let x = -540; x <= 880; x += 64) {
+      tryAddShade(x, -672, 1.1);
+      tryAddPalm(x + 28, 1024, 1.15);
+    }
+
+    // Build 3 InstancedMeshes for all Shade Trees (1 draw call each -> 3 draw calls for 400+ trees!)
+    const dummy = new THREE.Object3D();
+    const greens = [0x15803d, 0x16a34a, 0x22c55e, 0x166534, 0x4d7c0f, 0x059669];
+    const tmpCol = new THREE.Color();
+
+    if (shadeTrees.length > 0) {
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b3e1d, roughness: 0.9 });
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78 });
+      const trunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.32, 0.52, 4.4, 7), trunkMat, shadeTrees.length);
+      const lowCrownInst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.8, 1), leafMat, shadeTrees.length);
+      const topCrownInst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.1, 1), leafMat, shadeTrees.length);
+
+      shadeTrees.forEach((t, i) => {
+        const s = t.scale;
+        dummy.rotation.set(0, (i * 1.1) % (Math.PI * 2), 0);
+        dummy.position.set(t.x, t.y + 2.2 * s, t.z);
+        dummy.scale.set(s, s, s);
+        dummy.updateMatrix();
+        trunkInst.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(t.x, t.y + 5.1 * s, t.z);
+        dummy.scale.set(s * 1.15, s * 0.9, s * 1.15);
+        dummy.updateMatrix();
+        lowCrownInst.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(t.x + 0.35 * s, t.y + 6.9 * s, t.z - 0.25 * s);
+        dummy.scale.set(s * 0.95, s * 0.85, s * 0.95);
+        dummy.updateMatrix();
+        topCrownInst.setMatrixAt(i, dummy.matrix);
+
+        tmpCol.setHex(greens[i % greens.length]);
+        lowCrownInst.setColorAt(i, tmpCol);
+        tmpCol.setHex(greens[(i + 2) % greens.length]);
+        topCrownInst.setColorAt(i, tmpCol);
+
+        this._addTreeCollider(t.x, t.z, 0.65 * s);
+      });
+
+      for (const im of [trunkInst, lowCrownInst, topCrownInst]) {
+        im.instanceMatrix.needsUpdate = true;
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        im.frustumCulled = false;
+        this.scene.add(im);
+      }
+    }
+
+    // Build 2 InstancedMeshes for all Countryside/Village Palms (2 draw calls for 200+ palms!)
+    if (palmTrees.length > 0) {
+      const pTrunkMat = this._shared.palmTrunkMat;
+      const pCrownMat = this._shared.palmLeafMat;
+      const pTrunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.44, 8.2, 7), pTrunkMat, palmTrees.length);
+      const pCrownInst = new THREE.InstancedMesh(new THREE.ConeGeometry(3.4, 2.2, 7), pCrownMat, palmTrees.length);
+
+      palmTrees.forEach((t, i) => {
+        const s = t.scale;
+        dummy.rotation.set(0.05, (i * 1.7) % (Math.PI * 2), 0.04);
+        dummy.position.set(t.x, t.y + 4.1 * s, t.z);
+        dummy.scale.set(s, s, s);
+        dummy.updateMatrix();
+        pTrunkInst.setMatrixAt(i, dummy.matrix);
+
+        dummy.rotation.set(0, (i * 1.7) % (Math.PI * 2), 0);
+        dummy.position.set(t.x + 0.25 * s, t.y + 8.1 * s, t.z);
+        dummy.scale.set(s, s, s);
+        dummy.updateMatrix();
+        pCrownInst.setMatrixAt(i, dummy.matrix);
+
+        this._addTreeCollider(t.x, t.z, 0.55 * s);
+      });
+
+      for (const im of [pTrunkInst, pCrownInst]) {
+        im.instanceMatrix.needsUpdate = true;
+        im.frustumCulled = false;
+        this.scene.add(im);
+      }
+    }
+  }
+
+  _addTreeCollider(x, z, r) {
+    const key = `${Math.floor(x / 40)},${Math.floor(z / 40)}`;
+    if (!this._treeGrid.has(key)) this._treeGrid.set(key, []);
+    this._treeGrid.get(key).push({ x, z, r });
+  }
+
   _buildBillboards() {
     const loader = new THREE.TextureLoader();
     const tex = loader.load('zitu_bhai.jpg');
@@ -1825,7 +2205,13 @@ export class OpenWorld {
       { pts: [[4, -476], [4, -32], [156, -32], [156, -476]], speed: 10.6, count: 4 },
       { pts: [[-4, 476], [-4, 32], [-156, 32], [-156, 476]], speed: 10.6, count: 4 },
       { pts: [[-316, 484], [476, 484], [476, 796], [-316, 796]], speed: 11.0, count: 6 },
-      { pts: [[484, 324], [796, 324], [796, 956], [484, 956]], speed: 11.2, count: 6 }
+      { pts: [[484, 324], [796, 324], [796, 956], [484, 956]], speed: 11.2, count: 6 },
+      // 5 Long Rural Intercity Village Highway Loops (Buses, Cargo Trucks, Pickups & Vans!)
+      { pts: [[-163, -640], [-163, -1453], [-1545, -1453], [-1545, -1447], [-157, -1447], [-157, -640]], speed: 14.0, count: 5 },
+      { pts: [[477, -640], [477, -2045], [483, -2045], [483, -640]], speed: 14.5, count: 4 },
+      { pts: [[-560, 477], [-2145, 477], [-2145, 483], [-560, 483]], speed: 14.5, count: 4 },
+      { pts: [[-563, 960], [-563, 2047], [-1545, 2047], [-1545, 2053], [-557, 2053], [-557, 960]], speed: 14.0, count: 5 },
+      { pts: [[317, 975], [317, 2345], [323, 2345], [323, 975]], speed: 14.5, count: 4 }
     ];
 
     loops.forEach((loop, idx) => {
@@ -2252,6 +2638,30 @@ export class OpenWorld {
         }
       }
     }
+
+    // Fast O(1) spatial hash check for 600+ instanced world trees
+    if (this._treeGrid.size > 0 && y < 22) {
+      const gx = Math.floor(rx / 40);
+      const gz = Math.floor(rz / 40);
+      for (let ox = -1; ox <= 1; ox++) {
+        for (let oz = -1; oz <= 1; oz++) {
+          const list = this._treeGrid.get(`${gx + ox},${gz + oz}`);
+          if (!list) continue;
+          for (const t of list) {
+            const minD = radius + t.r;
+            const dx = rx - t.x;
+            const dz = rz - t.z;
+            const distSq = dx * dx + dz * dz;
+            if (distSq < minD * minD) {
+              const dist = Math.sqrt(distSq) || 0.01;
+              const push = minD - dist;
+              rx += (dx / dist) * push;
+              rz += (dz / dist) * push;
+            }
+          }
+        }
+      }
+    }
     return { x: rx, z: rz };
   }
 
@@ -2334,9 +2744,15 @@ export class OpenWorld {
       }
     }
 
+    // Center infinite sky sphere & sun disc around the player so driving 3,000m to villages stays seamless
+    if (playerPos) {
+      if (this.skyMesh) this.skyMesh.position.set(playerPos.x, 0, playerPos.z);
+      if (this.sunDisc) this.sunDisc.position.set(playerPos.x + 780, 620, playerPos.z - 640);
+    }
+
     for (const cl of this.clouds) {
       cl.mesh.position.x += cl.speed * dt;
-      if (cl.mesh.position.x > 950) cl.mesh.position.x = -950;
+      if (cl.mesh.position.x > 3200) cl.mesh.position.x = -3200;
     }
 
     for (const it of this.interactables) {

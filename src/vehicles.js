@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { getTerrainHeight, OCEAN_X } from './world.js';
+import { getTerrainHeight, OCEAN_X, VILLAGES } from './world.js';
 
 export const VEHICLE_CATALOG = [
   {
@@ -840,6 +840,20 @@ export class VehicleManager {
       this.spawnVehicle('pickup_4x4', -374, -180, Math.PI, true),
       this.spawnVehicle('city_bus', 520, 776, Math.PI / 2, true)
     ];
+
+    // Park 2 drivable vehicles at each of the 5 Far Villages (Pickup, Truck, Bus, SUV, Bikes)
+    const vPairs = [
+      ['pickup_4x4', 'royal_gp'],
+      ['cargo_truck', 'zitu_gp'],
+      ['city_bus', 'pickup_4x4'],
+      ['royal_suv', 'crimson_stallion'],
+      ['school_bus', 'royal_gp']
+    ];
+    VILLAGES.forEach((v, idx) => {
+      const [idA, idB] = vPairs[idx % vPairs.length];
+      starters.push(this.spawnVehicle(idA, v.x - 16, v.z + 20, Math.PI / 2, true));
+      starters.push(this.spawnVehicle(idB, v.x + 16, v.z - 16, Math.PI, true));
+    });
     for (const v of starters) {
       this.starterIds.add(v.uid);
     }
