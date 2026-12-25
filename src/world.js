@@ -7,18 +7,42 @@ import {
   createBuildingFacadeTexture
 } from './textures.js';
 
-export const WORLD_BOUNDS = 3600;
+export const WORLD_BOUNDS = 4600;
 export const MANSION_POS = { x: -460, z: -425, y: 18 };
 export const MOSQUE_POS = { x: -354, z: -430, y: 18 };
 export const BEACH_X = 960;
 export const OCEAN_X = 1015;
 
 export const VILLAGES = [
-  { id: 'village_sundarpur', name: 'Sundarpur Village', desc: 'NW Valley • Bazar, Masjid, School, Clinic & Pukur', x: -1550, z: -1450, color: '#22c55e', accent: 0x16a34a, wall: 0xfde68a },
-  { id: 'village_shonargram', name: 'Shonargram Village', desc: 'North Riverbend • Farms, Haat Bazar & Masjid', x: 480, z: -2050, color: '#f59e0b', accent: 0xd97706, wall: 0xfed7aa },
-  { id: 'village_modhupur', name: 'Modhupur Village', desc: 'Far West Plains • Crops, School, Clinic & Cottages', x: -2150, z: 480, color: '#10b981', accent: 0x059669, wall: 0xa7f3d0 },
-  { id: 'village_greenvalley', name: 'Greenvalley Village', desc: 'SW Lakeside • Orchard, Masjid, Market & Pukur', x: -1550, z: 2050, color: '#06b6d4', accent: 0x0284c7, wall: 0xbae6fd },
-  { id: 'village_chandipur', name: 'Chandipur Village', desc: 'Deep South • Coastal Fishing Village & Bazar', x: 320, z: 2350, color: '#f472b6', accent: 0xdb2777, wall: 0xfbcfe8 }
+  // NW Valley & Express Route (5)
+  { id: 'village_sundarpur', name: 'Sundarpur Village', desc: 'NW Valley • Bazar, Masjid, School, Clinic & Pukur', x: -950, z: -1350, color: '#22c55e', accent: 0x16a34a, wall: 0xfde68a },
+  { id: 'village_nabinagar', name: 'Nabinagar Village', desc: 'NW Plains • Big Haat Bazar, School & Rice Farms', x: -1700, z: -1350, color: '#4ade80', accent: 0x15803d, wall: 0xfef3c7 },
+  { id: 'village_padmapur', name: 'Padmapur Village', desc: 'Far NW • Lotus Pond, Grand Masjid & Clinic', x: -2450, z: -1350, color: '#34d399', accent: 0x059669, wall: 0xfed7aa },
+  { id: 'village_rupnagar', name: 'Rupnagar Village', desc: 'North Ridge • Market Square, Orchard & Cottages', x: -1350, z: -2200, color: '#38bdf8', accent: 0x0284c7, wall: 0xe0f2fe },
+  { id: 'village_kaliganj', name: 'Kaliganj Village', desc: 'NW Frontier • Cattle Haat, Masjid & Farmland', x: -2150, z: -2200, color: '#a78bfa', accent: 0x7c3aed, wall: 0xede9fe },
+
+  // Far North Highland Route (4)
+  { id: 'village_shonargram', name: 'Shonargram Village', desc: 'North Riverbend • Golden Haat Bazar, Masjid & Pukur', x: 480, z: -1400, color: '#f59e0b', accent: 0xd97706, wall: 0xfed7aa },
+  { id: 'village_anandapur', name: 'Anandapur Village', desc: 'North Crossroads • School Campus, Clinic & Farms', x: 480, z: -2200, color: '#fb923c', accent: 0xea580c, wall: 0xffedd5 },
+  { id: 'village_rajbari', name: 'Rajbari Village', desc: 'Heritage North • Royal Estate, Masjid & Bazar', x: -160, z: -2200, color: '#fbbf24', accent: 0xb45309, wall: 0xfef08a },
+  { id: 'village_bishnupur', name: 'Bishnupur Village', desc: 'Northernmost Outpost • Hill Farms, Clinic & Pukur', x: 480, z: -3000, color: '#facc15', accent: 0xca8a04, wall: 0xfef9c3 },
+
+  // Deep West Farmland (5)
+  { id: 'village_modhupur', name: 'Modhupur Village', desc: 'West Plains • Mango Orchard, School & Haat Bazar', x: -1250, z: 480, color: '#10b981', accent: 0x059669, wall: 0xa7f3d0 },
+  { id: 'village_krishnapur', name: 'Krishnapur Village', desc: 'West Trunk Hub • Grand Bazar, Clinic & Cottages', x: -2150, z: 480, color: '#2dd4bf', accent: 0x0d9488, wall: 0xccfbf1 },
+  { id: 'village_lalpur', name: 'Lalpur Village', desc: 'Deep West • Red Clay Cottages, Farms & Masjid', x: -3000, z: 480, color: '#f87171', accent: 0xdc2626, wall: 0xfee2e2 },
+  { id: 'village_jamalpur', name: 'Jamalpur Village', desc: 'Mid-West Valley • Crop Fields, School & Pukur', x: -2150, z: -550, color: '#a3e635', accent: 0x65a30d, wall: 0xecfccb },
+  { id: 'village_chandrakona', name: 'Chandrakona Village', desc: 'Far West Border • Bazaar Plaza, Masjid & Pond', x: -3000, z: -550, color: '#c084fc', accent: 0x9333ea, wall: 0xf3e8ff },
+
+  // SW Greenbelt (4)
+  { id: 'village_greenvalley', name: 'Greenvalley Village', desc: 'SW Lakeside • Orchard, Masjid, Market & Pukur', x: -1450, z: 1450, color: '#06b6d4', accent: 0x0284c7, wall: 0xbae6fd },
+  { id: 'village_nilphamari', name: 'Nilphamari Village', desc: 'SW Agricultural Hub • Indigo Haat, School & Clinic', x: -2150, z: 1450, color: '#60a5fa', accent: 0x2563eb, wall: 0xdbeafe },
+  { id: 'village_madhabpur', name: 'Madhabpur Village', desc: 'South Meadows • Tea Garden, Masjid & Cottages', x: -1450, z: 2250, color: '#818cf8', accent: 0x4f46e5, wall: 0xe0e7ff },
+  { id: 'village_barishal_char', name: 'Barishal Char Village', desc: 'Deep SW Delta • River Farms, Grand Pukur & Bazar', x: -2150, z: 2250, color: '#22d3ee', accent: 0x0891b2, wall: 0xcffafe },
+
+  // Deep South Coastal Sector (2)
+  { id: 'village_chandipur', name: 'Chandipur Village', desc: 'South Coast • Fishing Harbor, Bazar & Clinic', x: 320, z: 1750, color: '#f472b6', accent: 0xdb2777, wall: 0xfbcfe8 },
+  { id: 'village_sagarpara', name: 'Sagarpara Village', desc: 'Far South Beach • Coconut Grove, Masjid & Pukur', x: 320, z: 2650, color: '#fb7185', accent: 0xe11d48, wall: 0xffe4e6 }
 ];
 
 export const LOCATIONS = [
@@ -194,15 +218,15 @@ export function getTerrainHeight(x, z) {
     hillH = hillH * (1 - rMosque.blend) + Math.max(hillH, rMosque.rampTarget) * rMosque.blend;
   }
 
-  // Scenic rolling green mountain rim beyond the countryside & 5 villages
-  if (x < -2750 || z < -2650 || z > 2850) {
+  // Scenic rolling green mountain rim beyond the 20 villages & outer highways
+  if (x < -3650 || z < -3650 || z > 3650) {
     const edgeFactor = Math.max(
-      x < -2750 ? smoothstep(-2750, -3200, x) : 0,
-      z < -2650 ? smoothstep(-2650, -3100, z) : 0,
-      z > 2850 ? smoothstep(2850, 3300, z) : 0
+      x < -3650 ? smoothstep(-3650, -4200, x) : 0,
+      z < -3650 ? smoothstep(-3650, -4200, z) : 0,
+      z > 3650 ? smoothstep(3650, 4200, z) : 0
     );
     const wave = (Math.sin(x * 0.008) * Math.cos(z * 0.008) + 1) * 0.5;
-    hillH = Math.max(hillH, edgeFactor * (14 + wave * 28));
+    hillH = Math.max(hillH, edgeFactor * (14 + wave * 30));
   }
 
   // Golden Beach slope into the ocean on the east side
@@ -232,13 +256,13 @@ export function getZoneName(x, z) {
   if (x > -440 && x < -335 && z > -275 && z < 15) return 'ZITU RESIDENTIAL SUBURB';
   if (z > 975 && z < 1045 && x > -300 && x < 445) return 'PALM MARINA VILLAS';
   for (const v of VILLAGES) {
-    if (Math.hypot(x - v.x, z - v.z) < 125) return v.name.toUpperCase();
+    if (Math.hypot(x - v.x, z - v.z) < 185) return v.name.toUpperCase();
   }
   if (x > BEACH_X) return 'GOLDEN BEACH';
   if (x > 910 && x <= BEACH_X) return 'COASTAL HIGHWAY';
   if (x < -360 && z > 100 && z < 440) return 'ZITU INTL AIRPORT';
   if (x > -580 && x < 910 && z > -650 && z < 970) return 'DOWNTOWN ZITU CITY';
-  if (x < -2700 || z < -2600 || z > 2800) return 'OUTER HIGHLANDS';
+  if (x < -3600 || z < -3600 || z > 3600) return 'OUTER HIGHLANDS';
   return 'ZITU COUNTRYSIDE';
 }
 
@@ -263,6 +287,7 @@ export class OpenWorld {
     this.buildingRects = [];
     this._treeGrid = new Map();
     this._treeClearZones = [];
+    this._treeExcludeRects = [];
 
     this._shared = {
       palmTrunkMat: new THREE.MeshStandardMaterial({ color: 0x7c4d2b, roughness: 0.9 }),
@@ -374,15 +399,15 @@ export class OpenWorld {
         puff.position.set((p - 2) * 11, (p % 2) * 2.5, ((p * 3) % 5 - 2) * 3);
         cg.add(puff);
       }
-      cg.position.set(-2800 + (i % 10) * 620, 125 + (i % 4) * 22, -2600 + Math.floor(i / 10) * 1650);
+      cg.position.set(-3800 + (i % 10) * 840, 125 + (i % 4) * 22, -3400 + Math.floor(i / 10) * 2200);
       this.scene.add(cg);
       this.clouds.push({ mesh: cg, speed: 2.2 + (i % 3) * 0.8 });
     }
   }
 
   _buildTerrain() {
-    const size = 8600;
-    const segs = 210;
+    const size = 10800;
+    const segs = 220;
     const geo = new THREE.PlaneGeometry(size, size, segs, segs);
     geo.rotateX(-Math.PI / 2);
 
@@ -431,8 +456,8 @@ export class OpenWorld {
   }
 
   _buildOceanAndBeach() {
-    this.waterBump = createWaterBumpTexture(80, 200);
-    const oceanGeo = new THREE.PlaneGeometry(3000, 8600, 32, 80);
+    this.waterBump = createWaterBumpTexture(80, 240);
+    const oceanGeo = new THREE.PlaneGeometry(3500, 10800, 32, 90);
     oceanGeo.rotateX(-Math.PI / 2);
     const oceanMat = new THREE.MeshStandardMaterial({
       color: 0x0688c4,
@@ -444,12 +469,12 @@ export class OpenWorld {
       opacity: 0.86
     });
     this.waterMesh = new THREE.Mesh(oceanGeo, oceanMat);
-    this.waterMesh.position.set(OCEAN_X + 1490, -0.45, 0);
+    this.waterMesh.position.set(OCEAN_X + 1740, -0.45, 0);
     this.waterMesh.receiveShadow = true;
     this.scene.add(this.waterMesh);
 
     const foam = new THREE.Mesh(
-      new THREE.PlaneGeometry(8, 8600),
+      new THREE.PlaneGeometry(8, 10800),
       new THREE.MeshBasicMaterial({ color: 0xe0f7ff, transparent: true, opacity: 0.45 })
     );
     foam.rotation.x = -Math.PI / 2;
@@ -595,24 +620,33 @@ export class OpenWorld {
     addRoadSegment(-354, -160, 56, 12, true);
     addRoadSegment(-354, 0, 56, 12, true);
 
-    // 5 Long Intercity Countryside Highways connecting to the 5 Far Villages
-    // 1) Sundarpur NW Highway: X=-160 (-648..-1450) then Z=-1450 (-160..-1550)
-    addRoadSegment(-160, -1054, 14, 812, false);
-    addRoadSegment(-860, -1450, 1412, 14, true);
-    // 2) Shonargram North Highway: X=480 (-648..-2050)
-    addRoadSegment(480, -1354, 14, 1412, false);
-    // 3) Modhupur West Highway: Z=480 (-560..-2150)
-    addRoadSegment(-1360, 480, 1612, 14, true);
-    // 4) Greenvalley SW Highway: X=-560 (960..2050) then Z=2050 (-560..-1550)
-    addRoadSegment(-560, 1510, 14, 1100, false);
-    addRoadSegment(-1060, 2050, 1012, 14, true);
-    // 5) Chandipur South Coastal Highway: X=320 (975..2350)
-    addRoadSegment(320, 1665, 14, 1390, false);
+    // Interconnected Rural Highway Grid linking Zitu City to all 20 Big Villages
+    // 1) NW Spur X=-160 (-640..-2200 -> Rajbari) & EW Valley Express Z=-1350 (-160..-2600 -> Sundarpur, Nabinagar, Padmapur)
+    addRoadSegment(-160, -1420, 14, 1576, false);
+    addRoadSegment(-1380, -1350, 2452, 14, true);
+    // 2) North Highland Express X=480 (-640..-3160 -> Shonargram, Anandapur, Bishnupur)
+    addRoadSegment(480, -1900, 14, 2536, false);
+    // 3) Northern Horizon Express Z=-2200 (-2310..640 -> Kaliganj, Rupnagar, Rajbari, Anandapur) & Rupnagar Link X=-1350
+    addRoadSegment(-835, -2200, 2950, 14, true);
+    addRoadSegment(-1350, -1855, 14, 1016, false);
+    // 4) Great Western Trunk Highway X=-2150 (-2360..2410 -> Kaliganj, Jamalpur, Krishnapur, Nilphamari, Barishal Char)
+    addRoadSegment(-2150, 25, 14, 4770, false);
+    // 5) Deep West EW Arterial Z=480 (-560..-3160 -> Modhupur, Krishnapur, Lalpur) + Lalpur/Chandrakona Loop
+    addRoadSegment(-1860, 480, 2612, 14, true);
+    addRoadSegment(-3000, -35, 14, 1360, false);
+    addRoadSegment(-2655, -550, 1016, 14, true);
+    // 6) SW Greenbelt Highways: X=-560 (960..2250), Z=1450 (-560..-2310), Z=2250 (-560..-2310), X=-1450 (1450..2410)
+    addRoadSegment(-560, 1605, 14, 1304, false);
+    addRoadSegment(-1435, 1450, 1762, 14, true);
+    addRoadSegment(-1435, 2250, 1762, 14, true);
+    addRoadSegment(-1450, 1930, 14, 970, false);
+    // 7) Deep South Coastal Highway: X=320 (960..2810 -> Chandipur, Sagarpara)
+    addRoadSegment(320, 1885, 14, 1860, false);
 
-    // Village Crossroads inside each of the 5 Villages
+    // Big 320m Crossroads inside each of the 20 Expanded Villages
     for (const v of VILLAGES) {
-      addRoadSegment(v.x, v.z, 156, 12, true);
-      addRoadSegment(v.x, v.z, 12, 156, false);
+      addRoadSegment(v.x, v.z, 320, 14, true);
+      addRoadSegment(v.x, v.z, 14, 320, false);
     }
 
     // Batch all ~1,850 road dashes into just 2 GPU InstancedMesh draw calls
@@ -1820,157 +1854,345 @@ export class OpenWorld {
     const whiteTrim = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.4 });
     const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b83a, metalness: 0.88, roughness: 0.2 });
     const emeraldMat = new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.35 });
+    const mosqueWallMat = new THREE.MeshStandardMaterial({ color: 0xedd9b8, roughness: 0.35 });
     const brickMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.65 });
     const tealMat = new THREE.MeshStandardMaterial({ color: 0x0e7490, roughness: 0.4 });
     const redMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 });
     const winMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.12, metalness: 0.8, emissive: 0xfde68a, emissiveIntensity: 0.3 });
-    const roofPal = [0x9a3412, 0x1e3a8a, 0x065f46, 0x7c2d12, 0x334155];
-    const stallColors = [0xdc2626, 0x059669, 0xd97706, 0x0284c7];
+    const bazPadMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 });
+    const courtMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.72 });
+    const pondWaterMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.1, metalness: 0.3, bumpMap: this.waterBump, bumpScale: 0.12 });
+    const hayMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.85 });
+    const cropMats = [
+      new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.9 }),
+      new THREE.MeshStandardMaterial({ color: 0x84cc16, roughness: 0.9 }),
+      new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.9 })
+    ];
+    const sharedWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72 });
+    const gateAccentMats = new Map();
+    const roofPal = [0x9a3412, 0x1e3a8a, 0x065f46, 0x7c2d12, 0x334155, 0xb45309];
+    const stallColors = [0xdc2626, 0x059669, 0xd97706, 0x0284c7, 0x9333ea, 0x16a34a, 0xe11d48, 0x0d9488];
+
+    // Shared geometries across all 20 sprawling 320x320 villages (minimizes GPU buffers)
+    const gatePillarGeo = new THREE.BoxGeometry(1.8, 9.2, 1.8);
+    const gateBeamGeo = new THREE.BoxGeometry(22.4, 1.8, 1.8);
+    const mPlinthGeo = new THREE.BoxGeometry(32, 0.45, 26);
+    const mHallGeo = new THREE.BoxGeometry(22, 9.2, 18);
+    const mTrimGeo = new THREE.BoxGeometry(22.8, 0.75, 18.8);
+    const mDomeGeo = new THREE.SphereGeometry(6.2, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+    const mSpireGeo = new THREE.CylinderGeometry(0.12, 0.22, 2.8, 8);
+    const minShaftGeo = new THREE.CylinderGeometry(0.85, 1.2, 18, 10);
+    const minCapGeo = new THREE.ConeGeometry(1.15, 3.2, 10);
+    const mDoorGeo = new THREE.BoxGeometry(4.2, 5.2, 0.35);
+    const scPadGeo = new THREE.BoxGeometry(46, 0.16, 34);
+    const scBodyGeo = new THREE.BoxGeometry(34, 7.5, 15);
+    const scRoofGeo = new THREE.BoxGeometry(35.6, 0.75, 16.4);
+    const scWinGeo = new THREE.BoxGeometry(28, 2.1, 15.2);
+    const scCourtGeo = new THREE.BoxGeometry(32, 0.18, 14);
+    const clPadGeo = new THREE.BoxGeometry(32, 0.16, 26);
+    const clBodyGeo = new THREE.BoxGeometry(22, 6.4, 14);
+    const clRoofGeo = new THREE.BoxGeometry(23.2, 0.65, 15.2);
+    const clCrossVGeo = new THREE.BoxGeometry(0.95, 2.9, 0.35);
+    const clCrossHGeo = new THREE.BoxGeometry(2.9, 0.95, 0.35);
+    const bazPadGeo = new THREE.BoxGeometry(62, 0.18, 48);
+    const pondBankGeo = new THREE.BoxGeometry(54, 0.38, 38);
+    const pondWaterGeo = new THREE.BoxGeometry(48, 0.42, 32);
+    const cropBigGeo = new THREE.BoxGeometry(48, 0.25, 42);
+
+    const cottageInstances = [];
+    const stallInstances = [];
+    const hayInstances = [];
+    const lampInstances = [];
 
     VILLAGES.forEach((v, vIdx) => {
       const vg = new THREE.Group();
       vg.position.set(v.x, 0, v.z);
-      this._treeClearZones.push({ x: v.x, z: v.z, r: 96 });
+      this._treeClearZones.push({ x: v.x, z: v.z, r: 175 });
 
-      // 1. Welcome Gate & Village Sign
-      const gateL = new THREE.Mesh(new THREE.BoxGeometry(1.4, 7.5, 1.4), brickMat);
-      gateL.position.set(-8.5, 3.75, 68);
-      const gateR = gateL.clone();
-      gateR.position.x = 8.5;
-      const gateBeam = new THREE.Mesh(new THREE.BoxGeometry(19, 1.6, 1.6), new THREE.MeshStandardMaterial({ color: v.accent, roughness: 0.4 }));
-      gateBeam.position.set(0, 8.2, 68);
+      if (!gateAccentMats.has(v.accent)) {
+        gateAccentMats.set(v.accent, new THREE.MeshStandardMaterial({ color: v.accent, roughness: 0.4 }));
+      }
+      const gateBeamMat = gateAccentMats.get(v.accent);
+
+      // 1. Grand Welcome Archway & Village Sign (South Entrance z = +142, clear of road x = ±7)
+      const gateL = new THREE.Mesh(gatePillarGeo, brickMat);
+      gateL.position.set(-10.2, 4.6, 142);
+      const gateR = new THREE.Mesh(gatePillarGeo, brickMat);
+      gateR.position.set(10.2, 4.6, 142);
+      const gateBeam = new THREE.Mesh(gateBeamGeo, gateBeamMat);
+      gateBeam.position.set(0, 9.8, 142);
       const sign = this._makeSignSprite(v.name.toUpperCase(), v.color);
-      sign.scale.set(13, 3.0, 1);
-      sign.position.set(0, 11.4, 68);
+      sign.scale.set(18, 4.2, 1);
+      sign.position.set(0, 14.0, 142);
       vg.add(gateL, gateR, gateBeam, sign);
+      this._addCollider(v.x - 10.2, v.z + 142, 2.0, 2.0, 10);
+      this._addCollider(v.x + 10.2, v.z + 142, 2.0, 2.0, 10);
 
-      // 2. Village Mosque (Grameen Masjid) in NW Quadrant (-38, -36)
+      // 2. Grand Village Mosque (Grameen Masjid) in NW Quadrant (-62, -58)
       const mg = new THREE.Group();
-      mg.position.set(-38, 0, -36);
-      const mPlinth = new THREE.Mesh(new THREE.BoxGeometry(24, 0.4, 22), stoneMat);
-      mPlinth.position.y = 0.2;
-      const mHall = new THREE.Mesh(new THREE.BoxGeometry(16, 7.5, 14), new THREE.MeshStandardMaterial({ color: 0xedd9b8, roughness: 0.35 }));
-      mHall.position.set(0, 4.1, -1);
+      mg.position.set(-62, 0, -58);
+      const mPlinth = new THREE.Mesh(mPlinthGeo, stoneMat);
+      mPlinth.position.y = 0.22;
+      const mHall = new THREE.Mesh(mHallGeo, mosqueWallMat);
+      mHall.position.set(0, 4.8, -1);
       mHall.castShadow = true;
-      const mTrim = new THREE.Mesh(new THREE.BoxGeometry(16.6, 0.7, 14.6), emeraldMat);
-      mTrim.position.set(0, 8.0, -1);
-      const mDome = new THREE.Mesh(new THREE.SphereGeometry(4.6, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), emeraldMat);
-      mDome.position.set(0, 8.3, -1);
-      const mSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.18, 2.2, 8), goldMat);
-      mSpire.position.set(0, 13.8, -1);
-      const minShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 1.05, 15, 10), stoneMat);
-      minShaft.position.set(9.2, 7.5, 5.5);
-      const minCap = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.8, 10), goldMat);
-      minCap.position.set(9.2, 16.2, 5.5);
-      const mDoor = new THREE.Mesh(new THREE.BoxGeometry(3.4, 4.4, 0.35), emeraldMat);
-      mDoor.position.set(0, 2.5, 6.05);
+      const mTrim = new THREE.Mesh(mTrimGeo, emeraldMat);
+      mTrim.position.set(0, 9.6, -1);
+      const mDome = new THREE.Mesh(mDomeGeo, emeraldMat);
+      mDome.position.set(0, 9.95, -1);
+      const mSpire = new THREE.Mesh(mSpireGeo, goldMat);
+      mSpire.position.set(0, 17.2, -1);
+      const minShaft = new THREE.Mesh(minShaftGeo, stoneMat);
+      minShaft.position.set(13.2, 9.0, 7.5);
+      const minCap = new THREE.Mesh(minCapGeo, goldMat);
+      minCap.position.set(13.2, 19.6, 7.5);
+      const mDoor = new THREE.Mesh(mDoorGeo, emeraldMat);
+      mDoor.position.set(0, 2.9, 8.05);
       const mSign = this._makeSignSprite('VILLAGE MASJID', '#34d399');
-      mSign.scale.set(7.5, 1.9, 1);
-      mSign.position.set(0, 11.2, 6.5);
+      mSign.scale.set(9.5, 2.3, 1);
+      mSign.position.set(0, 14.2, 8.6);
       mg.add(mPlinth, mHall, mTrim, mDome, mSpire, minShaft, minCap, mDoor, mSign);
       vg.add(mg);
-      this._addCollider(v.x - 38, v.z - 37, 17, 15, 12);
-      this.buildingRects.push({ x: v.x - 38, z: v.z - 37, w: 17, d: 15 });
+      this._addCollider(v.x - 62, v.z - 59, 23, 19, 14);
+      this.buildingRects.push({ x: v.x - 62, z: v.z - 59, w: 32, d: 26 });
 
-      // 3. Village Primary School & Clinic in NE Quadrant (+38, -38)
-      const scBody = new THREE.Mesh(new THREE.BoxGeometry(20, 6.5, 11), brickMat);
-      scBody.position.set(34, 3.25, -42);
+      // 3. Full Village School Campus (+54, -52) & Health Clinic Complex (+116, -46) in NE Quadrant
+      const scPad = new THREE.Mesh(scPadGeo, stoneMat);
+      scPad.position.set(54, 0.08, -52);
+      const scBody = new THREE.Mesh(scBodyGeo, brickMat);
+      scBody.position.set(54, 3.75, -58);
       scBody.castShadow = true;
-      const scRoof = new THREE.Mesh(new THREE.BoxGeometry(21.4, 0.7, 12.2), whiteTrim);
-      scRoof.position.set(34, 6.8, -42);
-      const scWin = new THREE.Mesh(new THREE.BoxGeometry(16, 1.8, 11.2), winMat);
-      scWin.position.set(34, 3.6, -42);
+      const scRoof = new THREE.Mesh(scRoofGeo, whiteTrim);
+      scRoof.position.set(54, 7.85, -58);
+      const scWin = new THREE.Mesh(scWinGeo, winMat);
+      scWin.position.set(54, 4.1, -58);
+      const scCourt = new THREE.Mesh(scCourtGeo, courtMat);
+      scCourt.position.set(54, 0.14, -41);
       const scSign = this._makeSignSprite('PRIMARY SCHOOL', '#fbbf24');
-      scSign.scale.set(7.4, 1.8, 1);
-      scSign.position.set(34, 9.4, -36);
-      vg.add(scBody, scRoof, scWin, scSign);
-      this._addCollider(v.x + 34, v.z - 42, 20, 11, 9);
-      this.buildingRects.push({ x: v.x + 34, z: v.z - 42, w: 20, d: 11 });
+      scSign.scale.set(9.8, 2.4, 1);
+      scSign.position.set(54, 10.8, -50);
+      vg.add(scPad, scBody, scRoof, scWin, scCourt, scSign);
+      this._addCollider(v.x + 54, v.z - 58, 34, 15, 10);
+      this.buildingRects.push({ x: v.x + 54, z: v.z - 58, w: 36, d: 17 });
+      this._treeExcludeRects.push({ x: v.x + 54, z: v.z - 52, w: 50, d: 38 });
 
-      const clBody = new THREE.Mesh(new THREE.BoxGeometry(14, 5.4, 10), tealMat);
-      clBody.position.set(55, 2.7, -32);
+      const clPad = new THREE.Mesh(clPadGeo, stoneMat);
+      clPad.position.set(116, 0.08, -46);
+      const clBody = new THREE.Mesh(clBodyGeo, tealMat);
+      clBody.position.set(116, 3.2, -48);
       clBody.castShadow = true;
-      const clRoof = new THREE.Mesh(new THREE.BoxGeometry(14.8, 0.6, 10.8), whiteTrim);
-      clRoof.position.set(55, 5.7, -32);
-      const clCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.4, 0.3), redMat);
-      clCrossV.position.set(55, 3.6, -26.9);
-      const clCrossH = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.8, 0.3), redMat);
-      clCrossH.position.set(55, 3.6, -26.9);
-      const clSign = this._makeSignSprite('CLINIC', '#f87171');
-      clSign.scale.set(5.4, 1.5, 1);
-      clSign.position.set(55, 8.2, -27);
-      vg.add(clBody, clRoof, clCrossV, clCrossH, clSign);
-      this._addCollider(v.x + 55, v.z - 32, 14, 10, 8);
-      this.buildingRects.push({ x: v.x + 55, z: v.z - 32, w: 14, d: 10 });
+      const clRoof = new THREE.Mesh(clRoofGeo, whiteTrim);
+      clRoof.position.set(116, 6.7, -48);
+      const clCrossV = new THREE.Mesh(clCrossVGeo, redMat);
+      clCrossV.position.set(116, 4.2, -40.85);
+      const clCrossH = new THREE.Mesh(clCrossHGeo, redMat);
+      clCrossH.position.set(116, 4.2, -40.85);
+      const clSign = this._makeSignSprite('HEALTH CLINIC', '#f87171');
+      clSign.scale.set(7.6, 1.9, 1);
+      clSign.position.set(116, 9.5, -41);
+      vg.add(clPad, clBody, clRoof, clCrossV, clCrossH, clSign);
+      this._addCollider(v.x + 116, v.z - 48, 22, 14, 9);
+      this.buildingRects.push({ x: v.x + 116, z: v.z - 48, w: 26, d: 18 });
+      this._treeExcludeRects.push({ x: v.x + 116, z: v.z - 46, w: 36, d: 30 });
 
-      // 4. Village Haat Bazar (Market Square + 4 Colorful Stalls) in SW Quadrant (-40, +36)
-      const bazPad = new THREE.Mesh(new THREE.BoxGeometry(34, 0.16, 28), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 }));
-      bazPad.position.set(-40, 0.08, 36);
+      // 4. Grand Haat Bazar Plaza (-62, +56) with 8 Colorful Stalls in SW Quadrant
+      const bazPad = new THREE.Mesh(bazPadGeo, bazPadMat);
+      bazPad.position.set(-62, 0.09, 56);
       const bazSign = this._makeSignSprite('HAAT BAZAR', '#fb923c');
-      bazSign.scale.set(7.5, 1.9, 1);
-      bazSign.position.set(-40, 8.2, 22);
+      bazSign.scale.set(10.2, 2.5, 1);
+      bazSign.position.set(-62, 10.2, 32);
       vg.add(bazPad, bazSign);
-      for (let si = 0; si < 4; si++) {
-        const sx = -49 + (si % 2) * 18;
-        const sz = 29 + Math.floor(si / 2) * 14;
-        const canopy = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.45, 5.5), new THREE.MeshStandardMaterial({ color: stallColors[si], roughness: 0.6 }));
-        canopy.position.set(sx, 3.5, sz);
-        canopy.castShadow = true;
-        const counter = new THREE.Mesh(new THREE.BoxGeometry(8.2, 1.3, 2.2), woodMat);
-        counter.position.set(sx, 0.65, sz);
-        vg.add(canopy, counter);
-        this._addCollider(v.x + sx, v.z + sz, 8.4, 2.6, 5);
+      this._treeExcludeRects.push({ x: v.x - 62, z: v.z + 56, w: 68, d: 54 });
+
+      for (let row = 0; row < 2; row++) {
+        const sz = row === 0 ? 44 : 66;
+        for (let col = 0; col < 4; col++) {
+          const sx = -82 + col * 14;
+          const si = row * 4 + col;
+          stallInstances.push({
+            x: v.x + sx,
+            z: v.z + sz,
+            color: stallColors[(si + vIdx) % stallColors.length]
+          });
+          this._addCollider(v.x + sx, v.z + sz, 8.6, 2.6, 5);
+        }
       }
 
-      // 5. Shimmering Village Pond (Pukur) & Rice/Crop Farm Plots
-      const pondBank = new THREE.Mesh(new THREE.BoxGeometry(28, 0.35, 22), stoneMat);
-      pondBank.position.set(-40, 0.12, 68);
-      const pondWater = new THREE.Mesh(
-        new THREE.BoxGeometry(24, 0.38, 18),
-        new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.1, metalness: 0.3, bumpMap: this.waterBump, bumpScale: 0.12 })
-      );
-      pondWater.position.set(-40, 0.18, 68);
-      vg.add(pondBank, pondWater);
+      // 5. Grand Village Pond (Pukur) in SW Quadrant (-64, +122)
+      const pondBank = new THREE.Mesh(pondBankGeo, stoneMat);
+      pondBank.position.set(-64, 0.14, 122);
+      const pondWater = new THREE.Mesh(pondWaterGeo, pondWaterMat);
+      pondWater.position.set(-64, 0.21, 122);
+      const pondSign = this._makeSignSprite('VILLAGE PUKUR', '#38bdf8');
+      pondSign.scale.set(8.2, 2.0, 1);
+      pondSign.position.set(-64, 7.6, 103);
+      vg.add(pondBank, pondWater, pondSign);
+      this._treeExcludeRects.push({ x: v.x - 64, z: v.z + 122, w: 58, d: 42 });
 
-      for (const [fx, fz, col] of [[-74, -64, 0x65a30d], [74, -64, 0x84cc16], [74, 68, 0xeab308]]) {
-        const crop = new THREE.Mesh(new THREE.BoxGeometry(26, 0.25, 22), new THREE.MeshStandardMaterial({ color: col, roughness: 0.9 }));
-        crop.position.set(fx, 0.1, fz);
-        const hay = new THREE.Mesh(new THREE.ConeGeometry(2.6, 3.2, 10), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.85 }));
-        hay.position.set(fx - 7, 1.7, fz + 6);
-        vg.add(crop, hay);
-      }
-
-      // 6. 6 Village Cottages per Village (30 Rural Homes!)
-      const houseSpots = [
-        [28, 28, Math.PI], [52, 28, Math.PI],
-        [28, 52, Math.PI], [52, 52, Math.PI],
-        [-68, -22, Math.PI / 2], [72, 16, -Math.PI / 2]
+      // 6. Expansive Rice, Mustard & Vegetable Crop Estates across Quadrants + Haystacks
+      const cropSpecs = [
+        [-124, -52, 0],
+        [-124, -114, 1],
+        [116, -112, 2],
+        [-126, 56, 0],
+        [118, 62, 1]
       ];
-      houseSpots.forEach(([hx, hz, hyaw], hi) => {
-        const wallM = new THREE.MeshStandardMaterial({ color: hi % 2 === 0 ? v.wall : 0xfef3c7, roughness: 0.72 });
-        const roofM = new THREE.MeshStandardMaterial({ color: roofPal[(vIdx + hi) % roofPal.length], roughness: 0.7 });
-        const body = new THREE.Mesh(new THREE.BoxGeometry(10.5, 4.4, 8.5), wallM);
-        body.position.set(hx, 2.2, hz);
-        body.castShadow = true;
-        const roof = new THREE.Mesh(new THREE.ConeGeometry(7.8, 2.8, 4), roofM);
-        roof.rotation.y = Math.PI / 4;
-        roof.scale.set(1.06, 1, 0.88);
-        roof.position.set(hx, 5.8, hz);
-        const door = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.7, 0.25), woodMat);
-        door.position.set(hx, 1.35, hz + (Math.cos(hyaw) >= 0 ? 4.3 : -4.3));
-        vg.add(body, roof, door);
-        this._addCollider(v.x + hx, v.z + hz, 10.5, 8.5, 7);
-        this.buildingRects.push({ x: v.x + hx, z: v.z + hz, w: 10.5, d: 8.5 });
+      cropSpecs.forEach(([fx, fz, mIdx]) => {
+        const crop = new THREE.Mesh(cropBigGeo, cropMats[mIdx]);
+        crop.position.set(fx, 0.1, fz);
+        vg.add(crop);
+        this._treeExcludeRects.push({ x: v.x + fx, z: v.z + fz, w: 52, d: 46 });
+        hayInstances.push({ x: v.x + fx - 13, z: v.z + fz + 10 });
+        if (mIdx !== 0) hayInstances.push({ x: v.x + fx + 12, z: v.z + fz - 10 });
       });
 
-      // Village Crossroads Lamps
-      for (const [lx, lz] of [[-11, -24], [11, 24], [-28, 11], [28, -11]]) {
-        this._addStreetLamp(v.x + lx, 0, v.z + lz);
+      // 7. 12 Spacious Village Cottages per Village (240 Batched Rural Homes!)
+      const houseSpots = [
+        [-38, -110, 0], [-64, -110, 0], [-86, -110, 0],
+        [34, -110, 0], [56, -110, 0], [76, -110, 0],
+        [-122, 110, 0], [-122, 134, 0],
+        [38, 42, Math.PI], [68, 42, Math.PI],
+        [38, 72, Math.PI], [68, 72, Math.PI]
+      ];
+      houseSpots.forEach(([hx, hz, hyaw], hi) => {
+        cottageInstances.push({
+          x: v.x + hx,
+          z: v.z + hz,
+          yaw: hyaw,
+          wallColor: hi % 2 === 0 ? v.wall : 0xfef3c7,
+          roofColor: roofPal[(vIdx + hi) % roofPal.length]
+        });
+        this._addCollider(v.x + hx, v.z + hz, 12.2, 9.6, 7.5);
+        this.buildingRects.push({ x: v.x + hx, z: v.z + hz, w: 12.2, d: 9.6 });
+      });
+
+      // Collect Crossroads & Entrance Lamps for Instanced Rendering
+      for (const [lx, lz, rot] of [
+        [-11, -28, 0], [11, 28, Math.PI],
+        [-28, 11, -Math.PI / 2], [28, -11, Math.PI / 2],
+        [-12, 112, 0], [12, 112, Math.PI]
+      ]) {
+        lampInstances.push({ x: v.x + lx, z: v.z + lz, rot });
       }
 
       this.scene.add(vg);
     });
+
+    const dummy = new THREE.Object3D();
+    const tmpCol = new THREE.Color();
+
+    // Batch all 240 Cottages into 3 InstancedMeshes
+    if (cottageInstances.length > 0) {
+      const bodyInst = new THREE.InstancedMesh(new THREE.BoxGeometry(12.2, 5.0, 9.6), sharedWhiteMat, cottageInstances.length);
+      const roofInst = new THREE.InstancedMesh(new THREE.ConeGeometry(8.8, 3.2, 4), sharedWhiteMat, cottageInstances.length);
+      const doorInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.7, 3.0, 0.28), woodMat, cottageInstances.length);
+
+      cottageInstances.forEach((c, i) => {
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.position.set(c.x, 2.5, c.z);
+        dummy.updateMatrix();
+        bodyInst.setMatrixAt(i, dummy.matrix);
+        tmpCol.setHex(c.wallColor);
+        bodyInst.setColorAt(i, tmpCol);
+
+        dummy.rotation.set(0, Math.PI / 4, 0);
+        dummy.scale.set(1.08, 1, 0.88);
+        dummy.position.set(c.x, 6.5, c.z);
+        dummy.updateMatrix();
+        roofInst.setMatrixAt(i, dummy.matrix);
+        tmpCol.setHex(c.roofColor);
+        roofInst.setColorAt(i, tmpCol);
+
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.position.set(c.x, 1.5, c.z + (Math.cos(c.yaw) >= 0 ? 4.85 : -4.85));
+        dummy.updateMatrix();
+        doorInst.setMatrixAt(i, dummy.matrix);
+      });
+
+      for (const im of [bodyInst, roofInst, doorInst]) {
+        im.instanceMatrix.needsUpdate = true;
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        im.frustumCulled = false;
+        this.scene.add(im);
+      }
+    }
+
+    // Batch all 160 Haat Bazar Stalls into 2 InstancedMeshes
+    if (stallInstances.length > 0) {
+      const canopyInst = new THREE.InstancedMesh(new THREE.BoxGeometry(10.2, 0.48, 5.8), sharedWhiteMat, stallInstances.length);
+      const counterInst = new THREE.InstancedMesh(new THREE.BoxGeometry(8.4, 1.35, 2.3), woodMat, stallInstances.length);
+
+      stallInstances.forEach((s, i) => {
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.position.set(s.x, 3.6, s.z);
+        dummy.updateMatrix();
+        canopyInst.setMatrixAt(i, dummy.matrix);
+        tmpCol.setHex(s.color);
+        canopyInst.setColorAt(i, tmpCol);
+
+        dummy.position.set(s.x, 0.68, s.z);
+        dummy.updateMatrix();
+        counterInst.setMatrixAt(i, dummy.matrix);
+      });
+
+      for (const im of [canopyInst, counterInst]) {
+        im.instanceMatrix.needsUpdate = true;
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        im.frustumCulled = false;
+        this.scene.add(im);
+      }
+    }
+
+    // Batch all Village Haystacks into 1 InstancedMesh
+    if (hayInstances.length > 0) {
+      const hayInst = new THREE.InstancedMesh(new THREE.ConeGeometry(3.0, 3.8, 9), hayMat, hayInstances.length);
+      hayInstances.forEach((h, i) => {
+        dummy.rotation.set(0, (i * 0.7) % (Math.PI * 2), 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.position.set(h.x, 1.9, h.z);
+        dummy.updateMatrix();
+        hayInst.setMatrixAt(i, dummy.matrix);
+      });
+      hayInst.instanceMatrix.needsUpdate = true;
+      hayInst.frustumCulled = false;
+      this.scene.add(hayInst);
+    }
+
+    // Batch all 120 Village Streetlamps into 3 InstancedMeshes
+    if (lampInstances.length > 0) {
+      const sPool = this._shared;
+      const poleInst = new THREE.InstancedMesh(sPool.lampPoleGeo, sPool.lampPoleMat, lampInstances.length);
+      const armInst = new THREE.InstancedMesh(sPool.lampArmGeo, sPool.lampPoleMat, lampInstances.length);
+      const bulbInst = new THREE.InstancedMesh(sPool.lampHeadGeo, sPool.lampBulbMat, lampInstances.length);
+
+      lampInstances.forEach((l, i) => {
+        dummy.rotation.set(0, l.rot, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.position.set(l.x, 3.1, l.z);
+        dummy.updateMatrix();
+        poleInst.setMatrixAt(i, dummy.matrix);
+
+        const ox = Math.cos(l.rot);
+        const oz = -Math.sin(l.rot);
+        dummy.position.set(l.x + ox * 0.65, 6.1, l.z + oz * 0.65);
+        dummy.updateMatrix();
+        armInst.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(l.x + ox * 1.25, 5.98, l.z + oz * 1.25);
+        dummy.updateMatrix();
+        bulbInst.setMatrixAt(i, dummy.matrix);
+      });
+
+      for (const im of [poleInst, armInst, bulbInst]) {
+        im.instanceMatrix.needsUpdate = true;
+        im.frustumCulled = false;
+        this.scene.add(im);
+      }
+    }
   }
 
   _isSpotClearForTree(x, z) {
@@ -1980,6 +2202,9 @@ export class OpenWorld {
     if (x > -525 && x < -410 && z > 105 && z < 415) return false; // Airport
     for (const cz of this._treeClearZones) {
       if (Math.hypot(x - cz.x, z - cz.z) < cz.r * 0.45) return false;
+    }
+    for (const er of this._treeExcludeRects) {
+      if (Math.abs(x - er.x) < er.w / 2 + 3.0 && Math.abs(z - er.z) < er.d / 2 + 3.0) return false;
     }
     for (const r of this.roadRects) {
       if (Math.abs(x - r.x) < r.w / 2 + 4.2 && Math.abs(z - r.z) < r.l / 2 + 4.2) return false;
@@ -1995,74 +2220,84 @@ export class OpenWorld {
     const palmTrees = [];
 
     const tryAddShade = (x, z, scale = 1.0) => {
-      if (x < -3400 || x > BEACH_X - 8 || z < -3400 || z > 3400) return;
+      if (x < -4300 || x > BEACH_X - 8 || z < -4300 || z > 4300) return;
       if (this._isSpotClearForTree(x, z)) {
         shadeTrees.push({ x, z, y: getTerrainHeight(x, z), scale });
       }
     };
     const tryAddPalm = (x, z, scale = 1.0) => {
-      if (x < -3400 || x > BEACH_X + 6 || z < -3400 || z > 3400) return;
+      if (x < -4300 || x > BEACH_X + 6 || z < -4300 || z > 4300) return;
       if (this._isSpotClearForTree(x, z)) {
         palmTrees.push({ x, z, y: getTerrainHeight(x, z), scale });
       }
     };
 
-    // 1. Trees along all 5 Intercity Village Highways (every 48m on both sides)
-    for (let z = -680; z >= -1420; z -= 48) {
+    // 1. Trees lining the 20-Village Intercity Highway Grid
+    for (let z = -680; z >= -2180; z -= 60) {
       tryAddShade(-176, z, 1.15);
-      tryAddPalm(-144, z + 18, 1.1);
+      tryAddPalm(-144, z + 24, 1.1);
     }
-    for (let x = -190; x >= -1440; x -= 48) {
-      tryAddShade(x, -1466, 1.18);
-      tryAddShade(x, -1434, 1.05);
+    for (let x = -200; x >= -2580; x -= 60) {
+      tryAddShade(x, -1366, 1.15);
+      tryAddShade(x, -1334, 1.05);
     }
-    for (let z = -680; z >= -1960; z -= 48) {
+    for (let z = -680; z >= -3120; z -= 60) {
       tryAddShade(464, z, 1.15);
-      tryAddPalm(496, z + 20, 1.15);
+      tryAddPalm(496, z + 24, 1.12);
     }
-    for (let x = -590; x >= -2040; x -= 48) {
+    for (let x = 520; x >= -2280; x -= 64) {
+      tryAddShade(x, -2216, 1.15);
+      tryAddPalm(x, -2184, 1.08);
+    }
+    for (let z = -2280; z <= 2360; z += 68) {
+      tryAddShade(-2166, z, 1.15);
+      tryAddPalm(-2134, z + 26, 1.1);
+    }
+    for (let x = -600; x >= -3120; x -= 60) {
       tryAddShade(x, 464, 1.15);
       tryAddPalm(x, 496, 1.1);
     }
-    for (let z = 990; z <= 2020; z += 48) {
+    for (let z = 990; z <= 2240; z += 60) {
       tryAddShade(-576, z, 1.15);
       tryAddShade(-544, z, 1.1);
     }
-    for (let x = -590; x >= -1440; x -= 48) {
-      tryAddShade(x, 2034, 1.15);
-      tryAddPalm(x, 2066, 1.1);
+    for (let x = -600; x >= -2280; x -= 64) {
+      tryAddShade(x, 1434, 1.12);
+      tryAddPalm(x, 2266, 1.1);
     }
-    for (let z = 1010; z <= 2240; z += 48) {
+    for (let z = 1010; z <= 2780; z += 60) {
       tryAddPalm(304, z, 1.15);
-      tryAddShade(336, z + 22, 1.12);
+      tryAddShade(336, z + 24, 1.12);
     }
 
-    // 2. Dense Village Orchards, Banyan Groves & Palms around each of the 5 Villages
+    // 2. Dense Village Orchards, Banyan Groves & Palms around all 20 Big Villages
     for (const v of VILLAGES) {
-      for (let i = 0; i < 36; i++) {
-        const ang = (i / 36) * Math.PI * 2;
-        const rad = 86 + (i % 4) * 24;
+      for (let i = 0; i < 32; i++) {
+        const ang = (i / 32) * Math.PI * 2;
+        const rad = 172 + (i % 4) * 24;
         const tx = v.x + Math.cos(ang) * rad;
         const tz = v.z + Math.sin(ang) * rad;
         if (i % 3 === 0) tryAddPalm(tx, tz, 1.05 + (i % 3) * 0.14);
         else tryAddShade(tx, tz, 1.0 + (i % 4) * 0.18);
       }
-      // Cozy inner village mango/shade trees near cottages & pond
-      for (const [ox, oz] of [[-18, -16], [18, -16], [-18, 16], [18, 16], [-62, 58], [-22, 72], [44, 72]]) {
-        tryAddShade(v.x + ox, v.z + oz, 1.05);
+      // Lush inner village mango/coconut orchard & community park trees
+      for (const [ox, oz] of [
+        [64, 114], [48, 126], [80, 126], [64, 138],
+        [-22, -126], [16, -126], [-24, 128], [24, 128]
+      ]) {
+        tryAddShade(v.x + ox, v.z + oz, 1.08);
       }
     }
 
-    // 3. Downtown Parkland, Suburbs, Foothills & Vast Countryside Woods (deterministic grid + golden-angle offsets)
-    for (let gx = -2400; gx <= 900; gx += 190) {
-      for (let gz = -2300; gz <= 2500; gz += 190) {
+    // 3. Downtown Parkland, Suburbs, Foothills & Vast Countryside Woods across 9km map
+    for (let gx = -3500; gx <= 900; gx += 220) {
+      for (let gz = -3500; gz <= 3500; gz += 220) {
         const seed = Math.abs(Math.sin(gx * 0.017 + gz * 0.031));
-        const tx = gx + (seed - 0.5) * 95;
-        const tz = gz + (Math.cos(gx * 0.023 - gz * 0.019) * 48);
+        const tx = gx + (seed - 0.5) * 105;
+        const tz = gz + (Math.cos(gx * 0.023 - gz * 0.019) * 52);
         if (seed > 0.62) tryAddPalm(tx, tz, 1.0 + seed * 0.35);
         else tryAddShade(tx, tz, 0.95 + seed * 0.45);
-        // Cluster partner tree nearby for woodland feel
-        if (seed > 0.38) tryAddShade(tx + 14, tz - 11, 0.88 + seed * 0.3);
+        if (seed > 0.44) tryAddShade(tx + 15, tz - 12, 0.88 + seed * 0.3);
       }
     }
 
@@ -2206,12 +2441,14 @@ export class OpenWorld {
       { pts: [[-4, 476], [-4, 32], [-156, 32], [-156, 476]], speed: 10.6, count: 4 },
       { pts: [[-316, 484], [476, 484], [476, 796], [-316, 796]], speed: 11.0, count: 6 },
       { pts: [[484, 324], [796, 324], [796, 956], [484, 956]], speed: 11.2, count: 6 },
-      // 5 Long Rural Intercity Village Highway Loops (Buses, Cargo Trucks, Pickups & Vans!)
-      { pts: [[-163, -640], [-163, -1453], [-1545, -1453], [-1545, -1447], [-157, -1447], [-157, -640]], speed: 14.0, count: 5 },
-      { pts: [[477, -640], [477, -2045], [483, -2045], [483, -640]], speed: 14.5, count: 4 },
-      { pts: [[-560, 477], [-2145, 477], [-2145, 483], [-560, 483]], speed: 14.5, count: 4 },
-      { pts: [[-563, 960], [-563, 2047], [-1545, 2047], [-1545, 2053], [-557, 2053], [-557, 960]], speed: 14.0, count: 5 },
-      { pts: [[317, 975], [317, 2345], [323, 2345], [323, 975]], speed: 14.5, count: 4 }
+      // 7 Long Rural Intercity Village Highway Loops (Buses, Cargo Trucks, Pickups & Vans across all 20 villages!)
+      { pts: [[-163, -640], [-163, -1353], [-2520, -1353], [-2520, -1347], [-157, -1347], [-157, -640]], speed: 14.5, count: 6 },
+      { pts: [[477, -640], [477, -3080], [483, -3080], [483, -640]], speed: 15.0, count: 5 },
+      { pts: [[520, -2203], [-2220, -2203], [-2220, -2197], [520, -2197]], speed: 14.5, count: 5 },
+      { pts: [[-560, 477], [-3080, 477], [-3080, 483], [-560, 483]], speed: 14.5, count: 5 },
+      { pts: [[-2153, -2240], [-2153, 2290], [-2147, 2290], [-2147, -2240]], speed: 15.0, count: 6 },
+      { pts: [[-563, 960], [-563, 1447], [-2153, 1447], [-2153, 2253], [-557, 2253], [-557, 960]], speed: 14.5, count: 6 },
+      { pts: [[317, 975], [317, 2720], [323, 2720], [323, 975]], speed: 14.5, count: 4 }
     ];
 
     loops.forEach((loop, idx) => {
@@ -2752,7 +2989,7 @@ export class OpenWorld {
 
     for (const cl of this.clouds) {
       cl.mesh.position.x += cl.speed * dt;
-      if (cl.mesh.position.x > 3200) cl.mesh.position.x = -3200;
+      if (cl.mesh.position.x > 4200) cl.mesh.position.x = -4200;
     }
 
     for (const it of this.interactables) {
