@@ -859,7 +859,7 @@ export class MissionAndCombatManager {
           const spd = e.enraged ? 6.8 : e.isBoss ? 5.4 : 4.5;
           const nx = pos.x + (gdx / gDist) * spd * dt;
           const nz = pos.z + (gdz / gDist) * spd * dt;
-          const resolved = this.world.resolveCollision(nx, pos.y + 0.5, nz, 0.65);
+          const resolved = this.world.resolveSteppedCollision(pos.x, pos.y + 0.5, pos.z, nx, nz, 0.65, true);
           pos.x = resolved.x;
           pos.z = resolved.z;
           pos.y = getTerrainHeight(pos.x, pos.z);
@@ -887,7 +887,7 @@ export class MissionAndCombatManager {
         if (bDist > 7.0) {
           const nx = pos.x + (bdx / bDist) * 3.8 * dt;
           const nz = pos.z + (bdz / bDist) * 3.8 * dt;
-          const resolved = this.world.resolveCollision(nx, pos.y + 0.5, nz, 0.65);
+          const resolved = this.world.resolveSteppedCollision(pos.x, pos.y + 0.5, pos.z, nx, nz, 0.65, true);
           pos.x = resolved.x;
           pos.z = resolved.z;
           pos.y = getTerrainHeight(pos.x, pos.z);

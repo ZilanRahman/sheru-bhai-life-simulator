@@ -194,16 +194,18 @@ function smoothstep(edge0, edge1, x) {
  * Exact continuous terrain elevation at (x, z) across the 10x open world.
  */
 export function getTerrainHeight(x, z) {
-  // Hilltop Mansion grand plateau + adjacent Royal Mosque plateau + connecting promenade ridge
-  const dist = Math.hypot(x - MANSION_CENTER.x, z - MANSION_CENTER.z);
-  let hillH = dist < 108 ? MANSION_HEIGHT * (1 - smoothstep(64, 108, dist)) : 0;
+  // Rectangular Fortified Royal Estate Plateau (X: -565..-405, Z: -529..-373) + adjacent Royal Mosque plateau
+  const edX = Math.max(0, Math.abs(x + 485) - 80);
+  const edZ = Math.max(0, Math.abs(z + 451) - 78);
+  const distEstate = Math.hypot(edX, edZ);
+  let hillH = distEstate < 44 ? MANSION_HEIGHT * (1 - smoothstep(0, 44, distEstate)) : 0;
 
   const distMosque = Math.hypot(x - MOSQUE_POS.x, z - MOSQUE_POS.z);
   if (distMosque < 86) {
     hillH = Math.max(hillH, MANSION_HEIGHT * (1 - smoothstep(46, 86, distMosque)));
   }
 
-  const ridge = blendSegmentHeight(x, z, { x: MANSION_CENTER.x, z: -428 }, { x: MOSQUE_POS.x, z: -428 }, 14, 30, MANSION_HEIGHT, MANSION_HEIGHT);
+  const ridge = blendSegmentHeight(x, z, { x: MANSION_CENTER.x + 35, z: -428 }, { x: MOSQUE_POS.x, z: -428 }, 12, 26, MANSION_HEIGHT, MANSION_HEIGHT);
   if (ridge) {
     hillH = hillH * (1 - ridge.blend) + Math.max(hillH, ridge.rampTarget) * ridge.blend;
   }
@@ -241,14 +243,19 @@ export function getTerrainHeight(x, z) {
 export function getZoneName(x, z) {
   const mlx = x - MANSION_CENTER.x;
   const mlz = z - MANSION_CENTER.z;
-  if (Math.abs(mlx) < 27.4 && mlz < -15.0 && mlz > -43.4) {
-    if (mlz <= -29.0) {
-      if (mlx <= -11.0) return 'MANSION MASTER SUITE';
-      if (mlx >= 11.0) return 'MANSION GOLD VAULT';
+  if (Math.abs(mlx) < 42.4 && mlz < -15.0 && mlz > -63.4) {
+    if (mlz <= -47.2) {
+      if (mlx <= -14.0) return 'MANSION MASTER SUITE';
+      if (mlx >= 14.0) return 'MANSION GYM & TROPHY';
+      return 'MANSION INDOOR SPA';
+    }
+    if (mlz <= -31.2) {
+      if (mlx <= -14.0) return 'MANSION WAR ROOM';
+      if (mlx >= 14.0) return 'MANSION GOLD VAULT';
       return 'MANSION THRONE HALL';
     }
-    if (mlx <= -11.0) return 'MANSION VIP CINEMA';
-    if (mlx >= 11.0) return 'MANSION BANQUET HALL';
+    if (mlx <= -14.0) return 'MANSION VIP CINEMA';
+    if (mlx >= 14.0) return 'MANSION BANQUET HALL';
     return 'MANSION GRAND LOBBY';
   }
   if (Math.abs(x - MOSQUE_POS.x) < 22 && z > MOSQUE_POS.z - 28 && z < MOSQUE_POS.z + 8) {
@@ -256,8 +263,7 @@ export function getZoneName(x, z) {
   }
   const distMosque = Math.hypot(x - MOSQUE_POS.x, z - MOSQUE_POS.z);
   if (distMosque < 50) return 'ZITU ROYAL GRAND MOSQUE';
-  const distMansion = Math.hypot(x - MANSION_CENTER.x, z - MANSION_CENTER.z);
-  if (distMansion < 78) return 'HILLTOP MANSION';
+  if (mlx >= -104 && mlx <= 53 && mlz >= -103 && mlz <= 51) return 'ZITU ROYAL ESTATE';
   if (x > 195 && x < 285 && z < -495 && z > -615) return 'ZITU GENERAL HOSPITAL';
   if (x > -130 && x < -30 && z < -495 && z > -615) return 'ZITU CITY COLLEGE';
   if (x > 10 && x < 150 && z > -470 && z < -330) return 'ZITU ROYAL SCHOOL';
@@ -292,6 +298,7 @@ export class OpenWorld {
     this.waterMesh = null;
     this.waterBump = null;
     this.poolMesh = null;
+    this.mainGate = null;
     this.roadRects = [];
     this.buildingRects = [];
     this.villageNpcGroups = [];
@@ -437,7 +444,7 @@ export class OpenWorld {
         r = 0.92 - 0.14 * wet;
         g = 0.82 - 0.13 * wet;
         b = 0.56 - 0.1 * wet;
-      } else if (y > MANSION_HEIGHT - 1.2 && Math.hypot(x - MANSION_CENTER.x, z - MANSION_CENTER.z) < 48) {
+      } else if (y > MANSION_HEIGHT - 1.2 && Math.hypot(x - (-485), z - (-451)) < 98) {
         r = 0.28; g = 0.58; b = 0.27;
       } else if (y > 0.8 && y < MANSION_HEIGHT - 0.5) {
         const slopeMix = smoothstep(0.8, MANSION_HEIGHT, y);
@@ -885,29 +892,133 @@ export class OpenWorld {
     const slateTrim = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.2 });
     const woodGazebo = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.5 });
     const gold = new THREE.MeshStandardMaterial({ color: 0xe8bc42, metalness: 0.92, roughness: 0.16 });
+    const steelGateMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.82, roughness: 0.24 });
     const glass = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.08, metalness: 0.9, emissive: 0x3b2f17, emissiveIntensity: 0.28 });
     const roofTile = new THREE.MeshStandardMaterial({ color: 0x8c2f15, roughness: 0.65 });
     const crimson = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.78 });
     const creamVelvet = new THREE.MeshStandardMaterial({ color: 0xfefce8, roughness: 0.62 });
     const emeraldVelvet = new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.58 });
+    const aquaPoolMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.08, metalness: 0.3, bumpMap: this.waterBump, bumpScale: 0.14 });
 
-    // Expanded Grand Hilltop Courtyard Terrace (53m radius so palace + garage + infinity pool + helipad sit majestically)
-    const courtyard = new THREE.Mesh(new THREE.CylinderGeometry(53, 54, 0.35, 64), marbleDeck);
-    courtyard.position.set(0, -0.15, -4);
-    courtyard.receiveShadow = true;
-    g.add(courtyard);
+    // 1. Massive 153m x 150m Royal Estate Courtyard Terrace (local x: -102..+51, z: -101..+49)
+    const estateDeck = new THREE.Mesh(new THREE.BoxGeometry(156, 0.36, 154), marbleDeck);
+    estateDeck.position.set(-25.5, -0.16, -26);
+    estateDeck.receiveShadow = true;
+    const drivewayPad = new THREE.Mesh(new THREE.BoxGeometry(14, 0.06, 66), new THREE.MeshStandardMaterial({ map: this.asphaltTex, color: 0x1e293b, roughness: 0.82 }));
+    drivewayPad.position.set(0, 0.04, 17);
+    drivewayPad.receiveShadow = true;
+    g.add(estateDeck, drivewayPad);
 
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(53, 0.35, 8, 64), gold);
-    rim.rotation.x = Math.PI / 2;
-    rim.position.set(0, 0.08, -4);
-    g.add(rim);
+    // 2. Fortified Perimeter Walls enclosing ALL 4 sides (ONLY opening: 14m Main Gate at lx=0, lz=49 -> world -460, -376)
+    const addSecWall = (lx, lz, w, d) => {
+      const wallH = 7.4;
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(w, wallH, d), marble);
+      wall.position.set(lx, wallH / 2, lz);
+      wall.castShadow = true;
+      wall.receiveShadow = true;
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.5, d + 0.3), gold);
+      cap.position.set(lx, wallH + 0.2, lz);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 0.9, Math.min(d, 0.35)), slateTrim);
+      rail.position.set(lx, wallH + 0.8, lz);
+      g.add(wall, cap, rail);
+      // Tall solid collider (+14m height) so neither fast cars nor Zitu can jump/pierce over
+      this._addCollider(MANSION_CENTER.x + lx, MANSION_CENTER.z + lz, w + 0.4, d + 0.4, baseY + 14);
+    };
 
-    // Grand 54m x 28m Multi-Room Palace Structure (x: -27..+27, z: -15.2..-43.2, 6 Accessible Interior Rooms!)
-    const hallFloor = new THREE.Mesh(new THREE.BoxGeometry(54.8, 0.26, 28.8), marbleDeck);
-    hallFloor.position.set(0, -0.09, -29.2);
+    addSecWall(-102, -26, 2.8, 153);   // West Wall (world x = -562)
+    addSecWall(51, -26, 2.8, 153);     // East Wall (world x = -409, keeps 19m gap from Mosque plinth)
+    addSecWall(-25.5, -101, 156, 2.8); // North Wall (world z = -526)
+    addSecWall(-54.5, 49, 95.0, 2.8);  // South Wall West of Main Gate (-102..-7)
+    addSecWall(29.0, 49, 44.0, 2.8);   // South Wall East of Main Gate (+7..+51)
+
+    // 4 Corner Guard Watchtowers
+    for (const [tx, tz] of [[-101, -100], [50, -100], [-101, 48], [50, 48]]) {
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(6.8, 13.5, 6.8), marble);
+      tower.position.set(tx, 6.75, tz);
+      tower.castShadow = true;
+      const tRoof = new THREE.Mesh(new THREE.ConeGeometry(5.6, 3.8, 4), gold);
+      tRoof.rotation.y = Math.PI / 4;
+      tRoof.position.set(tx, 15.2, tz);
+      g.add(tower, tRoof);
+      this._addCollider(MANSION_CENTER.x + tx, MANSION_CENTER.z + tz, 7.2, 7.2, baseY + 15);
+    }
+
+    // 3. ONE Main Automatic Security Gate at South Ramp Entrance (world -460, -376, width 14m)
+    const gatePillarGeo = new THREE.BoxGeometry(3.4, 11.4, 3.4);
+    const gatePL = new THREE.Mesh(gatePillarGeo, marble);
+    gatePL.position.set(-8.6, 5.7, 49);
+    const gatePR = new THREE.Mesh(gatePillarGeo, marble);
+    gatePR.position.set(8.6, 5.7, 49);
+    const gateBridge = new THREE.Mesh(new THREE.BoxGeometry(20.6, 2.0, 3.4), gold);
+    gateBridge.position.set(0, 10.6, 49);
+    const gateSign = this._makeSignSprite('ZITU ROYAL ESTATE • MAIN GATE', '#ffd65a');
+    gateSign.scale.set(16.5, 3.8, 1);
+    gateSign.position.set(0, 14.2, 49);
+    g.add(gatePL, gatePR, gateBridge, gateSign);
+    this._addCollider(MANSION_CENTER.x - 8.6, MANSION_CENTER.z + 49, 3.6, 3.6, baseY + 14);
+    this._addCollider(MANSION_CENTER.x + 8.6, MANSION_CENTER.z + 49, 3.6, 3.6, baseY + 14);
+
+    // Status Beacon Lights (Red = Closed/Locked, Green = Open) on both sides of pillars
+    const gateBeaconMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+    const beaconGeo = new THREE.SphereGeometry(0.45, 10, 8);
+    for (const bx of [-8.6, 8.6]) {
+      for (const bz of [47.2, 50.8]) {
+        const bMesh = new THREE.Mesh(beaconGeo, gateBeaconMat);
+        bMesh.position.set(bx, 11.9, bz);
+        g.add(bMesh);
+      }
+    }
+
+    // Sliding Steel & Gold Main Gate Leaves (retract sideways inside walls)
+    const buildGateLeaf = (isLeft) => {
+      const leaf = new THREE.Group();
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(7.1, 6.8, 1.3), steelGateMat);
+      frame.position.y = 3.4;
+      frame.castShadow = true;
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.5, 1.45), gold);
+      topBar.position.y = 6.95;
+      const midBar = new THREE.Mesh(new THREE.BoxGeometry(7.15, 0.4, 1.42), gold);
+      midBar.position.y = 3.4;
+      leaf.add(frame, topBar, midBar);
+      for (let i = -2; i <= 2; i++) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 6.6, 1.42), gold);
+        bar.position.set(i * 1.35, 3.4, 0);
+        leaf.add(bar);
+      }
+      leaf.position.set(isLeft ? -3.55 : 3.55, 0, 49);
+      g.add(leaf);
+      return leaf;
+    };
+
+    const leftLeaf = buildGateLeaf(true);
+    const rightLeaf = buildGateLeaf(false);
+    this.mainGate = {
+      centerX: MANSION_CENTER.x,
+      centerZ: MANSION_CENTER.z + 49, // world -460, -376
+      baseY,
+      leftLeaf,
+      rightLeaf,
+      statusMat: gateBeaconMat,
+      openProgress: 0,
+      locked: false,
+      _wasOpen: false,
+      _lastLockToastAt: 0,
+      collider: {
+        minX: MANSION_CENTER.x - 7.5,
+        maxX: MANSION_CENTER.x + 7.5,
+        minZ: MANSION_CENTER.z + 47.4,
+        maxZ: MANSION_CENTER.z + 50.6,
+        maxY: baseY + 14,
+        active: true
+      }
+    };
+
+    // 4. Giant 84m x 48m 9-Room Luxury Palace (local x: -42..+42, z: -15.2..-63.2)
+    const hallFloor = new THREE.Mesh(new THREE.BoxGeometry(85.2, 0.28, 49.0), marbleDeck);
+    hallFloor.position.set(0, -0.09, -39.2);
     hallFloor.receiveShadow = true;
-    const hallCeiling = new THREE.Mesh(new THREE.BoxGeometry(54.8, 0.35, 28.8), marble);
-    hallCeiling.position.set(0, 12.15, -29.2);
+    const hallCeiling = new THREE.Mesh(new THREE.BoxGeometry(85.2, 0.36, 49.0), marble);
+    hallCeiling.position.set(0, 12.15, -39.2);
     g.add(hallFloor, hallCeiling);
 
     const addPalaceWall = (lx, lz, w, d, h = 12.4, yPos = 6.2, withCollider = true) => {
@@ -921,352 +1032,363 @@ export class OpenWorld {
       }
     };
 
-    // Perimeter Walls (front wide 6m entrance at x = -3..+3, z = -15.2)
-    addPalaceWall(-15.25, -15.2, 24.5, 0.8);
-    addPalaceWall(15.25, -15.2, 24.5, 0.8);
-    addPalaceWall(0, -15.2, 6.4, 0.8, 6.8, 9.0, false); // Entrance lintel
-    addPalaceWall(0, -43.2, 54.8, 0.8);
-    addPalaceWall(-27.2, -29.2, 0.8, 28.8);
-    addPalaceWall(27.2, -29.2, 0.8, 28.8);
+    // Exterior Palace Walls (front wide 7m grand entrance at x = -3.5..+3.5, z = -15.2)
+    addPalaceWall(-22.95, -15.2, 38.9, 0.9);
+    addPalaceWall(22.95, -15.2, 38.9, 0.9);
+    addPalaceWall(0, -15.2, 7.2, 0.9, 6.8, 9.0, false); // Entrance lintel
+    addPalaceWall(0, -63.2, 85.2, 0.9);
+    addPalaceWall(-42.2, -39.2, 0.9, 49.0);
+    addPalaceWall(42.2, -39.2, 0.9, 49.0);
 
-    // Interior EW Partition (z = -29.0) separating Front & Rear Suites with 3 Wide Walkable Archways (x = -19, 0, +19)
-    addPalaceWall(-24.15, -29.0, 5.7, 0.7);
-    addPalaceWall(-9.7, -29.0, 14.0, 0.7);
-    addPalaceWall(9.7, -29.0, 14.0, 0.7);
-    addPalaceWall(24.15, -29.0, 5.7, 0.7);
-    for (const ax of [-19, 0, 19]) {
-      const aw = ax === 0 ? 5.6 : 4.8;
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(aw, 0.45, 0.9), gold);
-      beam.position.set(ax, 5.5, -29.0);
-      addPalaceWall(ax, -29.0, aw, 0.7, 6.6, 9.0, false);
-      g.add(beam);
-    }
-
-    // Interior NS Partitions (x = -11 & x = +11) with Walkable Archways at z = -22 & z = -36
-    for (const px of [-11.0, 11.0]) {
-      addPalaceWall(px, -17.5, 0.7, 4.6);
-      addPalaceWall(px, -29.0, 0.7, 9.6);
-      addPalaceWall(px, -40.7, 0.7, 5.0);
-      for (const az of [-22, -36]) {
-        const beam = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.45, 4.6), gold);
-        beam.position.set(px, 5.5, az);
-        addPalaceWall(px, az, 0.7, 4.6, 6.6, 9.0, false);
+    // Interior EW Dividers (z = -31.2 & z = -47.2) with 5.6m Golden Archways at x = -28, 0, +28
+    for (const pz of [-31.2, -47.2]) {
+      addPalaceWall(-36.4, pz, 11.2, 0.7);
+      addPalaceWall(-14.0, pz, 22.4, 0.7);
+      addPalaceWall(14.0, pz, 22.4, 0.7);
+      addPalaceWall(36.4, pz, 11.2, 0.7);
+      for (const ax of [-28, 0, 28]) {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.45, 0.9), gold);
+        beam.position.set(ax, 5.5, pz);
+        addPalaceWall(ax, pz, 5.6, 0.7, 6.6, 9.0, false);
         g.add(beam);
       }
     }
 
-    // Royal Red & Gold Carpet Runner straight from Entrance Lobby to Imperial Throne
-    const carpetTrim = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.03, 25.0), gold);
-    carpetTrim.position.set(0, 0.04, -27.5);
-    const carpet = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.04, 24.6), crimson);
-    carpet.position.set(0, 0.05, -27.5);
-    g.add(carpetTrim, carpet);
-
-    // Dual Warm Golden Chandeliers (Lobby z=-22 & Throne Hall z=-36)
-    for (const [cx, cz, intensity] of [[0, -22, 2.5], [0, -36, 2.3], [-19, -22, 1.4], [-19, -36, 1.5], [19, -22, 1.5], [19, -36, 1.8]]) {
-      const roomLight = new THREE.PointLight(0xffe6b0, intensity, 28, 1.2);
-      roomLight.position.set(cx, 9.4, cz);
-      g.add(roomLight);
-      if (cx === 0) {
-        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.8, 8), gold);
-        rod.position.set(cx, 10.6, cz);
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.11, 8, 24), gold);
-        ring.rotation.x = Math.PI / 2;
-        ring.position.set(cx, 9.2, cz);
-        g.add(rod, ring);
+    // Interior NS Dividers (x = -14 & x = +14) with 5.6m Golden Archways at z = -23.2, -39.2, -55.2
+    for (const px of [-14.0, 14.0]) {
+      addPalaceWall(px, -17.8, 0.7, 5.2);
+      addPalaceWall(px, -31.2, 0.7, 10.4);
+      addPalaceWall(px, -47.2, 0.7, 10.4);
+      addPalaceWall(px, -60.6, 0.7, 5.2);
+      for (const az of [-23.2, -39.2, -55.2]) {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.45, 5.8), gold);
+        beam.position.set(px, 5.5, az);
+        addPalaceWall(px, az, 0.7, 5.6, 6.6, 9.0, false);
+        g.add(beam);
       }
     }
 
-    // ROOM 1 & 2: Framed Zitu Bhai Royal Portrait & Imperial Golden Lion King Throne (Center Rear Throne Hall)
+    // Royal Crimson & Gold Carpet Runner straight through Lobby into Throne Hall
+    const carpetTrim = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.03, 31.0), gold);
+    carpetTrim.position.set(0, 0.04, -30.5);
+    const carpet = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.04, 30.6), crimson);
+    carpet.position.set(0, 0.05, -30.5);
+    g.add(carpetTrim, carpet);
+
+    // Chandeliers & Warm Lighting across all 9 Luxury Rooms
+    for (const rx of [-28, 0, 28]) {
+      for (const rz of [-23.2, -39.2, -55.2]) {
+        const roomLight = new THREE.PointLight(0xffe6b0, rx === 0 ? 2.2 : 1.5, 32, 1.2);
+        roomLight.position.set(rx, 9.5, rz);
+        g.add(roomLight);
+        if (rx === 0 && rz !== -55.2) {
+          const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.8, 8), gold);
+          rod.position.set(rx, 10.7, rz);
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.12, 8, 24), gold);
+          ring.rotation.x = Math.PI / 2;
+          ring.position.set(rx, 9.3, rz);
+          g.add(rod, ring);
+        }
+      }
+    }
+
+    // ROOM (0, -39.2): Imperial Throne Hall & Giant Zitu Portrait
     const artTex = new THREE.TextureLoader().load('zitu_bhai.jpg');
     artTex.colorSpace = THREE.SRGBColorSpace;
-    const pFrame = new THREE.Mesh(new THREE.BoxGeometry(9.4, 5.4, 0.25), gold);
-    pFrame.position.set(0, 6.2, -42.6);
-    const pCanvas = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 4.7), new THREE.MeshBasicMaterial({ map: artTex }));
-    pCanvas.position.set(0, 6.2, -42.42);
-    const dais = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.4, 4.6), gold);
-    dais.position.set(0, 0.2, -39.4);
+    const dais = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.42, 4.0), gold);
+    dais.position.set(0, 0.21, -39.5);
     const throneBase = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 2.2), crimson);
-    throneBase.position.set(0, 0.85, -39.6);
+    throneBase.position.set(0, 0.87, -39.8);
     const throneBack = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.2, 0.45), gold);
-    throneBack.position.set(0, 2.3, -40.5);
+    throneBack.position.set(0, 2.3, -40.7);
     const throneCush = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.6, 0.2), crimson);
-    throneCush.position.set(0, 2.2, -40.25);
-    g.add(pFrame, pCanvas, dais, throneBase, throneBack, throneCush);
-    this._addCollider(MANSION_CENTER.x, MANSION_CENTER.z - 39.6, 3.2, 2.6, baseY + 4);
+    throneCush.position.set(0, 2.2, -40.45);
+    g.add(dais, throneBase, throneBack, throneCush);
+    this._addCollider(MANSION_CENTER.x, MANSION_CENTER.z - 39.8, 4.0, 3.2, baseY + 4);
 
-    // 4 Golden Trophy Pedestals flanking the Throne Hall
-    for (const [tx, tz] of [[-7.2, -33], [7.2, -33], [-7.2, -40], [7.2, -40]]) {
-      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.75, 1.4, 12), marble);
+    for (const [tx, tz] of [[-7.8, -35], [7.8, -35], [-7.8, -43.5], [7.8, -43.5]]) {
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.8, 1.4, 12), marble);
       ped.position.set(tx, 0.7, tz);
-      const cup = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), gold);
-      cup.position.set(tx, 2.0, tz);
+      const cup = new THREE.Mesh(new THREE.OctahedronGeometry(0.6, 0), gold);
+      cup.position.set(tx, 2.05, tz);
       g.add(ped, cup);
     }
 
-    // ROOM 3: West Front — VIP Private Cinema & Gaming Lounge (x: -27..-11, z: -15.2..-29)
-    const cinemaRug = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.04, 9.6), darkMarble);
-    cinemaRug.position.set(-19, 0.05, -22);
-    const tvFrame = new THREE.Mesh(new THREE.BoxGeometry(0.3, 4.6, 9.4), gold);
-    tvFrame.position.set(-26.5, 4.2, -22);
-    const tvScreen = new THREE.Mesh(
-      new THREE.PlaneGeometry(8.8, 4.1),
-      new THREE.MeshBasicMaterial({ map: artTex })
-    );
+    // ROOM (-28, -23.2): VIP Private IMAX Cinema & Lounge
+    const cinemaRug = new THREE.Mesh(new THREE.BoxGeometry(16.0, 0.04, 11.2), darkMarble);
+    cinemaRug.position.set(-28, 0.05, -23.2);
+    const tvFrame = new THREE.Mesh(new THREE.BoxGeometry(0.35, 5.4, 11.0), gold);
+    tvFrame.position.set(-41.4, 4.5, -23.2);
+    const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(10.2, 4.8), new THREE.MeshBasicMaterial({ map: artTex }));
     tvScreen.rotation.y = Math.PI / 2;
-    tvScreen.position.set(-26.32, 4.2, -22);
-    const cineSofa = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.35, 7.6), creamVelvet);
-    cineSofa.position.set(-17.8, 0.75, -22);
-    const cineTable = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.52, 4.2), gold);
-    cineTable.position.set(-20.8, 0.45, -22);
+    tvScreen.position.set(-41.2, 4.5, -23.2);
+    const cineSofa = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.35, 8.6), creamVelvet);
+    cineSofa.position.set(-33.5, 0.75, -23.2);
+    const cineTable = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.52, 4.6), gold);
+    cineTable.position.set(-36.5, 0.45, -23.2);
     g.add(cinemaRug, tvFrame, tvScreen, cineSofa, cineTable);
-    this._addCollider(MANSION_CENTER.x - 17.8, MANSION_CENTER.z - 22, 2.0, 7.6, baseY + 3);
-    this._addCollider(MANSION_CENTER.x - 20.8, MANSION_CENTER.z - 22, 1.4, 4.2, baseY + 2);
+    this._addCollider(MANSION_CENTER.x - 33.5, MANSION_CENTER.z - 23.2, 2.2, 8.6, baseY + 3);
+    this._addCollider(MANSION_CENTER.x - 36.5, MANSION_CENTER.z - 23.2, 1.5, 4.6, baseY + 2);
 
-    // ROOM 4: West Rear — Royal Master Bedroom Suite & Indoor Wardrobe (x: -27..-11, z: -29..-43.2)
-    const bedRug = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.04, 9.2), emeraldVelvet);
-    bedRug.position.set(-19, 0.05, -36);
-    const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.85, 4.6), gold);
-    bedFrame.position.set(-23.0, 0.5, -36.5);
-    const mattress = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.55, 4.2), creamVelvet);
-    mattress.position.set(-23.0, 1.1, -36.5);
-    const blanket = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.58, 4.25), crimson);
-    blanket.position.set(-22.1, 1.12, -36.5);
-    const headboard = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.2, 4.8), gold);
-    headboard.position.set(-25.8, 1.8, -36.5);
-    const mirrorFrame = new THREE.Mesh(new THREE.BoxGeometry(3.0, 4.6, 0.25), gold);
-    mirrorFrame.position.set(-15.5, 2.5, -42.45);
-    const mirrorGlass = new THREE.Mesh(new THREE.BoxGeometry(2.6, 4.2, 0.28), glass);
-    mirrorGlass.position.set(-15.5, 2.5, -42.4);
+    // ROOM (-28, -39.2): Executive War Room & Lounge
+    const warTable = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.05, 3.6), darkMarble);
+    warTable.position.set(-28, 0.55, -39.2);
+    const warRim = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.14, 3.8), gold);
+    warRim.position.set(-28, 1.12, -39.2);
+    g.add(warTable, warRim);
+    this._addCollider(MANSION_CENTER.x - 28, MANSION_CENTER.z - 39.2, 6.6, 3.8, baseY + 2.5);
+
+    // ROOM (-28, -55.2): Master Royal Bedroom Suite & Indoor Wardrobe
+    const bedRug = new THREE.Mesh(new THREE.BoxGeometry(16.0, 0.04, 10.6), emeraldVelvet);
+    bedRug.position.set(-28, 0.05, -55.2);
+    const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.85, 5.0), gold);
+    bedFrame.position.set(-36.5, 0.5, -55.2);
+    const mattress = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.55, 4.6), creamVelvet);
+    mattress.position.set(-36.5, 1.1, -55.2);
+    const blanket = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.58, 4.65), crimson);
+    blanket.position.set(-35.6, 1.12, -55.2);
+    const headboard = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.4, 5.2), gold);
+    headboard.position.set(-39.6, 1.9, -55.2);
+    const mirrorFrame = new THREE.Mesh(new THREE.BoxGeometry(3.4, 4.8, 0.25), gold);
+    mirrorFrame.position.set(-21.0, 2.6, -62.4);
+    const mirrorGlass = new THREE.Mesh(new THREE.BoxGeometry(3.0, 4.4, 0.28), glass);
+    mirrorGlass.position.set(-21.0, 2.6, -62.35);
     g.add(bedRug, bedFrame, mattress, blanket, headboard, mirrorFrame, mirrorGlass);
-    this._addCollider(MANSION_CENTER.x - 23.0, MANSION_CENTER.z - 36.5, 5.8, 4.8, baseY + 3);
+    this._addCollider(MANSION_CENTER.x - 36.5, MANSION_CENTER.z - 55.2, 6.2, 5.0, baseY + 3);
 
     const indoorWardRing = this._makeGlowRing(0xf472b6);
-    indoorWardRing.position.set(-15.5, 0.07, -39.2);
+    indoorWardRing.position.set(-21.0, 0.07, -58.5);
     g.add(indoorWardRing);
     this.interactables.push({
       id: 'wardrobe',
       label: 'Master Suite Wardrobe',
       prompt: 'Press [E] to open Royal Wardrobe',
-      x: MANSION_CENTER.x - 15.5,
+      x: MANSION_CENTER.x - 21.0,
       y: baseY,
-      z: MANSION_CENTER.z - 39.2,
-      radius: 3.4,
+      z: MANSION_CENTER.z - 58.5,
+      radius: 3.6,
       ring: indoorWardRing
     });
 
-    // ROOM 5: East Front — Grand Banquet Dining & Marble Kitchen Bar (x: +11..+27, z: -15.2..-29)
-    const dinTable = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.22, 8.8), darkMarble);
-    dinTable.position.set(17.5, 1.05, -22);
-    const dinPed1 = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 1.0, 10), gold);
-    dinPed1.position.set(17.5, 0.5, -19.5);
-    const dinPed2 = dinPed1.clone();
-    dinPed2.position.z = -24.5;
-    const barCounter = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.35, 9.2), marble);
-    barCounter.position.set(24.6, 0.75, -22);
-    const barTop = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.16, 9.4), gold);
-    barTop.position.set(24.6, 1.48, -22);
-    g.add(dinTable, dinPed1, dinPed2, barCounter, barTop);
-    for (const cz of [-25, -22, -19]) {
-      for (const cx of [15.4, 19.6]) {
+    // ROOM (0, -55.2): Indoor Heated Royal Spa & Portrait Wall
+    const pFrame = new THREE.Mesh(new THREE.BoxGeometry(10.6, 6.0, 0.28), gold);
+    pFrame.position.set(0, 6.4, -62.55);
+    const pCanvas = new THREE.Mesh(new THREE.PlaneGeometry(9.8, 5.2), new THREE.MeshBasicMaterial({ map: artTex }));
+    pCanvas.position.set(0, 6.4, -62.35);
+    const spaRim = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.45, 7.6), marble);
+    spaRim.position.set(0, 0.2, -55.2);
+    const spaWater = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.5, 6.2), aquaPoolMat);
+    spaWater.position.set(0, 0.26, -55.2);
+    g.add(pFrame, pCanvas, spaRim, spaWater);
+
+    // ROOM (+28, -23.2): Grand Banquet Dining & Kitchen Bar
+    const dinTable = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.22, 6.8), darkMarble);
+    dinTable.position.set(28, 1.05, -23.2);
+    const barCounter = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.35, 10.6), marble);
+    barCounter.position.set(39.8, 0.75, -23.2);
+    const barTop = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.16, 10.8), gold);
+    barTop.position.set(39.8, 1.48, -23.2);
+    g.add(dinTable, barCounter, barTop);
+    for (const cz of [-25.5, -23.2, -20.9]) {
+      for (const cx of [25.8, 30.2]) {
         const chair = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.35, 0.95), crimson);
         chair.position.set(cx, 0.7, cz);
         g.add(chair);
       }
     }
-    this._addCollider(MANSION_CENTER.x + 17.5, MANSION_CENTER.z - 22, 3.6, 8.8, baseY + 2.5);
-    this._addCollider(MANSION_CENTER.x + 24.6, MANSION_CENTER.z - 22, 2.0, 9.4, baseY + 2.5);
+    this._addCollider(MANSION_CENTER.x + 28, MANSION_CENTER.z - 23.2, 3.8, 6.8, baseY + 2.5);
+    this._addCollider(MANSION_CENTER.x + 39.8, MANSION_CENTER.z - 23.2, 2.2, 10.8, baseY + 2.5);
 
-    // ROOM 6: East Rear — 24K Solid Gold Vault & Treasury (x: +11..+27, z: -29..-43.2)
-    const vaultFrame = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.35, 10, 28, Math.PI), gold);
-    vaultFrame.position.set(19, 3.4, -29.0);
-    const goldStackGeo = new THREE.BoxGeometry(2.6, 1.2, 2.6);
-    for (const [vx, vz] of [[22.5, -36], [22.5, -40], [16.5, -40]]) {
-      const vaultPed = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.8, 3.2), darkMarble);
-      vaultPed.position.set(vx, 0.4, vz);
+    // ROOM (+28, -39.2): 24K Solid Gold Vault & Treasury
+    const vaultFrame = new THREE.Mesh(new THREE.TorusGeometry(2.8, 0.38, 10, 28, Math.PI), gold);
+    vaultFrame.position.set(28, 3.4, -31.2);
+    const goldStackGeo = new THREE.BoxGeometry(2.8, 1.4, 2.8);
+    for (const [vx, vz] of [[36.5, -36], [36.5, -42], [20.5, -42]]) {
+      const vaultPed = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.85, 3.4), darkMarble);
+      vaultPed.position.set(vx, 0.42, vz);
       const bars = new THREE.Mesh(goldStackGeo, gold);
-      bars.position.set(vx, 1.4, vz);
+      bars.position.set(vx, 1.55, vz);
       g.add(vaultPed, bars);
-      this._addCollider(MANSION_CENTER.x + vx, MANSION_CENTER.z + vz, 3.2, 3.2, baseY + 3);
+      this._addCollider(MANSION_CENTER.x + vx, MANSION_CENTER.z + vz, 3.4, 3.4, baseY + 3);
     }
     g.add(vaultFrame);
 
-    // Grand Wrap-Around Front Balcony, Terracotta Roof, & Center Royal Golden Dome!
-    const balcony = new THREE.Mesh(new THREE.BoxGeometry(55.6, 0.55, 3.4), marble);
-    balcony.position.set(0, 6.2, -14.2);
+    // ROOM (+28, -55.2): Private Fitness Gym & Golden Trophy Gallery
+    const gymMat = new THREE.Mesh(new THREE.BoxGeometry(14.0, 0.06, 9.6), slateTrim);
+    gymMat.position.set(28, 0.06, -55.2);
+    const gymBench = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.7, 3.2), crimson);
+    gymBench.position.set(36, 0.4, -55.2);
+    const gymRack = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 5.2), gold);
+    gymRack.position.set(39.6, 1.1, -55.2);
+    g.add(gymMat, gymBench, gymRack);
+    this._addCollider(MANSION_CENTER.x + 36, MANSION_CENTER.z - 55.2, 1.6, 3.4, baseY + 2);
+
+    // Grand Wrap-Around Palace Balcony, Terracotta Crown Roof & Towering Golden Central Dome
+    const balcony = new THREE.Mesh(new THREE.BoxGeometry(85.6, 0.55, 3.6), marble);
+    balcony.position.set(0, 6.2, -14.1);
     balcony.castShadow = true;
     g.add(balcony);
-    for (let bx = -26.5; bx <= 26.5; bx += 1.9) {
-      if (Math.abs(bx) < 6.8) continue;
+    for (let bx = -41.0; bx <= 41.0; bx += 2.2) {
+      if (Math.abs(bx) < 7.2) continue;
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 1.15, 8), marble);
-      post.position.set(bx, 6.98, -12.9);
+      post.position.set(bx, 6.98, -12.7);
       g.add(post);
     }
-    const railL = new THREE.Mesh(new THREE.BoxGeometry(20.0, 0.18, 0.28), gold);
-    railL.position.set(-16.8, 7.6, -12.9);
+    const railL = new THREE.Mesh(new THREE.BoxGeometry(34.0, 0.18, 0.28), gold);
+    railL.position.set(-24.2, 7.6, -12.7);
     const railR = railL.clone();
-    railR.position.x = 16.8;
+    railR.position.x = 24.2;
     g.add(railL, railR);
 
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(56.2, 1.15, 30.4), roofTile);
-    roof.position.set(0, 12.85, -29.2);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(86.4, 1.25, 50.6), roofTile);
+    roof.position.set(0, 12.9, -39.2);
     roof.castShadow = true;
-    const goldTrim = new THREE.Mesh(new THREE.BoxGeometry(56.8, 0.45, 31.0), gold);
-    goldTrim.position.set(0, 12.2, -29.2);
-    const palaceDome = new THREE.Mesh(new THREE.SphereGeometry(6.4, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), gold);
-    palaceDome.position.set(0, 13.4, -29.2);
-    const domeSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.3, 4.2, 10), gold);
-    domeSpire.position.set(0, 21.4, -29.2);
+    const goldTrim = new THREE.Mesh(new THREE.BoxGeometry(87.2, 0.5, 51.4), gold);
+    goldTrim.position.set(0, 12.2, -39.2);
+    const palaceDome = new THREE.Mesh(new THREE.SphereGeometry(9.2, 26, 16, 0, Math.PI * 2, 0, Math.PI / 2), gold);
+    palaceDome.position.set(0, 13.5, -39.2);
+    const domeSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.38, 5.2, 10), gold);
+    domeSpire.position.set(0, 24.8, -39.2);
     g.add(roof, goldTrim, palaceDome, domeSpire);
 
-    for (const tx of [-22, 22]) {
-      const turret = new THREE.Mesh(new THREE.SphereGeometry(3.4, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), roofTile);
-      turret.position.set(tx, 13.4, -29.2);
-      const tFinial = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.0, 10), gold);
-      tFinial.position.set(tx, 17.6, -29.2);
+    for (const tx of [-33, 33]) {
+      const turret = new THREE.Mesh(new THREE.SphereGeometry(4.8, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), roofTile);
+      turret.position.set(tx, 13.5, -39.2);
+      const tFinial = new THREE.Mesh(new THREE.ConeGeometry(0.75, 2.5, 10), gold);
+      tFinial.position.set(tx, 19.2, -39.2);
       g.add(turret, tFinial);
     }
 
-    const step1 = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.28, 5.4), marble);
-    step1.position.set(0, -0.09, -12.6);
-    step1.receiveShadow = true;
-    const porticoRoof = new THREE.Mesh(new THREE.BoxGeometry(16.2, 0.95, 7.0), marble);
-    porticoRoof.position.set(0, 8.6, -12.5);
-    porticoRoof.castShadow = true;
-    const pediment = new THREE.Mesh(new THREE.ConeGeometry(8.8, 3.4, 4), gold);
+    // Grand Front Portico & Facade Windows
+    const step1 = new THREE.Mesh(new THREE.BoxGeometry(16.0, 0.28, 5.6), marble);
+    step1.position.set(0, -0.09, -12.4);
+    const porticoRoof = new THREE.Mesh(new THREE.BoxGeometry(18.0, 1.0, 7.2), marble);
+    porticoRoof.position.set(0, 8.8, -12.4);
+    const pediment = new THREE.Mesh(new THREE.ConeGeometry(9.6, 3.6, 4), gold);
     pediment.rotation.y = Math.PI / 4;
     pediment.scale.set(1.25, 1, 0.55);
-    pediment.position.set(0, 10.6, -12.5);
+    pediment.position.set(0, 10.9, -12.4);
     g.add(step1, porticoRoof, pediment);
 
-    for (const cx of [-6.4, -2.7, 2.7, 6.4]) {
-      const base = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.55, 1.25), marble);
-      base.position.set(cx, 0.65, -10.2);
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 7.8, 18), marble);
-      col.position.set(cx, 4.5, -10.2);
-      col.castShadow = true;
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.48, 1.2), gold);
-      cap.position.set(cx, 8.1, -10.2);
+    for (const cx of [-7.2, -3.2, 3.2, 7.2]) {
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.55, 1.3), marble);
+      base.position.set(cx, 0.65, -10.0);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.54, 8.0, 18), marble);
+      col.position.set(cx, 4.6, -10.0);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.48, 1.25), gold);
+      cap.position.set(cx, 8.3, -10.0);
       g.add(base, col, cap);
     }
 
-    // Open Grand Double Doors with Gold Frame
-    const doorFrameTop = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.48, 0.95), gold);
+    const doorFrameTop = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.48, 1.0), gold);
     doorFrameTop.position.set(0, 5.4, -15.2);
-    const doorL = new THREE.Mesh(new THREE.BoxGeometry(2.6, 5.1, 0.28), new THREE.MeshStandardMaterial({ color: 0x3b2313, roughness: 0.35 }));
-    doorL.position.set(-2.9, 2.65, -16.4);
+    const doorL = new THREE.Mesh(new THREE.BoxGeometry(3.0, 5.1, 0.3), new THREE.MeshStandardMaterial({ color: 0x3b2313, roughness: 0.35 }));
+    doorL.position.set(-3.4, 2.65, -16.5);
     doorL.rotation.y = 1.25;
     const doorR = doorL.clone();
-    doorR.position.x = 2.9;
+    doorR.position.x = 3.4;
     doorR.rotation.y = -1.25;
     g.add(doorFrameTop, doorL, doorR);
 
-    for (const wx of [-22.5, -16.5, -10.5, 10.5, 16.5, 22.5]) {
+    for (const wx of [-36, -28, -20, -11, 11, 20, 28, 36]) {
       for (const wy of [3.5, 9.2]) {
-        const frame = new THREE.Mesh(new THREE.BoxGeometry(3.0, 3.1, 0.25), gold);
-        frame.position.set(wx, wy, -14.98);
-        const win = new THREE.Mesh(new THREE.BoxGeometry(2.65, 2.75, 0.34), glass);
-        win.position.set(wx, wy, -14.92);
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.1, 0.25), gold);
+        frame.position.set(wx, wy, -14.88);
+        const win = new THREE.Mesh(new THREE.BoxGeometry(2.85, 2.75, 0.34), glass);
+        win.position.set(wx, wy, -14.82);
         g.add(frame, win);
       }
     }
 
-    // Outdoor Wardrobe Pavilion on East Terrace
+    // Outdoor Royal Wardrobe Pavilion (East Garden +28, -4)
     const wardGazebo = new THREE.Mesh(new THREE.BoxGeometry(7, 5, 6), woodGazebo);
-    wardGazebo.position.set(34, 2.5, -12);
-    wardGazebo.castShadow = true;
+    wardGazebo.position.set(28, 2.5, -4);
     const wardRoof = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.5, 6.6), gold);
-    wardRoof.position.set(34, 5.2, -12);
+    wardRoof.position.set(28, 5.2, -4);
     g.add(wardGazebo, wardRoof);
-    this._addCollider(MANSION_CENTER.x + 34, MANSION_CENTER.z - 12, 7, 6, baseY + 5);
+    this._addCollider(MANSION_CENTER.x + 28, MANSION_CENTER.z - 4, 7, 6, baseY + 5);
 
     const wardSign = this._makeSignSprite('ROYAL WARDROBE', '#ffd65a');
-    wardSign.position.set(34, 6.6, -9.5);
+    wardSign.position.set(28, 6.6, -1.5);
     g.add(wardSign);
 
     const wardRing = this._makeGlowRing(0xf472b6);
-    wardRing.position.set(34, 0.14, -6);
+    wardRing.position.set(28, 0.14, 3);
     g.add(wardRing);
     this.interactables.push({
       id: 'wardrobe',
       label: 'Royal Wardrobe',
       prompt: 'Press [E] to open Royal Wardrobe',
-      x: MANSION_CENTER.x + 34,
+      x: MANSION_CENTER.x + 28,
       y: baseY,
-      z: MANSION_CENTER.z - 6,
+      z: MANSION_CENTER.z + 3,
       radius: 4.5,
       ring: wardRing
     });
 
-    // Expanded Luxury Garage Wing on West Terrace (-36, -2)
-    const garBack = new THREE.Mesh(new THREE.BoxGeometry(12, 6.5, 1.0), slateTrim);
-    garBack.position.set(-36, 3.25, -8);
-    const garSideL = new THREE.Mesh(new THREE.BoxGeometry(1.0, 6.5, 13), slateTrim);
-    garSideL.position.set(-41.5, 3.25, -2);
-    const garSideR = new THREE.Mesh(new THREE.BoxGeometry(1.0, 6.5, 13), slateTrim);
-    garSideR.position.set(-30.5, 3.25, -2);
-    const garRoof = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.8, 14.2), gold);
-    garRoof.position.set(-36, 6.7, -2);
+    // Expanded 4-Bay Luxury Garage Wing on West Estate Grounds (-68, -6)
+    const garBack = new THREE.Mesh(new THREE.BoxGeometry(22, 6.8, 1.2), slateTrim);
+    garBack.position.set(-68, 3.4, -14);
+    const garSideL = new THREE.Mesh(new THREE.BoxGeometry(1.2, 6.8, 18), slateTrim);
+    garSideL.position.set(-78.5, 3.4, -5.5);
+    const garSideR = new THREE.Mesh(new THREE.BoxGeometry(1.2, 6.8, 18), slateTrim);
+    garSideR.position.set(-57.5, 3.4, -5.5);
+    const garRoof = new THREE.Mesh(new THREE.BoxGeometry(23.2, 0.9, 19.2), gold);
+    garRoof.position.set(-68, 7.0, -5.5);
     g.add(garBack, garSideL, garSideR, garRoof);
-    this._addCollider(MANSION_CENTER.x - 36, MANSION_CENTER.z - 8, 12, 1.5, baseY + 7);
-    this._addCollider(MANSION_CENTER.x - 41.5, MANSION_CENTER.z - 2, 1.5, 13, baseY + 7);
+    this._addCollider(MANSION_CENTER.x - 68, MANSION_CENTER.z - 14, 22, 1.5, baseY + 7);
+    this._addCollider(MANSION_CENTER.x - 78.5, MANSION_CENTER.z - 5.5, 1.5, 18, baseY + 7);
 
     const garSign = this._makeSignSprite('LUXURY GARAGE', '#ff9f43');
-    garSign.position.set(-36, 8.2, 4.5);
+    garSign.position.set(-68, 8.6, 3.5);
     g.add(garSign);
 
     const garRing = this._makeGlowRing(0xff9f43);
-    garRing.position.set(-29, 0.14, 9);
+    garRing.position.set(-54, 0.14, 6);
     g.add(garRing);
     this.interactables.push({
       id: 'garage',
       label: 'Luxury Garage',
       prompt: 'Press [E] to access Mansion Garage',
-      x: MANSION_CENTER.x - 29,
+      x: MANSION_CENTER.x - 54,
       y: baseY,
-      z: MANSION_CENTER.z + 9,
-      radius: 4.8,
+      z: MANSION_CENTER.z + 6,
+      radius: 5.0,
       ring: garRing
     });
 
-    // Resort Infinity Pool Deck on East South Terrace (35, 12)
-    const poolFrame = new THREE.Mesh(new THREE.BoxGeometry(14, 0.5, 22), new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.35 }));
-    poolFrame.position.set(35, 0.12, 12);
-    const poolWater = new THREE.Mesh(
-      new THREE.BoxGeometry(12.2, 0.4, 20.2),
-      new THREE.MeshStandardMaterial({
-        color: 0x06b6d4,
-        roughness: 0.08,
-        metalness: 0.3,
-        bumpMap: this.waterBump,
-        bumpScale: 0.14
-      })
-    );
-    poolWater.position.set(35, 0.25, 12);
+    // Olympic Resort Pool Deck in SE Estate Grounds (+30, +24)
+    const poolFrame = new THREE.Mesh(new THREE.BoxGeometry(18, 0.5, 26), new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.35 }));
+    poolFrame.position.set(30, 0.12, 24);
+    const poolWater = new THREE.Mesh(new THREE.BoxGeometry(16.0, 0.4, 24.0), aquaPoolMat);
+    poolWater.position.set(30, 0.25, 24);
     this.poolMesh = poolWater;
     g.add(poolFrame, poolWater);
 
+    // Royal Helipad in SW Estate Grounds (-64, +26) -> world (-524, -399)
     const padBase = new THREE.Mesh(
-      new THREE.CylinderGeometry(8.5, 8.8, 0.22, 40),
+      new THREE.CylinderGeometry(9.2, 9.5, 0.22, 40),
       new THREE.MeshStandardMaterial({ map: this.asphaltTex, color: 0x1e293b, roughness: 0.78 })
     );
-    padBase.position.set(-22, 0.05, 26);
+    padBase.position.set(-64, 0.05, 26);
     const padRing = new THREE.Mesh(
-      new THREE.RingGeometry(7.2, 7.9, 40),
+      new THREE.RingGeometry(7.8, 8.5, 40),
       new THREE.MeshBasicMaterial({ color: 0xe6b83a, side: THREE.DoubleSide })
     );
     padRing.rotation.x = -Math.PI / 2;
-    padRing.position.set(-22, 0.17, 26);
-    const hLeft = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 5.2), new THREE.MeshBasicMaterial({ color: 0xe6b83a }));
-    hLeft.position.set(-23.6, 0.17, 26);
+    padRing.position.set(-64, 0.17, 26);
+    const hLeft = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 5.4), new THREE.MeshBasicMaterial({ color: 0xe6b83a }));
+    hLeft.position.set(-65.8, 0.17, 26);
     const hRight = hLeft.clone();
-    hRight.position.x = -20.4;
-    const hBar = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.04, 0.9), new THREE.MeshBasicMaterial({ color: 0xe6b83a }));
-    hBar.position.set(-22, 0.17, 26);
+    hRight.position.x = -62.2;
+    const hBar = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.04, 0.9), new THREE.MeshBasicMaterial({ color: 0xe6b83a }));
+    hBar.position.set(-64, 0.17, 26);
     g.add(padBase, padRing, hLeft, hRight, hBar);
 
     const palmOffsets = [
-      [-42, -32], [42, -32], [-42, 18], [44, 32], [18, 38], [-12, -46], [12, -46]
+      [-92, -88], [-64, -88], [-28, -88], [16, -88], [42, -88],
+      [-92, -32], [-92, 24], [-92, 40], [42, -32], [44, 42],
+      [-14, 34], [14, 34]
     ];
     for (const [px, pz] of palmOffsets) {
       this._addPalmTree(MANSION_CENTER.x + px, baseY, MANSION_CENTER.z + pz, 1.15);
@@ -1274,7 +1396,7 @@ export class OpenWorld {
 
     const flowerMat = new THREE.MeshStandardMaterial({ color: 0xec4899, roughness: 0.65 });
     const bushMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85 });
-    for (const [fx, fz] of [[-12, -10], [12, -10], [-18, 2], [18, 2]]) {
+    for (const [fx, fz] of [[-12, -10], [12, -10], [-14, 16], [14, 16]]) {
       const pot = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.85, 0.8, 12), marble);
       pot.position.set(fx, 0.4, fz);
       const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(1.3, 1), bushMat);
@@ -1307,24 +1429,17 @@ export class OpenWorld {
     plinthRim.position.set(0, -0.02, 2);
     g.add(plinth, plinthRim);
 
-    // Royal Promenade Bridge-Walkway connecting Hilltop Mansion East Courtyard (-416) directly to Mosque Terrace (-390)
-    const promDeck = new THREE.Mesh(new THREE.BoxGeometry(34, 0.45, 11), marbleDeck);
-    promDeck.position.set(-49, -0.2, 2);
+    // West Overlook Terrace beside Royal Mosque (-405..-390, strictly outside Estate Wall at -409!)
+    const promDeck = new THREE.Mesh(new THREE.BoxGeometry(16, 0.45, 11), marbleDeck);
+    promDeck.position.set(-44, -0.2, 2);
     promDeck.receiveShadow = true;
-    const promCarpet = new THREE.Mesh(new THREE.BoxGeometry(32, 0.04, 4.2), emerald);
-    promCarpet.position.set(-49, 0.05, 2);
+    const promCarpet = new THREE.Mesh(new THREE.BoxGeometry(14, 0.04, 4.2), emerald);
+    promCarpet.position.set(-44, 0.05, 2);
     g.add(promDeck, promCarpet);
     for (const pz of [-3.3, 7.3]) {
-      const curb = new THREE.Mesh(new THREE.BoxGeometry(34, 0.35, 0.35), gold);
-      curb.position.set(-49, 0.2, pz);
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(16, 0.35, 0.35), gold);
+      curb.position.set(-44, 0.2, pz);
       g.add(curb);
-      for (let px = -62; px <= -36; px += 6.5) {
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 1.3, 10), marble);
-        post.position.set(px, 0.68, pz);
-        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff3c4 }));
-        lamp.position.set(px, 1.48, pz);
-        g.add(post, lamp);
-      }
     }
 
     // Courtyard Geometric Inlay & Central Octagonal Wudu Ablution Fountain (z = +26)
@@ -2438,6 +2553,7 @@ export class OpenWorld {
 
   _isSpotClearForTree(x, z) {
     if (x > BEACH_X - 4) return false;
+    if (x >= -572 && x <= -400 && z >= -534 && z <= -368) return false; // Fortified Royal Estate
     if (Math.hypot(x - MANSION_CENTER.x, z - MANSION_CENTER.z) < 92) return false;
     if (Math.hypot(x - MOSQUE_POS.x, z - MOSQUE_POS.z) < 88) return false;
     if (x > -525 && x < -410 && z > 105 && z < 415) return false; // Airport
@@ -3086,12 +3202,32 @@ export class OpenWorld {
     });
   }
 
-  resolveCollision(x, y, z, radius = 0.8) {
+  setGateLocked(locked) {
+    if (!this.mainGate) return;
+    this.mainGate.locked = !!locked;
+  }
+
+  resolveSteppedCollision(fromX, y, fromZ, toX, toZ, radius = 0.8, isEnemy = false) {
+    const dist = Math.hypot(toX - fromX, toZ - fromZ);
+    const steps = Math.max(1, Math.min(8, Math.ceil(dist / 0.45)));
+    let curX = fromX;
+    let curZ = fromZ;
+    for (let s = 1; s <= steps; s++) {
+      const stepX = curX + (toX - fromX) / steps;
+      const stepZ = curZ + (toZ - fromZ) / steps;
+      const res = this.resolveCollision(stepX, y, stepZ, radius, isEnemy);
+      curX = res.x;
+      curZ = res.z;
+    }
+    return { x: curX, z: curZ };
+  }
+
+  resolveCollision(x, y, z, radius = 0.8, isEnemy = false) {
     let rx = Math.max(-WORLD_BOUNDS, Math.min(WORLD_BOUNDS, x));
     let rz = Math.max(-WORLD_BOUNDS, Math.min(WORLD_BOUNDS, z));
 
-    for (const c of this.colliders) {
-      if (y > c.maxY) continue;
+    const resolveBox = (c) => {
+      if (y > c.maxY) return;
       const closestX = Math.max(c.minX, Math.min(rx, c.maxX));
       const closestZ = Math.max(c.minZ, Math.min(rz, c.maxZ));
       const dx = rx - closestX;
@@ -3114,6 +3250,16 @@ export class OpenWorld {
           else if (m === dt) rz = c.minZ - radius;
           else rz = c.maxZ + radius;
         }
+      }
+    };
+
+    // Two solver passes guarantee zero corner/wall penetration for fast cars or Zitu Bhai
+    for (let pass = 0; pass < 2; pass++) {
+      for (const c of this.colliders) {
+        resolveBox(c);
+      }
+      if (this.mainGate && (this.mainGate.collider.active || isEnemy)) {
+        resolveBox(this.mainGate.collider);
       }
     }
 
@@ -3180,8 +3326,34 @@ export class OpenWorld {
     return { x: rx, z: rz };
   }
 
-  update(dt, time, playerPos = null) {
+  update(dt, time, playerPos = null, vehicles = []) {
     this.signalCycleTime += dt;
+
+    // Automatic Main Estate Gate control (opens cleanly ONLY for Zitu / vehicles in doorway; auto-closes when clear!)
+    if (this.mainGate && playerPos) {
+      const g = this.mainGate;
+      const pDist = Math.hypot(playerPos.x - g.centerX, playerPos.z - g.centerZ);
+      const zituNear = pDist < 14.5 && playerPos.y >= 13;
+      let vehInDoorway = false;
+      for (const v of vehicles) {
+        const vp = v.mesh.position;
+        if (Math.abs(vp.x - g.centerX) < 8.0 && Math.abs(vp.z - g.centerZ) < 4.5 && vp.y >= 13) {
+          vehInDoorway = true;
+          break;
+        }
+      }
+      const shouldOpen = !g.locked && (zituNear || (g.openProgress > 0.35 && vehInDoorway));
+      const target = shouldOpen ? 1 : 0;
+      const step = dt * 2.2;
+      if (g.openProgress < target) g.openProgress = Math.min(target, g.openProgress + step);
+      else if (g.openProgress > target) g.openProgress = Math.max(target, g.openProgress - step);
+
+      const slide = g.openProgress * 7.2;
+      g.leftLeaf.position.x = -3.55 - slide;
+      g.rightLeaf.position.x = 3.55 + slide;
+      g.collider.active = g.openProgress < 0.78;
+      g.statusMat.color.setHex(g.collider.active ? 0xef4444 : 0x22c55e);
+    }
     const nsState = this.getSignalState('ns');
     const ewState = this.getSignalState('ew');
 

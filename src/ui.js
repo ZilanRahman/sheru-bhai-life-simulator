@@ -28,6 +28,7 @@ export class GameUI {
       cubState: document.getElementById('cub-state-text'),
       pistolBtn: document.getElementById('btn-pistol-toggle'),
       autoFireBtn: document.getElementById('btn-autofire-toggle'),
+      gateBtn: document.getElementById('btn-gate-toggle'),
       gtaBanner: document.getElementById('gta-banner'),
       gtaBannerTitle: document.getElementById('gta-banner-title'),
       gtaBannerSub: document.getElementById('gta-banner-sub'),
@@ -81,6 +82,9 @@ export class GameUI {
     }
     if (this.el.autoFireBtn) {
       this.el.autoFireBtn.addEventListener('click', () => this.cb.onToggleAutoFire());
+    }
+    if (this.el.gateBtn) {
+      this.el.gateBtn.addEventListener('click', () => this.cb.onToggleGate());
     }
 
     // Vehicle Speed Multiplier Controls
@@ -218,6 +222,13 @@ export class GameUI {
     if (this.el.autoFireBtn) {
       this.el.autoFireBtn.innerHTML = enabled ? '🎯 Auto: ON <kbd>T</kbd>' : '🎯 Auto: OFF <kbd>T</kbd>';
       this.el.autoFireBtn.classList.toggle('active', enabled);
+    }
+  }
+
+  setGateLocked(locked) {
+    if (this.el.gateBtn) {
+      this.el.gateBtn.innerHTML = locked ? '🔒 Gate: LOCKED <kbd>L</kbd>' : '🚧 Gate: AUTO <kbd>L</kbd>';
+      this.el.gateBtn.classList.toggle('active', locked);
     }
   }
 

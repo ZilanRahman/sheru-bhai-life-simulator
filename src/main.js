@@ -215,6 +215,7 @@ class ZituGame {
       },
       onTogglePistol: () => this.togglePistol(),
       onToggleAutoFire: () => this.toggleAutoFire(),
+      onToggleGate: () => this.toggleGateLock(),
       onStartMission: (id) => {
         this.missions.startMission(id);
         this.ui.refreshMissionsUI(id, this.missions.completedIds);
@@ -337,6 +338,8 @@ class ZituGame {
         this.togglePistol();
       } else if (code === 'KeyT' && !this.ui.isAnyOverlayOpen()) {
         this.toggleAutoFire();
+      } else if (code === 'KeyL' && !this.ui.isAnyOverlayOpen()) {
+        this.toggleGateLock();
       } else if (code === 'KeyJ' && !this.ui.isAnyOverlayOpen() && !this.activeVehicle) {
         this.shootHeld = true;
         this.shootAction();
@@ -606,6 +609,14 @@ class ZituGame {
     this.ui.showToast(this.autoFire ? '🎯 Auto-Fire Defense: ON (shoots nearby enemies!)' : '🎯 Auto-Fire Defense: OFF');
   }
 
+  toggleGateLock() {
+    if (!this.world.mainGate) return;
+    const next = !this.world.mainGate.locked;
+    this.world.setGateLocked(next);
+    this.ui.setGateLocked(next);
+    this.ui.showToast(next ? '🔒 Estate Main Gate LOCKED (nothing can enter!)' : '🚧 Estate Main Gate: AUTO MODE');
+  }
+
   shootAction(targetLock = null) {
     if (this.activeVehicle || !this.started || this.missions.wastedTimer > 0) return;
     if (!this.zitu.pistolEquipped) {
@@ -644,8 +655,8 @@ class ZituGame {
     const spec = VEHICLE_CATALOG.find((v) => v.id === catalogId) || VEHICLE_CATALOG[0];
     let sx, sz, syaw;
     if (atGarage) {
-      sx = -488;
-      sz = -410;
+      sx = -514;
+      sz = -404;
       syaw = 0.25;
     } else {
       const dist = spec.category === 'heli' ? 8.5 : 6.0;
@@ -803,7 +814,7 @@ class ZituGame {
 
     const nextX = this.playerPos.x + dirX * horizSpeed * dt;
     const nextZ = this.playerPos.z + dirZ * horizSpeed * dt;
-    let resolved = this.world.resolveCollision(nextX, this.playerPos.y + 0.5, nextZ, 0.65);
+    let resolved = this.world.resolveSteppedCollision(this.playerPos.x, this.playerPos.y + 0.5, this.playerPos.z, nextX, nextZ, 0.65, false);
     if (this.world.resolveTrafficCollision) {
       resolved = this.world.resolveTrafficCollision(resolved.x, resolved.z, 0.65);
     }
@@ -873,9 +884,9 @@ class ZituGame {
     this.camTarget.lerp(focus, Math.min(1, dt * 14));
 
     const insideMansion = !this.activeVehicle
-      && Math.abs(this.playerPos.x - MANSION_POS.x) < 27.5
+      && Math.abs(this.playerPos.x - MANSION_POS.x) < 42.4
       && this.playerPos.z < MANSION_POS.z - 15.0
-      && this.playerPos.z > MANSION_POS.z - 43.4
+      && this.playerPos.z > MANSION_POS.z - 63.4
       && this.playerPos.y >= MANSION_POS.y - 1;
 
     const insideMosque = !this.activeVehicle
@@ -901,15 +912,16 @@ class ZituGame {
     if (insideMansion) {
       const px = this.playerPos.x - MANSION_POS.x;
       const pz = this.playerPos.z - MANSION_POS.z;
-      let minX = -25.8, maxX = 25.8, minZ = -42.0, maxZ = -15.8;
-      if (Math.abs(px + 11) > 2.2 && Math.abs(px - 11) > 2.2) {
-        if (px < -11) maxX = -11.6;
-        else if (px > 11) minX = 11.6;
-        else { minX = -10.4; maxX = 10.4; }
+      let minX = -40.8, maxX = 40.8, minZ = -62.0, maxZ = -15.8;
+      if (Math.abs(px + 14) > 2.6 && Math.abs(px - 14) > 2.6) {
+        if (px < -14) maxX = -14.6;
+        else if (px > 14) minX = 14.6;
+        else { minX = -13.4; maxX = 13.4; }
       }
-      if (Math.abs(pz + 29) > 2.2) {
-        if (pz < -29) maxZ = -29.6;
-        else minZ = -28.4;
+      if (Math.abs(pz + 31.2) > 2.6 && Math.abs(pz + 47.2) > 2.6) {
+        if (pz <= -47.2) maxZ = -47.8;
+        else if (pz >= -31.2) minZ = -30.6;
+        else { minZ = -46.6; maxZ = -31.8; }
       }
       camX = Math.max(MANSION_POS.x + minX, Math.min(MANSION_POS.x + maxX, camX));
       camZ = Math.max(MANSION_POS.z + minZ, Math.min(MANSION_POS.z + maxZ, camZ));
@@ -1017,7 +1029,16 @@ class ZituGame {
     const elapsed = this.clock.elapsedTime;
     const controls = this._getControls();
 
-    this.world.update(dt, elapsed, this.playerPos);
+    this.world.update(dt, elapsed, this.playerPos, this.vehicleMgr.vehicles);
+    if (this.world.mainGate) {
+      const isOpenNow = !this.world.mainGate.collider.active;
+      if (isOpenNow !== this.world.mainGate._wasOpen) {
+        this.world.mainGate._wasOpen = isOpenNow;
+        if (this.started) {
+          this.ui.showToast(isOpenNow ? '🔓 Estate Main Gate Opened' : '🔒 Estate Main Gate Closed');
+        }
+      }
+    }
     this.vehicleMgr.updateVehicles(dt, this.activeVehicle, controls);
 
     if (this.activeVehicle) {

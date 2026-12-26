@@ -828,7 +828,7 @@ export class VehicleManager {
     const starters = [
       this.spawnVehicle('aurum_gt', -464, -404, 0.45, true),
       this.spawnVehicle('zitu_gp', -454, -406, -0.4, true),
-      this.spawnVehicle('bhai_chopper', -482, -401, 0.55, true),
+      this.spawnVehicle('bhai_chopper', -524, -399, 0.55, true),
       this.spawnVehicle('royal_suv', -374, -390, 0.15, true),
       // Airport Jet
       this.spawnVehicle('zitu_jet', -450, 175, 0, true),
@@ -1029,13 +1029,13 @@ export class VehicleManager {
     } else {
       const isHeavy = ['bus', 'truck', 'semi'].includes(v.spec?.bodyType);
       const colRadius = v.category === 'bike' ? 0.9 : isHeavy ? 2.15 : 1.7;
-      let resolved = this.world.resolveCollision(nextX, groundY + 0.5, nextZ, colRadius);
+      let resolved = this.world.resolveSteppedCollision(v.mesh.position.x, groundY + 0.5, v.mesh.position.z, nextX, nextZ, colRadius, false);
       // Also collide with NPC traffic cars
       if (this.world.resolveTrafficCollision) {
         resolved = this.world.resolveTrafficCollision(resolved.x, resolved.z, colRadius);
       }
       if (Math.hypot(resolved.x - nextX, resolved.z - nextZ) > 0.05) {
-        v.speed *= 0.4;
+        v.speed *= 0.25;
       }
       v.mesh.position.x = resolved.x;
       v.mesh.position.z = resolved.z;
