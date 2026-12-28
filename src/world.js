@@ -66,16 +66,16 @@ export const LOCATIONS = [
     id: 'garage',
     name: 'Mansion Garage',
     desc: 'Luxury vehicle bay & customization',
-    x: -480,
-    z: -416,
+    x: -514,
+    z: -419,
     color: '#ff9f43'
   },
   {
     id: 'wardrobe',
     name: 'Royal Wardrobe',
     desc: 'Switch tailored suits, shades & gold',
-    x: -438,
-    z: -431,
+    x: -432,
+    z: -422,
     color: '#f472b6'
   },
   {
@@ -3205,6 +3205,24 @@ export class OpenWorld {
   setGateLocked(locked) {
     if (!this.mainGate) return;
     this.mainGate.locked = !!locked;
+  }
+
+  isInsideEstate(x, z) {
+    return x >= -560.5 && x <= -410.5 && z >= -524.5 && z <= -377.5;
+  }
+
+  isBulletBlockedByEstate(x, y, z) {
+    if (y > MANSION_HEIGHT + 7.8) return false;
+    // Check 4 perimeter security walls + closed Main Gate
+    if (Math.abs(x + 562) < 1.6 && z >= -527 && z <= -375) return true;
+    if (Math.abs(x + 409) < 1.6 && z >= -527 && z <= -375) return true;
+    if (Math.abs(z + 526) < 1.6 && x >= -563 && x <= -408) return true;
+    if (Math.abs(z + 376) < 1.6 && x >= -563 && x <= -408) {
+      const inGateGap = Math.abs(x + 460) < 7.0;
+      if (!inGateGap) return true;
+      if (this.mainGate && this.mainGate.collider.active) return true;
+    }
+    return false;
   }
 
   resolveSteppedCollision(fromX, y, fromZ, toX, toZ, radius = 0.8, isEnemy = false) {

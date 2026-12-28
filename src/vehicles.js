@@ -914,23 +914,23 @@ export class VehicleManager {
 
   findNearestVehicle(pos, maxDist = 6.2) {
     let best = null;
-    let bestDist = maxDist;
+    let bestDist = Infinity;
     for (const v of this.vehicles) {
       const isHeavy = v.spec?.bodyType === 'bus' || v.spec?.bodyType === 'truck' || v.spec?.bodyType === 'semi';
       const range = v.category === 'plane' ? Math.max(maxDist, 9.2) : isHeavy ? Math.max(maxDist, 7.8) : maxDist;
       const d = Math.hypot(v.mesh.position.x - pos.x, v.mesh.position.z - pos.z);
       const dy = Math.abs(v.mesh.position.y - pos.y);
-      if (d < range && d < bestDist + 3.5 && dy < 5.5) {
+      if (d < range && d < bestDist && dy < 5.5) {
         bestDist = d;
         best = v;
       }
     }
     if (this.world.trafficCars) {
       for (const tc of this.world.trafficCars) {
-        const range = (tc.halfLen || 2.2) > 3.2 ? Math.max(maxDist, 7.6) : bestDist;
+        const range = (tc.halfLen || 2.2) > 3.2 ? Math.max(maxDist, 7.6) : maxDist;
         const d = Math.hypot(tc.mesh.position.x - pos.x, tc.mesh.position.z - pos.z);
         const dy = Math.abs(tc.mesh.position.y - pos.y);
-        if (d < range && dy < 4.5) {
+        if (d < range && d < bestDist && dy < 4.5) {
           bestDist = d;
           best = tc;
         }
@@ -1030,9 +1030,26 @@ export class VehicleManager {
       const isHeavy = ['bus', 'truck', 'semi'].includes(v.spec?.bodyType);
       const colRadius = v.category === 'bike' ? 0.9 : isHeavy ? 2.15 : 1.7;
       let resolved = this.world.resolveSteppedCollision(v.mesh.position.x, groundY + 0.5, v.mesh.position.z, nextX, nextZ, colRadius, false);
-      // Also collide with NPC traffic cars
+      // Also collide with NPC traffic cars & other parked player/world vehicles
       if (this.world.resolveTrafficCollision) {
         resolved = this.world.resolveTrafficCollision(resolved.x, resolved.z, colRadius);
+      }
+      for (const other of this.vehicles) {
+        if (other === v) continue;
+        const dyOther = Math.abs(other.mesh.position.y - groundY);
+        if (dyOther > 3.2) continue;
+        const oHeavy = ['bus', 'truck', 'semi'].includes(other.spec?.bodyType);
+        const oRad = other.category === 'bike' ? 0.9 : other.category === 'plane' ? 3.2 : other.category === 'heli' ? 2.4 : oHeavy ? 2.15 : 1.7;
+        const minSep = colRadius + oRad;
+        const odx = resolved.x - other.mesh.position.x;
+        const odz = resolved.z - other.mesh.position.z;
+        const oDistSq = odx * odx + odz * odz;
+        if (oDistSq < minSep * minSep) {
+          const oDist = Math.sqrt(oDistSq) || 0.01;
+          const push = minSep - oDist;
+          resolved.x += (odx / oDist) * push;
+          resolved.z += (odz / oDist) * push;
+        }
       }
       if (Math.hypot(resolved.x - nextX, resolved.z - nextZ) > 0.05) {
         v.speed *= 0.25;
@@ -1120,7 +1137,11 @@ export class VehicleManager {
 
     const nextX = pos.x + v.vx * dt;
     const nextZ = pos.z + v.vz * dt;
-    const resolved = this.world.resolveCollision(nextX, pos.y + 0.5, nextZ, 2.2);
+    const resolved = this.world.resolveSteppedCollision(pos.x, pos.y + 0.5, pos.z, nextX, nextZ, 2.2, false);
+    if (Math.hypot(resolved.x - nextX, resolved.z - nextZ) > 0.05) {
+      v.vx *= 0.2;
+      v.vz *= 0.2;
+    }
     pos.x = resolved.x;
     pos.z = resolved.z;
     pos.y += v.vy * dt;
@@ -1196,7 +1217,10 @@ export class VehicleManager {
     const fwdZ = Math.cos(v.yaw);
     const nextX = pos.x + fwdX * v.speed * dt;
     const nextZ = pos.z + fwdZ * v.speed * dt;
-    const resolved = this.world.resolveCollision(nextX, pos.y + 1.2, nextZ, 3.2);
+    const resolved = this.world.resolveSteppedCollision(pos.x, pos.y + 1.2, pos.z, nextX, nextZ, 3.2, false);
+    if (Math.hypot(resolved.x - nextX, resolved.z - nextZ) > 0.05) {
+      v.speed *= 0.25;
+    }
     pos.x = resolved.x;
     pos.z = resolved.z;
     pos.y += v.vy * dt;

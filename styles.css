@@ -61,23 +61,25 @@ kbd {
   background: radial-gradient(circle at 20% 20%, rgba(230, 184, 58, 0.18), transparent 45%),
               linear-gradient(135deg, rgba(10, 14, 26, 0.92), rgba(20, 26, 44, 0.88));
   backdrop-filter: blur(10px);
-  padding: 24px;
+  padding: 20px;
+  overflow-y: auto;
 }
 
 .splash-card {
   width: min(980px, 95vw);
+  max-height: 92vh;
+  overflow-y: auto;
   display: grid;
   grid-template-columns: 1.05fr 1fr;
   background: rgba(16, 19, 30, 0.92);
   border: 1px solid var(--border-gold);
   border-radius: 24px;
-  overflow: hidden;
   box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65), 0 0 40px rgba(230, 184, 58, 0.14);
 }
 
 .splash-art-wrap {
   position: relative;
-  min-height: 430px;
+  min-height: 300px;
   background: #10131e;
 }
 
@@ -231,6 +233,11 @@ kbd {
   letter-spacing: 1px;
   color: var(--gold-1);
   backdrop-filter: blur(8px);
+  max-width: 230px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Top-Right Status */
@@ -294,17 +301,17 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 6px;
   pointer-events: auto;
 }
 
 .hud-pill {
-  padding: 7px 12px;
+  padding: 6px 10px;
   border-radius: 999px;
   border: 1px solid var(--border-gold);
   background: var(--dark-glass);
   color: #f6f4ef;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
   backdrop-filter: blur(8px);
@@ -451,7 +458,7 @@ kbd {
 
 .phone-bezel {
   width: 320px;
-  height: 560px;
+  height: min(560px, calc(100vh - 36px));
   padding: 12px;
   border-radius: 36px;
   background: linear-gradient(155deg, #fff1ba 0%, #e5b335 35%, #8f6510 70%, #f5d36b 100%);

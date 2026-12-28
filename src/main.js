@@ -15,7 +15,10 @@ class SoundFX {
   }
 
   init() {
-    if (this.ctx) return;
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return;
+    }
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     this.ctx = new AudioCtx();
@@ -160,6 +163,8 @@ class ZituGame {
     this.camDist = 7.2;
     this.camTarget = new THREE.Vector3();
     this.draggingMouse = false;
+    this._mouseDownPos = { x: 0, y: 0 };
+    this._mouseDragged = false;
     this.lastMouseMove = 0;
 
     this.keys = {};
@@ -216,6 +221,9 @@ class ZituGame {
       onTogglePistol: () => this.togglePistol(),
       onToggleAutoFire: () => this.toggleAutoFire(),
       onToggleGate: () => this.toggleGateLock(),
+      onOverlayChanged: (open) => {
+        if (open) this._resetHeldInputs();
+      },
       onStartMission: (id) => {
         this.missions.startMission(id);
         this.ui.refreshMissionsUI(id, this.missions.completedIds);
@@ -361,15 +369,14 @@ class ZituGame {
       if (e.code === 'KeyJ') this.shootHeld = false;
     });
 
-    // Smooth camera orbit via Pointer Lock OR Mouse Drag (+ Left click auto-equips & shoots immediately!)
+    // Smooth camera orbit via Pointer Lock OR Mouse Drag (+ click shoots cleanly without misfiring during camera drag)
     this.canvas.addEventListener('click', () => {
       if (!this.started || this.ui.isAnyOverlayOpen()) return;
       this.sfx.init();
-      if (!this.activeVehicle && document.pointerLockElement === this.canvas) {
+      if (!this.activeVehicle && (!this._mouseDragged || document.pointerLockElement === this.canvas)) {
         this.shootAction();
-        return;
       }
-      if (document.pointerLockElement !== this.canvas && this.canvas.requestPointerLock) {
+      if (document.pointerLockElement !== this.canvas && !this._mouseDragged && this.canvas.requestPointerLock) {
         try {
           const p = this.canvas.requestPointerLock();
           if (p && typeof p.catch === 'function') p.catch(() => {});
@@ -380,23 +387,30 @@ class ZituGame {
     });
 
     this.canvas.addEventListener('mousedown', (e) => {
-      if (e.button === 0 && !this.activeVehicle && this.started && !this.ui.isAnyOverlayOpen()) {
-        this.shootHeld = true;
-        this.shootAction();
+      if (e.button === 0) {
+        this._mouseDownPos = { x: e.clientX, y: e.clientY };
+        this._mouseDragged = false;
+        this.draggingMouse = true;
+        if (document.pointerLockElement === this.canvas && !this.activeVehicle && this.started && !this.ui.isAnyOverlayOpen()) {
+          this.shootHeld = true;
+          this.shootAction();
+        }
       }
-      this.draggingMouse = true;
     });
     window.addEventListener('mouseup', () => {
       this.draggingMouse = false;
       this.shootHeld = false;
     });
-    window.addEventListener('blur', () => {
-      this.draggingMouse = false;
-      this.shootHeld = false;
+    window.addEventListener('blur', () => this._resetHeldInputs());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this._resetHeldInputs();
     });
 
     window.addEventListener('mousemove', (e) => {
       if (!this.started || this.ui.isAnyOverlayOpen()) return;
+      if (this.draggingMouse && Math.hypot(e.clientX - this._mouseDownPos.x, e.clientY - this._mouseDownPos.y) > 6) {
+        this._mouseDragged = true;
+      }
       if (document.pointerLockElement === this.canvas || this.draggingMouse) {
         this.camYaw -= e.movementX * 0.0032;
         this.camPitch = Math.max(-0.25, Math.min(1.15, this.camPitch + e.movementY * 0.0028));
@@ -648,28 +662,63 @@ class ZituGame {
     if (this.activeVehicle) this.exitVehicle();
   }
 
+  _resetHeldInputs() {
+    this.keys = {};
+    this.shootHeld = false;
+    this.draggingMouse = false;
+    this._mouseDragged = false;
+    this.touchControls.x = 0;
+    this.touchControls.y = 0;
+    this.touchControls.jump = false;
+    this.touchControls.boost = false;
+    this.touchControls.gas = false;
+    this.touchControls.brake = false;
+    this.touchControls.reverse = false;
+  }
+
   handleSpawnVehicle(catalogId, atGarage = false) {
     if (this.activeVehicle) {
       this.exitVehicle();
     }
     const spec = VEHICLE_CATALOG.find((v) => v.id === catalogId) || VEHICLE_CATALOG[0];
+    const inPalace = Math.abs(this.playerPos.x - MANSION_POS.x) < 42.5
+      && this.playerPos.z < MANSION_POS.z - 15.0
+      && this.playerPos.z > MANSION_POS.z - 63.5
+      && this.playerPos.y >= MANSION_POS.y - 1;
+    const inMosqueHall = Math.abs(this.playerPos.x - MOSQUE_POS.x) < 22
+      && this.playerPos.z > MOSQUE_POS.z - 28
+      && this.playerPos.z < MOSQUE_POS.z + 8
+      && this.playerPos.y >= MOSQUE_POS.y - 1;
+
     let sx, sz, syaw;
-    if (atGarage) {
-      sx = -514;
-      sz = -404;
+    if (spec.category === 'plane' && (inPalace || inMosqueHall)) {
+      sx = -450;
+      sz = 200;
+      syaw = 0;
+    } else if (atGarage || inPalace) {
+      sx = atGarage ? -514 : -460;
+      sz = atGarage ? -404 : -398;
       syaw = 0.25;
+    } else if (inMosqueHall) {
+      sx = -354;
+      sz = -392;
+      syaw = 0;
     } else {
-      const dist = spec.category === 'heli' ? 8.5 : 6.0;
+      const dist = spec.category === 'plane' ? 11.0 : spec.category === 'heli' ? 8.5 : 6.0;
       sx = this.playerPos.x + Math.sin(this.playerYaw) * dist;
       sz = this.playerPos.z + Math.cos(this.playerYaw) * dist;
       syaw = this.playerYaw + Math.PI / 2;
     }
 
-    const resolved = this.world.resolveCollision(sx, this.playerPos.y + 1, sz, 2.2);
+    const colRad = spec.category === 'plane' ? 3.8 : 2.2;
+    const resolved = this.world.resolveCollision(sx, Math.max(getTerrainHeight(sx, sz), this.playerPos.y) + 1, sz, colRad);
     const veh = this.vehicleMgr.spawnVehicle(catalogId, resolved.x, resolved.z, syaw, false);
     this._createSpawnRing(resolved.x, getTerrainHeight(resolved.x, resolved.z) + 0.15, resolved.z);
     this.sfx.chime(580);
-    this.ui.showToast(`${spec.icon} ${spec.name} delivered!`);
+    const deliveryPlace = spec.category === 'plane' && (inPalace || inMosqueHall)
+      ? ' at Airport Runway'
+      : inPalace ? ' in Mansion Courtyard' : inMosqueHall ? ' at Mosque Courtyard' : '';
+    this.ui.showToast(`${spec.icon} ${spec.name} delivered${deliveryPlace}!`);
     this.ui.togglePhone(false);
     return veh;
   }
@@ -716,10 +765,23 @@ class ZituGame {
     const v = this.activeVehicle;
     if (!v) return;
     v.occupied = false;
-    const exitX = v.mesh.position.x + Math.cos(v.yaw) * 2.7;
-    const exitZ = v.mesh.position.z - Math.sin(v.yaw) * 2.7;
-    const resolved = this.world.resolveCollision(exitX, v.mesh.position.y + 0.5, exitZ, 0.8);
-    this.playerPos.set(resolved.x, Math.max(getTerrainHeight(resolved.x, resolved.z), v.mesh.position.y), resolved.z);
+    const vx = v.mesh.position.x;
+    const vz = v.mesh.position.z;
+    const vy = v.mesh.position.y;
+    const candidates = [
+      [vx + Math.cos(v.yaw) * 2.7, vz - Math.sin(v.yaw) * 2.7],
+      [vx - Math.cos(v.yaw) * 2.7, vz + Math.sin(v.yaw) * 2.7],
+      [vx - Math.sin(v.yaw) * 3.4, vz - Math.cos(v.yaw) * 3.4]
+    ];
+    let chosen = this.world.resolveSteppedCollision(vx, vy + 0.5, vz, candidates[0][0], candidates[0][1], 0.8, false);
+    for (const [cx, cz] of candidates) {
+      const res = this.world.resolveSteppedCollision(vx, vy + 0.5, vz, cx, cz, 0.8, false);
+      if (Math.hypot(res.x - cx, res.z - cz) < 0.25) {
+        chosen = res;
+        break;
+      }
+    }
+    this.playerPos.set(chosen.x, Math.max(getTerrainHeight(chosen.x, chosen.z), vy), chosen.z);
     this.playerVelY = 0;
     this.activeVehicle = null;
     this.touchControls.gas = false;

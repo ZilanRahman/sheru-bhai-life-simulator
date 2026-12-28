@@ -292,6 +292,7 @@ export class GameUI {
 
     this.modalOpen = true;
     this.el.modalOverlay.classList.remove('hidden');
+    if (this.cb.onOverlayChanged) this.cb.onOverlayChanged(true);
     if (document.pointerLockElement) document.exitPointerLock();
   }
 
@@ -319,17 +320,20 @@ export class GameUI {
 
     this.modalOpen = true;
     this.el.modalOverlay.classList.remove('hidden');
+    if (this.cb.onOverlayChanged) this.cb.onOverlayChanged(true);
     if (document.pointerLockElement) document.exitPointerLock();
   }
 
   closeModal() {
     this.modalOpen = false;
     this.el.modalOverlay.classList.add('hidden');
+    if (this.cb.onOverlayChanged) this.cb.onOverlayChanged(false);
   }
 
   togglePhone(force) {
     this.phoneOpen = typeof force === 'boolean' ? force : !this.phoneOpen;
     this.el.phonePanel.classList.toggle('hidden', !this.phoneOpen);
+    if (this.cb.onOverlayChanged) this.cb.onOverlayChanged(this.isAnyOverlayOpen());
     if (this.phoneOpen && document.pointerLockElement) {
       document.exitPointerLock();
     }
@@ -338,6 +342,7 @@ export class GameUI {
   toggleHelp(force) {
     this.helpOpen = typeof force === 'boolean' ? force : !this.helpOpen;
     this.el.helpOverlay.classList.toggle('hidden', !this.helpOpen);
+    if (this.cb.onOverlayChanged) this.cb.onOverlayChanged(this.isAnyOverlayOpen());
     if (this.helpOpen && document.pointerLockElement) {
       document.exitPointerLock();
     }

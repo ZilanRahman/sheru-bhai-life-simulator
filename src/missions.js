@@ -45,8 +45,8 @@ export const MISSION_LIST = [
     subtitle: 'Take down the Kala Gang Boss raiding Golden Beach Pier',
     reward: 100000,
     steps: [
-      { type: 'reach', x: 962, z: 0, radius: 28, desc: 'Go to Golden Beach & Pier' },
-      { type: 'clear_wave', x: 985, z: 0, count: 5, boss: true, desc: 'Defeat Kala Gang Boss & Guards' }
+      { type: 'reach', x: 960, z: 6, radius: 28, desc: 'Go to Golden Beach & Pier' },
+      { type: 'clear_wave', x: 966, z: 6, count: 5, boss: true, desc: 'Defeat Kala Gang Boss & Guards' }
     ]
   },
   {
@@ -513,12 +513,22 @@ export class MissionAndCombatManager {
   }
 
   getNearestEnemy(pos, maxDist = 36, maxVertical = 14) {
+    const playerInEstate = this.world.isInsideEstate ? this.world.isInsideEstate(pos.x, pos.z) : false;
+    const gateClosed = !!(this.world.mainGate && this.world.mainGate.collider.active);
     let best = null;
     let bestDist = maxDist;
     for (const e of this.enemies) {
       if (e.hp <= 0) continue;
-      const dx = e.mesh.position.x - pos.x;
-      const dz = e.mesh.position.z - pos.z;
+      const ex = e.mesh.position.x;
+      const ez = e.mesh.position.z;
+      const enemyInEstate = this.world.isInsideEstate ? this.world.isInsideEstate(ex, ez) : false;
+      // Don't auto-lock through solid Estate perimeter walls if gate is shut or away from open gate
+      if (playerInEstate !== enemyInEstate) {
+        const throughOpenGate = !gateClosed && Math.abs(pos.x + 460) < 10 && Math.abs(pos.z + 376) < 16 && Math.abs(ex + 460) < 12;
+        if (!throughOpenGate) continue;
+      }
+      const dx = ex - pos.x;
+      const dz = ez - pos.z;
       const dy = Math.abs(e.mesh.position.y - pos.y);
       if (dy > maxVertical) continue;
       const dist = Math.hypot(dx, dz);
@@ -753,7 +763,12 @@ export class MissionAndCombatManager {
       const segLenSq = sx * sx + sy * sy + sz * sz || 1e-6;
 
       let hit = false;
-      if (b.fromPlayer) {
+      if (b.mesh.position.y < getTerrainHeight(b.mesh.position.x, b.mesh.position.z) - 0.1 ||
+          (this.world.isBulletBlockedByEstate && this.world.isBulletBlockedByEstate(b.mesh.position.x, b.mesh.position.y, b.mesh.position.z))) {
+        this._spawnSpark(b.mesh.position, 0xe2e8f0, 0.22, 0.1);
+        hit = true;
+      }
+      if (!hit && b.fromPlayer) {
         for (let ei = this.enemies.length - 1; ei >= 0; ei--) {
           const e = this.enemies[ei];
           const ex = e.mesh.position.x;
@@ -830,8 +845,11 @@ export class MissionAndCombatManager {
       }
 
       const bestie = e.isRivalDuo ? this.enemies.find((other) => other.rivalId === e.partnerId) : null;
+      const playerInEstate = this.world.isInsideEstate ? this.world.isInsideEstate(playerPos.x, playerPos.z) : false;
+      const enemyInEstate = this.world.isInsideEstate ? this.world.isInsideEstate(pos.x, pos.z) : false;
+      const blockedByWall = playerInEstate !== enemyInEstate;
       const aggroRange = e.isMission ? 78 : (e.isRivalDuo ? 44 : 34);
-      const engaged = e.provoked || (dist < aggroRange && Math.abs(playerPos.y - pos.y) < 12);
+      const engaged = !blockedByWall && (e.provoked || (dist < aggroRange && Math.abs(playerPos.y - pos.y) < 12));
 
       if (engaged) {
         if (e.isRivalDuo) {
