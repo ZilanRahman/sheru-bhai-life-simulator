@@ -1101,7 +1101,7 @@ class ZituGame {
         }
       }
     }
-    this.vehicleMgr.updateVehicles(dt, this.activeVehicle, controls);
+    this.vehicleMgr.updateVehicles(dt, this.activeVehicle, controls, this.playerPos);
 
     if (this.activeVehicle) {
       this._syncPlayerInVehicle(dt);

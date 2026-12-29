@@ -563,6 +563,44 @@ kbd {
   gap: 8px;
 }
 
+.gps-filters {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.gps-filter-btn {
+  padding: 5px 4px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 226, 138, 0.22);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.gps-filter-btn.active {
+  background: rgba(230, 184, 58, 0.28);
+  border-color: var(--gold-1);
+  color: var(--gold-1);
+}
+
+.gps-search-input {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 226, 138, 0.26);
+  background: rgba(15, 23, 42, 0.72);
+  color: #ffffff;
+  font-size: 11.5px;
+  outline: none;
+}
+
+.gps-search-input:focus {
+  border-color: var(--gold-1);
+}
+
 .spawn-item, .gps-item {
   display: flex;
   align-items: center;

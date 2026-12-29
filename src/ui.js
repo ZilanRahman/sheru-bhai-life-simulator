@@ -10,6 +10,8 @@ export class GameUI {
     this.modalOpen = false;
     this.helpOpen = false;
     this.gpsTarget = null;
+    this._gpsFilter = 'all';
+    this._gpsQuery = '';
     this._lastRadarAt = 0;
     this._hudCache = {};
 
@@ -48,6 +50,7 @@ export class GameUI {
       phoneGlassesOpts: document.getElementById('phone-glasses-options'),
       phoneChainOpts: document.getElementById('phone-chain-options'),
       phoneGpsList: document.getElementById('phone-gps-list'),
+      gpsSearchInput: document.getElementById('gps-search-input'),
       modalOverlay: document.getElementById('modal-overlay'),
       modalKicker: document.getElementById('modal-kicker'),
       modalTitle: document.getElementById('modal-title'),
@@ -108,6 +111,18 @@ export class GameUI {
       });
     });
 
+    document.querySelectorAll('.gps-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this._gpsFilter = btn.dataset.gpsFilter || 'all';
+        document.querySelectorAll('.gps-filter-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        this._renderGpsList();
+      });
+    });
+    this.el.gpsSearchInput?.addEventListener('input', (e) => {
+      this._gpsQuery = (e.target.value || '').trim().toLowerCase();
+      this._renderGpsList();
+    });
+
     // Update phone clock
     const updateClock = () => {
       const now = new Date();
@@ -146,8 +161,17 @@ export class GameUI {
     this.refreshMissionsUI(null, new Set());
 
     // GPS tab
+    this._renderGpsList();
+  }
+
+  _renderGpsList() {
     this.el.phoneGpsList.innerHTML = '';
+    const f = this._gpsFilter || 'all';
+    const q = this._gpsQuery || '';
     for (const loc of LOCATIONS) {
+      const kind = loc.kind || 'village';
+      if (f !== 'all' && kind !== f) continue;
+      if (q && !loc.name.toLowerCase().includes(q) && !loc.desc.toLowerCase().includes(q)) continue;
       const row = document.createElement('div');
       row.className = 'gps-item';
       row.innerHTML = `
@@ -514,9 +538,10 @@ export class GameUI {
     ctx.lineTo(rB.x, rB.y);
     ctx.stroke();
 
-    // City buildings
+    // City & village buildings (distance-culled for 60 FPS across 10 cities & 94 villages)
     ctx.fillStyle = '#64748b';
     for (const b of world.buildingRects) {
+      if (Math.abs(b.x - playerPos.x) > 1200 + b.w / 2 || Math.abs(b.z - playerPos.z) > 1200 + b.d / 2) continue;
       const p = toRadar(b.x - b.w / 2, b.z - b.d / 2);
       ctx.fillRect(p.x, p.y, b.w * zoom, b.d * zoom);
     }
@@ -525,6 +550,7 @@ export class GameUI {
     const nsColor = world.getSignalState('ns') === 'green' ? '#22c55e' : '#ef4444';
     ctx.fillStyle = nsColor;
     for (const sig of world.trafficSignals) {
+      if (Math.abs(sig.x - playerPos.x) > 1200 || Math.abs(sig.z - playerPos.z) > 1200) continue;
       const p = toRadar(sig.x, sig.z);
       ctx.beginPath();
       ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
@@ -533,6 +559,7 @@ export class GameUI {
 
     // Landmarks
     for (const loc of LOCATIONS) {
+      if (Math.abs(loc.x - playerPos.x) > 1200 || Math.abs(loc.z - playerPos.z) > 1200) continue;
       const p = toRadar(loc.x, loc.z);
       ctx.fillStyle = loc.color;
       ctx.beginPath();
@@ -543,12 +570,14 @@ export class GameUI {
     // NPC Traffic Cars
     ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
     for (const tc of world.trafficCars) {
+      if (!tc.mesh.visible) continue;
       const p = toRadar(tc.mesh.position.x, tc.mesh.position.z);
       ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
     }
 
     // Spawned Vehicles
     for (const v of vehicles) {
+      if (!v.mesh.visible) continue;
       const p = toRadar(v.mesh.position.x, v.mesh.position.z);
       ctx.fillStyle = v.category === 'plane' ? '#f472b6' : v.category === 'heli' ? '#38bdf8' : v.category === 'bike' ? '#fb923c' : '#fde047';
       ctx.fillRect(p.x - 2.5, p.y - 2.5, 5, 5);

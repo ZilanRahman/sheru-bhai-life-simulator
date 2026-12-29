@@ -212,7 +212,14 @@
 
         <!-- Tab: GPS / Fast Travel -->
         <div id="tab-gps" class="phone-tab-content">
-          <div class="phone-section-title">OPEN WORLD DESTINATIONS</div>
+          <div class="phone-section-title">10 CITIES &amp; VILLAGES GPS</div>
+          <div class="gps-filters">
+            <button class="gps-filter-btn active" data-gps-filter="all">All</button>
+            <button class="gps-filter-btn" data-gps-filter="city">🏙️ 10 Cities</button>
+            <button class="gps-filter-btn" data-gps-filter="village">🏡 Villages</button>
+            <button class="gps-filter-btn" data-gps-filter="hub">⭐ Hubs</button>
+          </div>
+          <input id="gps-search-input" class="gps-search-input" type="text" placeholder="Search city or village..." autocomplete="off">
           <div class="gps-list" id="phone-gps-list"></div>
         </div>
 

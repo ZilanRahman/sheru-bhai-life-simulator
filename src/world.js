@@ -7,190 +7,150 @@ import {
   createBuildingFacadeTexture
 } from './textures.js';
 
-export const WORLD_BOUNDS = 5200;
+export const WORLD_MIN_X = -4600;
+export const WORLD_MAX_X = 2400;
+export const WORLD_MIN_Z = -6800;
+export const WORLD_MAX_Z = 8300;
+export const WORLD_BOUNDS = 8300;
 export const CITY2_Z = 3700;
 export const MANSION_POS = { x: -460, z: -425, y: 18 };
 export const MOSQUE_POS = { x: -354, z: -430, y: 18 };
 export const BEACH_X = 960;
 export const OCEAN_X = 1015;
 
-export const VILLAGES = [
-  // NW Valley & Express Route (5)
-  { id: 'village_sundarpur', name: 'Sundarpur Village', desc: 'NW Valley • Bazar, Masjid, School, Clinic & Pukur', x: -950, z: -1350, color: '#22c55e', accent: 0x16a34a, wall: 0xfde68a },
-  { id: 'village_nabinagar', name: 'Nabinagar Village', desc: 'NW Plains • Big Haat Bazar, School & Rice Farms', x: -1700, z: -1350, color: '#4ade80', accent: 0x15803d, wall: 0xfef3c7 },
-  { id: 'village_padmapur', name: 'Padmapur Village', desc: 'Far NW • Lotus Pond, Grand Masjid & Clinic', x: -2450, z: -1350, color: '#34d399', accent: 0x059669, wall: 0xfed7aa },
-  { id: 'village_rupnagar', name: 'Rupnagar Village', desc: 'North Ridge • Market Square, Orchard & Cottages', x: -1350, z: -2200, color: '#38bdf8', accent: 0x0284c7, wall: 0xe0f2fe },
-  { id: 'village_kaliganj', name: 'Kaliganj Village', desc: 'NW Frontier • Cattle Haat, Masjid & Farmland', x: -2150, z: -2200, color: '#a78bfa', accent: 0x7c3aed, wall: 0xede9fe },
-
-  // Far North Highland Route (4)
-  { id: 'village_shonargram', name: 'Shonargram Village', desc: 'North Riverbend • Golden Haat Bazar, Masjid & Pukur', x: 480, z: -1400, color: '#f59e0b', accent: 0xd97706, wall: 0xfed7aa },
-  { id: 'village_anandapur', name: 'Anandapur Village', desc: 'North Crossroads • School Campus, Clinic & Farms', x: 480, z: -2200, color: '#fb923c', accent: 0xea580c, wall: 0xffedd5 },
-  { id: 'village_rajbari', name: 'Rajbari Village', desc: 'Heritage North • Royal Estate, Masjid & Bazar', x: -160, z: -2200, color: '#fbbf24', accent: 0xb45309, wall: 0xfef08a },
-  { id: 'village_bishnupur', name: 'Bishnupur Village', desc: 'Northernmost Outpost • Hill Farms, Clinic & Pukur', x: 480, z: -3000, color: '#facc15', accent: 0xca8a04, wall: 0xfef9c3 },
-
-  // Deep West Farmland (5)
-  { id: 'village_modhupur', name: 'Modhupur Village', desc: 'West Plains • Mango Orchard, School & Haat Bazar', x: -1250, z: 480, color: '#10b981', accent: 0x059669, wall: 0xa7f3d0 },
-  { id: 'village_krishnapur', name: 'Krishnapur Village', desc: 'West Trunk Hub • Grand Bazar, Clinic & Cottages', x: -2150, z: 480, color: '#2dd4bf', accent: 0x0d9488, wall: 0xccfbf1 },
-  { id: 'village_lalpur', name: 'Lalpur Village', desc: 'Deep West • Red Clay Cottages, Farms & Masjid', x: -3000, z: 480, color: '#f87171', accent: 0xdc2626, wall: 0xfee2e2 },
-  { id: 'village_jamalpur', name: 'Jamalpur Village', desc: 'Mid-West Valley • Crop Fields, School & Pukur', x: -2150, z: -550, color: '#a3e635', accent: 0x65a30d, wall: 0xecfccb },
-  { id: 'village_chandrakona', name: 'Chandrakona Village', desc: 'Far West Border • Bazaar Plaza, Masjid & Pond', x: -3000, z: -550, color: '#c084fc', accent: 0x9333ea, wall: 0xf3e8ff },
-
-  // SW Greenbelt (4)
-  { id: 'village_greenvalley', name: 'Greenvalley Village', desc: 'SW Lakeside • Orchard, Masjid, Market & Pukur', x: -1450, z: 1450, color: '#06b6d4', accent: 0x0284c7, wall: 0xbae6fd },
-  { id: 'village_nilphamari', name: 'Nilphamari Village', desc: 'SW Agricultural Hub • Indigo Haat, School & Clinic', x: -2150, z: 1450, color: '#60a5fa', accent: 0x2563eb, wall: 0xdbeafe },
-  { id: 'village_madhabpur', name: 'Madhabpur Village', desc: 'South Meadows • Tea Garden, Masjid & Cottages', x: -1450, z: 2250, color: '#818cf8', accent: 0x4f46e5, wall: 0xe0e7ff },
-  { id: 'village_barishal_char', name: 'Barishal Char Village', desc: 'Deep SW Delta • River Farms, Grand Pukur & Bazar', x: -2150, z: 2250, color: '#22d3ee', accent: 0x0891b2, wall: 0xcffafe },
-
-  // Deep South Coastal Sector (2)
-  { id: 'village_chandipur', name: 'Chandipur Village', desc: 'South Coast • Fishing Harbor, Bazar & Clinic', x: 320, z: 1750, color: '#f472b6', accent: 0xdb2777, wall: 0xfbcfe8 },
-  { id: 'village_sagarpara', name: 'Sagarpara Village', desc: 'Far South Beach • Coconut Grove, Masjid & Pukur', x: 320, z: 2650, color: '#fb7185', accent: 0xe11d48, wall: 0xffe4e6 }
+// 10 Full-Scale Metropolis Cities (5 East Coast Oceanfront + 5 West Crystal Lagoon Belt)
+export const CITIES = [
+  { id: 'zitu_city', name: 'Zitu City (Capital)', shortName: 'Zitu City', prefix: 'ZITU', desc: 'Capital Metropolis • Downtown Plaza, Mansion & Ocean Beach', cx: 0, cz: 0, isCoastal: true, color: '#60a5fa' },
+  { id: 'new_zitu_city', name: 'New Zitu City', shortName: 'New Zitu City', prefix: 'NEW CITY', desc: 'South Waterfront Twin Metropolis • Fountain & Skyscrapers', cx: 0, cz: CITY2_Z, isCoastal: true, color: '#38bdf8' },
+  { id: 'north_bay_city', name: 'North Bay City', shortName: 'North Bay City', prefix: 'NORTH BAY', desc: 'North Coastal Tech Hub • Harbor & Ocean Boardwalk', cx: 0, cz: -2400, isCoastal: true, color: '#22d3ee' },
+  { id: 'royal_port_city', name: 'Royal Port City', shortName: 'Royal Port City', prefix: 'ROYAL PORT', desc: 'Far North Harbor Metropolis • Airport, Colleges & Pier', cx: 0, cz: -4800, isCoastal: true, color: '#34d399' },
+  { id: 'golden_horizon_city', name: 'Golden Horizon City', shortName: 'Golden Horizon', prefix: 'HORIZON', desc: 'Far South Tropical City • Golden Towers & Coastal Pier', cx: 0, cz: 6100, isCoastal: true, color: '#fbbf24' },
+  { id: 'west_crown_city', name: 'West Crown City', shortName: 'West Crown City', prefix: 'WEST CROWN', desc: 'West Valley Metropolis • Crystal Lagoon Pier & Skyline', cx: -2700, cz: 0, isCoastal: false, color: '#a78bfa' },
+  { id: 'sunset_metro_city', name: 'Sunset Metro City', shortName: 'Sunset Metro', prefix: 'SUNSET', desc: 'SW Twin Metropolis • Sunset Lagoon, Airport & Schools', cx: -2700, cz: CITY2_Z, isCoastal: false, color: '#fb7185' },
+  { id: 'emerald_valley_city', name: 'Emerald Valley City', shortName: 'Emerald Valley', prefix: 'EMERALD', desc: 'NW Grand University & Medical Metropolis • Crystal Lagoon', cx: -2700, cz: -2400, isCoastal: false, color: '#10b981' },
+  { id: 'silver_peak_city', name: 'Silver Peak City', shortName: 'Silver Peak', prefix: 'SILVER PEAK', desc: 'Far NW Highland Metropolis • Alpine Foothills & Lagoon', cx: -2700, cz: -4800, isCoastal: false, color: '#f472b6' },
+  { id: 'starlight_bay_city', name: 'Starlight Bay City', shortName: 'Starlight Bay', prefix: 'STARLIGHT', desc: 'Deep SW Horizon Metropolis • Grand Plaza & Lagoon Pier', cx: -2700, cz: 6100, isCoastal: false, color: '#facc15' }
 ];
 
+const _VILLAGE_NAMES = [
+  'Sundarpur', 'Nabinagar', 'Padmapur', 'Rupnagar', 'Kaliganj', 'Shonargram', 'Anandapur', 'Rajbari',
+  'Bishnupur', 'Modhupur', 'Krishnapur', 'Lalpur', 'Jamalpur', 'Chandrakona', 'Greenvalley', 'Nilphamari',
+  'Madhabpur', 'Barishal Char', 'Chandipur', 'Sagarpara', 'Fulbari', 'Kamlapur', 'Taltoli', 'Bhanga',
+  'Meherpur', 'Chuadanga', 'Magura', 'Jhenaidah', 'Narail', 'Satkhira', 'Bagerhat', 'Patuakhali',
+  'Barguna', 'Bhola', 'Pirojpur', 'Jhalokathi', 'Gopalganj', 'Madaripur', 'Shariatpur', 'Faridpur',
+  'Manikganj', 'Munshiganj', 'Narayanganj', 'Narsingdi', 'Gazipur', 'Tangail', 'Kishoreganj', 'Netrokona',
+  'Sherpur', 'Mymensingh', 'Brahmanbaria', 'Comilla', 'Chandpur', 'Lakshmipur', 'Noakhali', 'Feni',
+  'Sylhet', 'Sunamganj', 'Habiganj', 'Moulvibazar', 'Bogra', 'Joypurhat', 'Naogaon', 'Natore',
+  'Pabna', 'Sirajganj', 'Dinajpur', 'Thakurgaon', 'Panchagarh', 'Kurigram', 'Gaibandha', 'Rangpur',
+  'Lalmonirhat', 'Coxs Bazar', 'Teknaf', 'Bandarban', 'Rangamati', 'Khagrachari', 'Kushtia', 'Chapai',
+  'Hatia', 'Sandwip', 'Kuakata', 'Bikrampur', 'Sonargaon', 'Mainamati', 'Paharpur', 'Mahasthangar',
+  'Kantaji', 'Srimangal', 'Jaflong', 'Bichanakandi', 'Tanguar Haor', 'Meghna Char'
+];
+
+const _VILLAGE_PALETTES = [
+  { color: '#22c55e', accent: 0x16a34a, wall: 0xfde68a },
+  { color: '#4ade80', accent: 0x15803d, wall: 0xfef3c7 },
+  { color: '#34d399', accent: 0x059669, wall: 0xfed7aa },
+  { color: '#38bdf8', accent: 0x0284c7, wall: 0xe0f2fe },
+  { color: '#a78bfa', accent: 0x7c3aed, wall: 0xede9fe },
+  { color: '#f59e0b', accent: 0xd97706, wall: 0xfed7aa },
+  { color: '#fb923c', accent: 0xea580c, wall: 0xffedd5 },
+  { color: '#f472b6', accent: 0xdb2777, wall: 0xfbcfe8 },
+  { color: '#2dd4bf', accent: 0x0d9488, wall: 0xccfbf1 },
+  { color: '#f87171', accent: 0xdc2626, wall: 0xfee2e2 }
+];
+
+const _VILLAGE_DESCS = [
+  'Bazar, Masjid, Primary School, Clinic & Pukur',
+  'Haat Market, Rice Farms, Masjid & Village Pond',
+  'Green Orchard, Crops, School & Community Bazar',
+  'Scenic Countryside • Chai Bazar, Farms & Cottages'
+];
+
+// Pack ALL empty inter-city greenbelts & corridors with 94 non-overlapping 320x320 villages
+const _GAP_Z_ROWS = [-6050, -3460, -1020, 1520, 2050, 2580, 5080, 7550];
+const _GAP_X_COLS = [-3850, -3020, -2380, -1650, -1080, -520, 0, 480];
+const _CORRIDOR_Z_ROWS = [-5450, -4800, -4150, -2800, -2200, -1600, -420, 240, 840, 3200, 3800, 4400, 5660, 6240, 6820];
+const _CORRIDOR_X_COLS = [-3850, -1080];
+
+export const VILLAGES = (() => {
+  const list = [];
+  let idx = 0;
+  const pushVillage = (x, z) => {
+    const base = _VILLAGE_NAMES[idx] || `Zitugram ${idx + 1}`;
+    const pal = _VILLAGE_PALETTES[idx % _VILLAGE_PALETTES.length];
+    const id = `village_${base.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
+    list.push({
+      id,
+      name: `${base} Village`,
+      desc: _VILLAGE_DESCS[idx % _VILLAGE_DESCS.length],
+      x,
+      z,
+      kind: 'village',
+      color: pal.color,
+      accent: pal.accent,
+      wall: pal.wall
+    });
+    idx++;
+  };
+  for (const z of _GAP_Z_ROWS) {
+    for (const x of _GAP_X_COLS) pushVillage(x, z);
+  }
+  for (const z of _CORRIDOR_Z_ROWS) {
+    for (const x of _CORRIDOR_X_COLS) pushVillage(x, z);
+  }
+  return list;
+})();
+
+const _CITY_GPS = CITIES.flatMap((c) => {
+  const items = [
+    {
+      id: c.id,
+      name: c.name,
+      desc: c.desc,
+      x: c.cx,
+      z: c.cz,
+      kind: 'city',
+      color: c.color
+    }
+  ];
+  if (c.id === 'zitu_city' || c.id === 'new_zitu_city' || c.id === 'west_crown_city') {
+    const apName = c.id === 'zitu_city' ? 'Zitu International Airport' : `${c.shortName} Airport`;
+    items.push({
+      id: `${c.id}_airport`,
+      name: apName,
+      desc: `${c.shortName} tarmac runway & Private Jet`,
+      x: c.cx - 450,
+      z: c.cz + 260,
+      kind: 'city',
+      color: '#c084fc'
+    });
+    items.push({
+      id: `${c.id}_beach`,
+      name: c.isCoastal ? `${c.shortName} Beach & Pier` : `${c.shortName} Lagoon & Pier`,
+      desc: c.isCoastal ? `${c.shortName} tropical boardwalk & ocean` : `${c.shortName} crystal lagoon & wooden pier`,
+      x: c.cx + 966,
+      z: c.cz,
+      kind: 'city',
+      color: '#34d399'
+    });
+  }
+  return items;
+});
+
 export const LOCATIONS = [
-  {
-    id: 'mansion',
-    name: 'Hilltop Mansion',
-    desc: 'Zitu Bhai’s marble estate & helipad',
-    x: -460,
-    z: -414,
-    color: '#ffd65a'
-  },
-  {
-    id: 'mansion_inside',
-    name: 'Mansion Interior Hall',
-    desc: 'Inside Zitu’s furnished marble palace',
-    x: -460,
-    z: -443,
-    color: '#fbbf24'
-  },
-  {
-    id: 'garage',
-    name: 'Mansion Garage',
-    desc: 'Luxury vehicle bay & customization',
-    x: -514,
-    z: -419,
-    color: '#ff9f43'
-  },
-  {
-    id: 'wardrobe',
-    name: 'Royal Wardrobe',
-    desc: 'Switch tailored suits, shades & gold',
-    x: -432,
-    z: -422,
-    color: '#f472b6'
-  },
-  {
-    id: 'downtown',
-    name: 'Downtown Plaza',
-    desc: 'Central fountain roundabout & skyscrapers',
-    x: 0,
-    z: 0,
-    color: '#60a5fa'
-  },
-  {
-    id: 'new_city',
-    name: 'New Zitu City (Twin Plaza)',
-    desc: 'Full-scale South Twin Metropolis • Fountain & Skyscrapers',
-    x: 0,
-    z: CITY2_Z,
-    color: '#38bdf8'
-  },
-  {
-    id: 'new_city_airport',
-    name: 'New City Intl Airport',
-    desc: 'Twin City open tarmac runway & Private Jet',
-    x: -450,
-    z: CITY2_Z + 260,
-    color: '#c084fc'
-  },
-  {
-    id: 'new_city_campus',
-    name: 'New City Hospital & College',
-    desc: 'Twin City Medical Center, College & Police HQ',
-    x: 240,
-    z: CITY2_Z - 512,
-    color: '#ef4444'
-  },
-  {
-    id: 'new_city_beach',
-    name: 'New City Beach & Pier',
-    desc: 'South Coast Twin Boardwalk & Oceanfront',
-    x: 966,
-    z: CITY2_Z,
-    color: '#34d399'
-  },
-  {
-    id: 'rivals',
-    name: 'Banna & Sumon Turf',
-    desc: "Best-friend rival bosses (Zitu's Enemies!)",
-    x: 46,
-    z: -22,
-    color: '#f43f5e'
-  },
-  {
-    id: 'mosque',
-    name: 'Zitu Royal Grand Mosque',
-    desc: 'Premium marble masjid beside Hilltop Mansion',
-    x: -354,
-    z: -392,
-    color: '#10b981'
-  },
-  {
-    id: 'school',
-    name: 'Zitu Royal School',
-    desc: 'Clocktower campus & basketball court',
-    x: 80,
-    z: -375,
-    color: '#fb923c'
-  },
-  {
-    id: 'college',
-    name: 'Zitu City College',
-    desc: 'Grand domed university & quad',
-    x: -80,
-    z: -512,
-    color: '#38bdf8'
-  },
-  {
-    id: 'hospital',
-    name: 'Zitu General Hospital',
-    desc: 'Medical center, ER bay & helipad',
-    x: 240,
-    z: -512,
-    color: '#ef4444'
-  },
-  {
-    id: 'police',
-    name: 'Zitu Police HQ',
-    desc: 'Central city precinct & patrol',
-    x: 400,
-    z: -512,
-    color: '#818cf8'
-  },
-  {
-    id: 'suburb',
-    name: 'Zitu Suburb (20 Houses)',
-    desc: 'West residential homes & South villas',
-    x: -388,
-    z: -155,
-    color: '#a3e635'
-  },
-  {
-    id: 'airport',
-    name: 'Zitu International Airport',
-    desc: 'Open tarmac runway & Private Jet',
-    x: -450,
-    z: 260,
-    color: '#c084fc'
-  },
-  {
-    id: 'beach',
-    name: 'Golden Beach & Pier',
-    desc: 'Tropical oceanfront & boardwalk',
-    x: 966,
-    z: 0,
-    color: '#34d399'
-  },
+  { id: 'mansion', name: 'Hilltop Mansion', desc: 'Zitu Bhai’s marble estate & helipad', x: -460, z: -414, kind: 'hub', color: '#ffd65a' },
+  { id: 'mansion_inside', name: 'Mansion Interior Hall', desc: 'Inside Zitu’s furnished marble palace', x: -460, z: -443, kind: 'hub', color: '#fbbf24' },
+  { id: 'garage', name: 'Mansion Garage', desc: 'Luxury vehicle bay & customization', x: -514, z: -419, kind: 'hub', color: '#ff9f43' },
+  { id: 'wardrobe', name: 'Royal Wardrobe', desc: 'Switch tailored suits, shades & gold', x: -432, z: -422, kind: 'hub', color: '#f472b6' },
+  { id: 'mosque', name: 'Zitu Royal Grand Mosque', desc: 'Premium marble masjid beside Hilltop Mansion', x: -354, z: -392, kind: 'hub', color: '#10b981' },
+  { id: 'rivals', name: 'Banna & Sumon Turf', desc: "Best-friend rival bosses (Zitu's Enemies!)", x: 46, z: -22, kind: 'hub', color: '#f43f5e' },
+  { id: 'school', name: 'Zitu Royal School', desc: 'Clocktower campus & basketball court', x: 80, z: -375, kind: 'hub', color: '#fb923c' },
+  { id: 'college', name: 'Zitu City College', desc: 'Grand domed university & quad', x: -80, z: -512, kind: 'hub', color: '#38bdf8' },
+  { id: 'hospital', name: 'Zitu General Hospital', desc: 'Medical center, ER bay & helipad', x: 240, z: -512, kind: 'hub', color: '#ef4444' },
+  { id: 'police', name: 'Zitu Police HQ', desc: 'Central city precinct & patrol', x: 400, z: -512, kind: 'hub', color: '#818cf8' },
+  { id: 'suburb', name: 'Zitu Suburb (20 Houses)', desc: 'West residential homes & South villas', x: -388, z: -155, kind: 'hub', color: '#a3e635' },
+  ..._CITY_GPS,
   ...VILLAGES
 ];
 
@@ -223,8 +183,10 @@ function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
+const _CITY_ROW_ZS = [-4800, -2400, 0, CITY2_Z, 6100];
+
 /**
- * Exact continuous terrain elevation at (x, z) across the 10x open world.
+ * Exact continuous terrain elevation at (x, z) across the 10-City, 94-Village Mega World.
  */
 export function getTerrainHeight(x, z) {
   // Rectangular Fortified Royal Estate Plateau (X: -565..-405, Z: -529..-373) + adjacent Royal Mosque plateau
@@ -253,21 +215,34 @@ export function getTerrainHeight(x, z) {
     hillH = hillH * (1 - rMosque.blend) + Math.max(hillH, rMosque.rampTarget) * rMosque.blend;
   }
 
-  // Scenic rolling green mountain rim beyond the 20 villages, outer highways & New Zitu City
-  if (x < -3650 || z < -3650 || z > 4850) {
+  // Scenic rolling green mountain rim beyond the 10 cities & 94 villages
+  if (x < -4350 || z < -6500 || z > 7900) {
     const edgeFactor = Math.max(
-      x < -3650 ? smoothstep(-3650, -4200, x) : 0,
-      z < -3650 ? smoothstep(-3650, -4200, z) : 0,
-      z > 4850 ? smoothstep(4850, 5400, z) : 0
+      x < -4350 ? smoothstep(-4350, -4900, x) : 0,
+      z < -6500 ? smoothstep(-6500, -7100, z) : 0,
+      z > 7900 ? smoothstep(7900, 8500, z) : 0
     );
     const wave = (Math.sin(x * 0.008) * Math.cos(z * 0.008) + 1) * 0.5;
-    hillH = Math.max(hillH, edgeFactor * (14 + wave * 30));
+    hillH = Math.max(hillH, edgeFactor * (14 + wave * 32));
   }
 
-  // Golden Beach slope into the ocean on the east side
+  // East Coast Golden Beach slope into the Ocean
   if (x > BEACH_X) {
     const beachSlope = -3.2 * smoothstep(BEACH_X, BEACH_X + 68, x);
     return hillH + beachSlope;
+  }
+
+  // West Valley Cities Crystal Lagoon basin (x: -1740 .. -1495 inside West City Z-bands)
+  if (x > -1740 && x < -1495) {
+    for (const rcz of _CITY_ROW_ZS) {
+      const dz = Math.abs(z - rcz);
+      if (dz < 835) {
+        const zFade = 1 - smoothstep(760, 835, dz);
+        const wIn = smoothstep(-1740, -1680, x);
+        const eOut = 1 - smoothstep(-1555, -1495, x);
+        return hillH - 2.9 * wIn * eOut * zFade;
+      }
+    }
   }
 
   return hillH;
@@ -294,29 +269,36 @@ export function getZoneName(x, z) {
   if (Math.abs(x - MOSQUE_POS.x) < 22 && z > MOSQUE_POS.z - 28 && z < MOSQUE_POS.z + 8) {
     return 'ZITU ROYAL MOSQUE HALL';
   }
-  const distMosque = Math.hypot(x - MOSQUE_POS.x, z - MOSQUE_POS.z);
-  if (distMosque < 50) return 'ZITU ROYAL GRAND MOSQUE';
+  if (Math.hypot(x - MOSQUE_POS.x, z - MOSQUE_POS.z) < 50) return 'ZITU ROYAL GRAND MOSQUE';
   if (mlx >= -104 && mlx <= 53 && mlz >= -103 && mlz <= 51) return 'ZITU ROYAL ESTATE';
 
-  // Uniform district check for both Main City (cz = 0) & Twin Metropolis New Zitu City (cz = CITY2_Z)
-  const isTwin = z > 2920;
-  const cz = isTwin ? CITY2_Z : 0;
-  const rz = z - cz;
-  const pfx = isTwin ? 'NEW CITY' : 'ZITU';
-  if (x > 195 && x < 285 && rz < -495 && rz > -615) return `${pfx} GENERAL HOSPITAL`;
-  if (x > -130 && x < -30 && rz < -495 && rz > -615) return `${pfx} CITY COLLEGE`;
-  if (x > 10 && x < 150 && rz > -470 && rz < -330) return `${pfx} ROYAL SCHOOL`;
-  if (x > 350 && x < 450 && rz < -495 && rz > -615) return `${pfx} POLICE HQ`;
-  if (x > -440 && x < -335 && rz > -275 && rz < 15) return `${pfx} RESIDENTIAL SUBURB`;
-  if (rz > 975 && rz < 1045 && x > -300 && x < 445) return isTwin ? 'NEW MARINA VILLAS' : 'PALM MARINA VILLAS';
-  for (const v of VILLAGES) {
-    if (Math.hypot(x - v.x, z - v.z) < 185) return v.name.toUpperCase();
+  // Uniform district check across ALL 10 Full Cities
+  for (const c of CITIES) {
+    const rx = x - c.cx;
+    const rz = z - c.cz;
+    if (rx >= -600 && rx <= 1120 && rz >= -680 && rz <= 1060) {
+      const pfx = c.prefix;
+      if (rx > 195 && rx < 285 && rz < -495 && rz > -615) return `${pfx} GENERAL HOSPITAL`;
+      if (rx > -130 && rx < -30 && rz < -495 && rz > -615) return `${pfx} CITY COLLEGE`;
+      if (rx > 10 && rx < 150 && rz > -470 && rz < -330) return `${pfx} ROYAL SCHOOL`;
+      if (rx > 350 && rx < 450 && rz < -495 && rz > -615) return `${pfx} POLICE HQ`;
+      if (rx > -440 && rx < -335 && rz > -275 && rz < 15) return `${pfx} RESIDENTIAL SUBURB`;
+      if (rz > 975 && rz < 1045 && rx > -300 && rx < 445) return `${pfx} MARINA VILLAS`;
+      if (rx > BEACH_X) return c.isCoastal ? `${pfx} BEACH` : `${pfx} LAGOON`;
+      if (rx > 910 && rx <= BEACH_X) return `${pfx} COASTAL BLVD`;
+      if (rx < -360 && rz > 100 && rz < 440) return `${pfx} AIRPORT`;
+      if (rx > -580 && rx < 910 && rz > -650 && rz < 970) return `${c.shortName.toUpperCase()}`;
+    }
   }
-  if (x > BEACH_X) return isTwin ? 'NEW CITY BEACH' : 'GOLDEN BEACH';
-  if (x > 910 && x <= BEACH_X) return 'COASTAL HIGHWAY';
-  if (x < -360 && rz > 100 && rz < 440) return isTwin ? 'NEW CITY AIRPORT' : 'ZITU INTL AIRPORT';
-  if (x > -580 && x < 910 && rz > -650 && rz < 970) return isTwin ? 'NEW ZITU CITY' : 'DOWNTOWN ZITU CITY';
-  if (x < -3600 || z < -3600 || z > 4800) return 'OUTER HIGHLANDS';
+
+  for (const v of VILLAGES) {
+    if (Math.abs(x - v.x) < 185 && Math.abs(z - v.z) < 185 && Math.hypot(x - v.x, z - v.z) < 185) {
+      return v.name.toUpperCase();
+    }
+  }
+  if (x > BEACH_X) return 'GOLDEN OCEAN BEACH';
+  if (x > 910 && x <= BEACH_X) return 'COASTAL EXPRESSWAY';
+  if (x < -4300 || z < -6450 || z > 7850) return 'OUTER HIGHLANDS';
   return 'ZITU COUNTRYSIDE';
 }
 
@@ -325,6 +307,9 @@ export class OpenWorld {
     this.scene = scene;
     this.lowPower = !!options.lowPower;
     this.colliders = [];
+    this._colliderGrid = new Map();
+    this._colliderTag = 0;
+    this._roadGrid = new Map();
     this.interactables = [];
     this.trafficCars = [];
     this.trafficSignals = []; // { x, z }
@@ -340,10 +325,15 @@ export class OpenWorld {
     this.mainGate = null;
     this.roadRects = [];
     this.buildingRects = [];
+    this.villageGroups = [];
     this.villageNpcGroups = [];
-    this.mainCityGroup = new THREE.Group();
-    this.newCityGroup = new THREE.Group();
-    this.scene.add(this.mainCityGroup, this.newCityGroup);
+    this.cityGroups = CITIES.map((city) => {
+      const group = new THREE.Group();
+      this.scene.add(group);
+      return { city, group, cx: city.cx, cz: city.cz };
+    });
+    this.cityCrowds = [];
+    this._signTexCache = new Map();
     this._treeGrid = new Map();
     this._treeClearZones = [];
     this._treeExcludeRects = [];
@@ -382,6 +372,7 @@ export class OpenWorld {
     this._buildCity();
     this._buildCivicCampuses();
     this._buildHouses();
+    this._buildCityCrowds();
     this._buildVillages();
     this._buildVillageNpcs();
     this._buildWorldForests();
@@ -451,7 +442,7 @@ export class OpenWorld {
       transparent: true,
       opacity: 0.84
     });
-    for (let i = 0; i < 48; i++) {
+    for (let i = 0; i < 68; i++) {
       const cg = new THREE.Group();
       for (let p = 0; p < 5; p++) {
         const puff = new THREE.Mesh(new THREE.SphereGeometry(12 + (p % 3) * 5, 8, 6), cloudMat);
@@ -459,17 +450,20 @@ export class OpenWorld {
         puff.position.set((p - 2) * 11, (p % 2) * 2.5, ((p * 3) % 5 - 2) * 3);
         cg.add(puff);
       }
-      cg.position.set(-3800 + (i % 10) * 840, 125 + (i % 4) * 22, -3400 + Math.floor(i / 10) * 2100);
+      cg.position.set(-4400 + (i % 8) * 920, 128 + (i % 4) * 22, -6200 + Math.floor(i / 8) * 1780);
       this.scene.add(cg);
       this.clouds.push({ mesh: cg, speed: 2.2 + (i % 3) * 0.8 });
     }
   }
 
   _buildTerrain() {
-    const size = 12600;
-    const segs = 230;
-    const geo = new THREE.PlaneGeometry(size, size, segs, segs);
+    const width = 7600;
+    const depth = 16800;
+    const offsetX = -1700;
+    const offsetZ = 800;
+    const geo = new THREE.PlaneGeometry(width, depth, 190, 320);
     geo.rotateX(-Math.PI / 2);
+    geo.translate(offsetX, 0, offsetZ);
 
     const pos = geo.attributes.position;
     const colors = new Float32Array(pos.count * 3);
@@ -486,6 +480,10 @@ export class OpenWorld {
         r = 0.92 - 0.14 * wet;
         g = 0.82 - 0.13 * wet;
         b = 0.56 - 0.1 * wet;
+      } else if (x > -1765 && x < -1490 && y < -0.04) {
+        r = 0.90;
+        g = 0.81;
+        b = 0.55;
       } else if (y > MANSION_HEIGHT - 1.2 && Math.hypot(x - (-485), z - (-451)) < 98) {
         r = 0.28; g = 0.58; b = 0.27;
       } else if (y > 0.8 && y < MANSION_HEIGHT - 0.5) {
@@ -503,7 +501,7 @@ export class OpenWorld {
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geo.computeVertexNormals();
 
-    const detailTex = createTerrainDetailTexture(180, 180);
+    const detailTex = createTerrainDetailTexture(160, 320);
     const mat = new THREE.MeshStandardMaterial({
       vertexColors: true,
       map: detailTex,
@@ -513,11 +511,42 @@ export class OpenWorld {
     const terrain = new THREE.Mesh(geo, mat);
     terrain.receiveShadow = true;
     this.scene.add(terrain);
+
+    // High-resolution Hilltop Mansion & Mosque plateau overlay so driveway ramps stay razor-sharp across the 16.8km map
+    const hillGeo = new THREE.PlaneGeometry(420, 420, 56, 56);
+    hillGeo.rotateX(-Math.PI / 2);
+    hillGeo.translate(-445, 0, -430);
+    const hPos = hillGeo.attributes.position;
+    const hCols = new Float32Array(hPos.count * 3);
+    for (let i = 0; i < hPos.count; i++) {
+      const hx = hPos.getX(i);
+      const hz = hPos.getZ(i);
+      const hy = getTerrainHeight(hx, hz);
+      hPos.setY(i, hy > 0.06 ? hy + 0.03 : -0.15);
+      let r = 0.23, g = 0.52, b = 0.22;
+      if (hy > MANSION_HEIGHT - 1.2 && Math.hypot(hx + 485, hz + 451) < 98) {
+        r = 0.28; g = 0.58; b = 0.27;
+      } else if (hy > 0.8 && hy < MANSION_HEIGHT - 0.5) {
+        const slopeMix = smoothstep(0.8, MANSION_HEIGHT, hy);
+        const cliff = Math.sin(hx * 0.15 + hz * 0.12) * 0.06;
+        r = 0.34 + 0.16 * slopeMix + cliff;
+        g = 0.48 - 0.08 * slopeMix + cliff;
+        b = 0.24 + 0.05 * slopeMix;
+      }
+      hCols[i * 3] = r;
+      hCols[i * 3 + 1] = g;
+      hCols[i * 3 + 2] = b;
+    }
+    hillGeo.setAttribute('color', new THREE.BufferAttribute(hCols, 3));
+    hillGeo.computeVertexNormals();
+    const hillMesh = new THREE.Mesh(hillGeo, mat);
+    hillMesh.receiveShadow = true;
+    this.scene.add(hillMesh);
   }
 
   _buildOceanAndBeach() {
-    this.waterBump = createWaterBumpTexture(80, 260);
-    const oceanGeo = new THREE.PlaneGeometry(3500, 12600, 32, 100);
+    this.waterBump = createWaterBumpTexture(80, 360);
+    const oceanGeo = new THREE.PlaneGeometry(3500, 17600, 32, 120);
     oceanGeo.rotateX(-Math.PI / 2);
     const oceanMat = new THREE.MeshStandardMaterial({
       color: 0x0688c4,
@@ -529,49 +558,66 @@ export class OpenWorld {
       opacity: 0.86
     });
     this.waterMesh = new THREE.Mesh(oceanGeo, oceanMat);
-    this.waterMesh.position.set(OCEAN_X + 1740, -0.45, 0);
+    this.waterMesh.position.set(OCEAN_X + 1740, -0.45, 800);
     this.waterMesh.receiveShadow = true;
     this.scene.add(this.waterMesh);
 
     const foam = new THREE.Mesh(
-      new THREE.PlaneGeometry(8, 12600),
+      new THREE.PlaneGeometry(8, 17600),
       new THREE.MeshBasicMaterial({ color: 0xe0f7ff, transparent: true, opacity: 0.45 })
     );
     foam.rotation.x = -Math.PI / 2;
-    foam.position.set(OCEAN_X - 4, -0.32, 0);
+    foam.position.set(OCEAN_X - 4, -0.32, 800);
     this.scene.add(foam);
 
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c4f27, roughness: 0.85 });
     const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
     const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 });
     const umbrellaColors = [0xff5e5b, 0xffd166, 0x06d6a0, 0x38bdf8];
+    const lagoonGeo = new THREE.PlaneGeometry(245, 1660);
+    lagoonGeo.rotateX(-Math.PI / 2);
+    const sandStripGeo = new THREE.PlaneGeometry(58, 1680);
+    sandStripGeo.rotateX(-Math.PI / 2);
+    const sandMat = new THREE.MeshStandardMaterial({ color: 0xe6cf8b, roughness: 0.9 });
 
-    // Golden Wooden Piers, Beach Umbrellas, Lifeguard Towers & Palms for BOTH Main City (0) & Twin City (CITY2_Z)
-    for (const cz of [0, CITY2_Z]) {
-      const targetGrp = cz === 0 ? this.mainCityGroup : this.newCityGroup;
+    // Wooden Piers, Beach Umbrellas, Lifeguard Towers & Waterfront Palms across ALL 10 Cities
+    for (const cg of this.cityGroups) {
+      const { city, group: targetGrp, cx, cz } = cg;
+      const localBeachX = cx + BEACH_X;
+
+      if (!city.isCoastal) {
+        const sandStrip = new THREE.Mesh(sandStripGeo, sandMat);
+        sandStrip.position.set(localBeachX + 12, 0.02, cz + 120);
+        sandStrip.receiveShadow = true;
+        const lagoon = new THREE.Mesh(lagoonGeo, oceanMat);
+        lagoon.position.set(cx + OCEAN_X + 70, -0.38, cz + 120);
+        lagoon.receiveShadow = true;
+        targetGrp.add(sandStrip, lagoon);
+      }
+
       const pierGroup = new THREE.Group();
       const deck = new THREE.Mesh(new THREE.BoxGeometry(110, 0.5, 8.5), woodMat);
-      deck.position.set(BEACH_X + 60, 0.65, cz);
-      deck.castShadow = true;
+      deck.position.set(localBeachX + 60, 0.65, cz);
+      deck.castShadow = !this.lowPower && city.id === 'zitu_city';
       deck.receiveShadow = true;
       pierGroup.add(deck);
 
-      for (let px = BEACH_X + 10; px <= BEACH_X + 112; px += 9) {
+      for (let px = localBeachX + 10; px <= localBeachX + 112; px += 12) {
         for (const pz of [-3.6, 3.6]) {
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 4.2, 10), woodMat);
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 4.2, 8), woodMat);
           post.position.set(px, -0.8, cz + pz);
           pierGroup.add(post);
         }
-        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.26, 6, 6), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
         lamp.position.set(px, 1.5, cz - 3.6);
         pierGroup.add(lamp);
       }
       targetGrp.add(pierGroup);
 
-      for (let i = 0; i < 32; i++) {
-        const bz = cz - 680 + i * 48;
+      for (let i = 0; i < 24; i++) {
+        const bz = cz - 640 + i * 62;
         if (Math.abs(bz - cz) < 18) continue;
-        const bx = BEACH_X + 14 + (i % 3) * 6;
+        const bx = localBeachX + 14 + (i % 3) * 6;
         const by = getTerrainHeight(bx, bz);
         this._addBeachSpot(bx, by, bz, umbrellaColors[i % umbrellaColors.length], targetGrp);
       }
@@ -586,15 +632,14 @@ export class OpenWorld {
         roof.rotation.y = Math.PI / 4;
         roof.position.y = 6.3;
         tower.add(stilts, cabin, roof);
-        tower.position.set(BEACH_X + 10, getTerrainHeight(BEACH_X + 10, cz + tz), cz + tz);
-        tower.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+        tower.position.set(localBeachX + 10, getTerrainHeight(localBeachX + 10, cz + tz), cz + tz);
         targetGrp.add(tower);
-        this._addCollider(BEACH_X + 10, cz + tz, 4.0, 4.0, 8);
+        this._addCollider(localBeachX + 10, cz + tz, 4.0, 4.0, 8);
       }
 
-      for (let z = cz - 660; z <= cz + 920; z += 56) {
+      for (let z = cz - 640; z <= cz + 920; z += 76) {
         if (Math.abs(z - cz) < 16) continue;
-        this._addPalmTree(BEACH_X + 1.5, getTerrainHeight(BEACH_X + 1.5, z), z, 1.1, targetGrp);
+        this._addPalmTree(localBeachX + 1.5, getTerrainHeight(localBeachX + 1.5, z), z, 1.1, targetGrp);
       }
     }
   }
@@ -635,18 +680,35 @@ export class OpenWorld {
     const hDashPositions = [];
     const vDashPositions = [];
 
-    const addRoadSegment = (x, z, w, l, horizontal) => {
+    const indexRoad = (r) => {
+      const x0 = Math.floor((r.x - r.w / 2 - 5) / 64);
+      const x1 = Math.floor((r.x + r.w / 2 + 5) / 64);
+      const z0 = Math.floor((r.z - r.l / 2 - 5) / 64);
+      const z1 = Math.floor((r.z + r.l / 2 + 5) / 64);
+      for (let gx = x0; gx <= x1; gx++) {
+        for (let gz = z0; gz <= z1; gz++) {
+          const key = `${gx},${gz}`;
+          let list = this._roadGrid.get(key);
+          if (!list) { list = []; this._roadGrid.set(key, list); }
+          list.push(r);
+        }
+      }
+    };
+
+    const addRoadSegment = (x, z, w, l, horizontal, targetGrp = this.scene) => {
       const sw = new THREE.Mesh(new THREE.BoxGeometry(w + 3.4, 0.14, l + 3.4), sidewalkMat);
       sw.position.set(x, 0.04, z);
       sw.receiveShadow = true;
-      this.scene.add(sw);
+      targetGrp.add(sw);
 
       const road = new THREE.Mesh(new THREE.BoxGeometry(w, 0.18, l), roadMat);
       road.position.set(x, 0.06, z);
       road.receiveShadow = true;
-      this.scene.add(road);
+      targetGrp.add(road);
 
-      this.roadRects.push({ x, z, w, l });
+      const rect = { x, z, w, l };
+      this.roadRects.push(rect);
+      indexRoad(rect);
 
       const length = horizontal ? w : l;
       const count = Math.floor(length / 16);
@@ -657,68 +719,56 @@ export class OpenWorld {
       }
     };
 
-    // Build Complete Road Network for BOTH Main Zitu City (cz = 0) & New Zitu City (cz = CITY2_Z)
-    for (const cz of [0, CITY2_Z]) {
-      // 9 Major North-South Avenues
+    // Build Complete Road Network for ALL 10 Full Cities (culled inside each city's group)
+    for (const cg of this.cityGroups) {
+      const { cx, cz, group: targetGrp } = cg;
       for (const ax of [-320, -160, 0, 160, 320, 480, 640, 800, 930]) {
         const startZ = (ax === -320 ? -320 : -648) + cz;
         const endZ = 975 + cz;
         const len = endZ - startZ;
         const midZ = (startZ + endZ) / 2;
-        addRoadSegment(ax, midZ, 16, len, false);
+        addRoadSegment(cx + ax, midZ, 16, len, false, targetGrp);
       }
 
-      // 11 Major East-West Boulevards
       for (const sz of [-640, -480, -320, -160, 0, 160, 320, 480, 640, 800, 960]) {
         const startX = sz <= -480 ? -160 : (sz >= 480 ? -560 : -320);
         const endX = 938;
         const len = endX - startX;
-        const midX = (startX + endX) / 2;
-        addRoadSegment(midX, cz + sz, len, 16, true);
+        const midX = cx + (startX + endX) / 2;
+        addRoadSegment(midX, cz + sz, len, 16, true, targetGrp);
       }
 
-      // South-West Harbor Avenue (connects Z = 480..960 west of Airport)
-      addRoadSegment(-560, cz + 720, 16, 496, false);
-
-      // West Residential Suburb Street (serves the 10 West Houses & Fire Station)
-      addRoadSegment(-388, cz - 125, 12, 260, false);
-      addRoadSegment(-354, cz - 160, 56, 12, true);
-      addRoadSegment(-354, cz, 56, 12, true);
+      addRoadSegment(cx - 560, cz + 720, 16, 496, false, targetGrp);
+      addRoadSegment(cx - 388, cz - 125, 12, 260, false, targetGrp);
+      addRoadSegment(cx - 354, cz - 160, 56, 12, true, targetGrp);
+      addRoadSegment(cx - 354, cz, 56, 12, true, targetGrp);
     }
 
-    // Oceanfront Coastal Expressway along X=930 connecting Main City Beachfront (Z=960) to New Zitu City (Z=3060)
-    addRoadSegment(930, 2010, 16, 2120, false);
-
-    // Interconnected Rural Highway Grid linking Zitu City to all 20 Big Villages
-    // 1) NW Spur X=-160 (-640..-2200 -> Rajbari) & EW Valley Express Z=-1350 (-160..-2600 -> Sundarpur, Nabinagar, Padmapur)
-    addRoadSegment(-160, -1420, 14, 1576, false);
-    addRoadSegment(-1380, -1350, 2452, 14, true);
-    // 2) North Highland Express X=480 (-640..-3160 -> Shonargram, Anandapur, Bishnupur)
-    addRoadSegment(480, -1900, 14, 2536, false);
-    // 3) Northern Horizon Express Z=-2200 (-2310..640 -> Kaliganj, Rupnagar, Rajbari, Anandapur) & Rupnagar Link X=-1350
-    addRoadSegment(-835, -2200, 2950, 14, true);
-    addRoadSegment(-1350, -1855, 14, 1016, false);
-    // 4) Great Western Trunk Highway X=-2150 (-2360..2410 -> Kaliganj, Jamalpur, Krishnapur, Nilphamari, Barishal Char)
-    addRoadSegment(-2150, 25, 14, 4770, false);
-    // 5) Deep West EW Arterial Z=480 (-560..-3160 -> Modhupur, Krishnapur, Lalpur) + Lalpur/Chandrakona Loop
-    addRoadSegment(-1860, 480, 2612, 14, true);
-    addRoadSegment(-3000, -35, 14, 1360, false);
-    addRoadSegment(-2655, -550, 1016, 14, true);
-    // 6) SW Greenbelt Highways: X=-560 (960..2250), Z=1450 (-560..-2310), Z=2250 (-560..-2310), X=-1450 (1450..2410)
-    addRoadSegment(-560, 1605, 14, 1304, false);
-    addRoadSegment(-1435, 1450, 1762, 14, true);
-    addRoadSegment(-1435, 2250, 1762, 14, true);
-    addRoadSegment(-1450, 1930, 14, 970, false);
-    // 7) Deep South Coastal Highway: X=320 (960..3060 -> Chandipur, Sagarpara & directly into New Zitu City!)
-    addRoadSegment(320, 2015, 14, 2120, false);
-
-    // Big 320m Crossroads inside each of the 20 Expanded Villages
+    // Grand Intercity & 94-Village Connected Highway Grid across the 16.8 km Mega Region
+    // 1) Continuous North-South Trunk Highways connecting all cities & corridor villages (Z = -6060..+7560)
+    for (const hx of [-3850, -3020, -2380, -1080, 480, 930]) {
+      addRoadSegment(hx, 750, hx === 930 ? 16 : 14, 13620, false);
+    }
+    // Central East-City Axis X=0 across open village gaps (avoiding downtown & mansion interiors)
+    for (const [z0, z1] of [[-6060, -5448], [-3790, -3048], [-1390, -648], [975, 3052], [4660, 5452], [7060, 7560]]) {
+      addRoadSegment(0, (z0 + z1) / 2, 14, z1 - z0, false);
+    }
+    // 2) Full East-West Intercity Expressways across every horizontal village gap band
+    for (const hz of _GAP_Z_ROWS) {
+      addRoadSegment(-1460, hz, 4800, 14, true);
+    }
+    // 3) Side Feeder Links tying Far-West & Central Valley Villages into every city's avenues
+    for (const rcz of _CITY_ROW_ZS) {
+      addRoadSegment(-3550, rcz, 600, 14, true); // Far-West X=-3850 -> West City X=-3260
+      addRoadSegment(-820, rcz, 530, 14, true);  // Central Valley X=-1080 -> East City X=-560
+    }
+    // 4) Crossroads inside ALL 94 Villages (visualized in batched InstancedMeshes in _buildVillages or scene highways)
     for (const v of VILLAGES) {
       addRoadSegment(v.x, v.z, 320, 14, true);
       addRoadSegment(v.x, v.z, 14, 320, false);
     }
 
-    // Batch all ~1,850 road dashes into just 2 GPU InstancedMesh draw calls
+    // Batch all road dashes into just 2 GPU InstancedMesh draw calls
     const dummy = new THREE.Object3D();
     for (const [positions, geo] of [
       [hDashPositions, new THREE.BoxGeometry(6.5, 0.04, 0.35)],
@@ -764,42 +814,46 @@ export class OpenWorld {
       }
     }
 
-    // Central Downtown Roundabout Fountain Plazas + Coastal Highway Palms & Lamps for BOTH Cities
+    // Central Downtown Roundabout Fountain Plazas + Coastal Highway Palms & Lamps for ALL 10 Cities
     const marbleMat = new THREE.MeshStandardMaterial({ map: this.marbleFineTex, roughness: 0.22, metalness: 0.08 });
     const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b83a, metalness: 0.9, roughness: 0.16 });
     const basinMat = new THREE.MeshStandardMaterial({
       color: 0x0ea5e9, roughness: 0.08, metalness: 0.35, bumpMap: this.waterBump, bumpScale: 0.12
     });
+    const fRingGeo = new THREE.CylinderGeometry(11.5, 12.2, 0.75, 28);
+    const fBasinGeo = new THREE.CylinderGeometry(9.8, 9.8, 0.45, 28);
+    const fPillarGeo = new THREE.CylinderGeometry(1.4, 1.9, 4.6, 16);
+    const fStatueGeo = new THREE.IcosahedronGeometry(1.8, 1);
 
-    for (const cz of [0, CITY2_Z]) {
-      const targetGrp = cz === 0 ? this.mainCityGroup : this.newCityGroup;
+    for (const cg of this.cityGroups) {
+      const { cx, cz, group: targetGrp, city } = cg;
       const plaza = new THREE.Group();
-      const ring = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 12.2, 0.75, 36), marbleMat);
+      const ring = new THREE.Mesh(fRingGeo, marbleMat);
       ring.position.y = 0.37;
       ring.receiveShadow = true;
-      const basin = new THREE.Mesh(new THREE.CylinderGeometry(9.8, 9.8, 0.45, 36), basinMat);
+      const basin = new THREE.Mesh(fBasinGeo, basinMat);
       basin.position.y = 0.58;
-
-      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.9, 4.6, 20), marbleMat);
+      const pillar = new THREE.Mesh(fPillarGeo, marbleMat);
       pillar.position.y = 2.6;
-      const lionStatue = new THREE.Mesh(new THREE.IcosahedronGeometry(1.8, 1), goldMat);
+      const lionStatue = new THREE.Mesh(fStatueGeo, goldMat);
       lionStatue.position.y = 6.0;
       plaza.add(ring, basin, pillar, lionStatue);
-      plaza.position.set(0, 0, cz);
-      plaza.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+      plaza.position.set(cx, 0, cz);
+      if (!this.lowPower && city.id === 'zitu_city') {
+        plaza.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+      }
       targetGrp.add(plaza);
-      this._addCollider(0, cz, 20, 20, 8);
+      this._addCollider(cx, cz, 20, 20, 8);
 
-      for (let z = -620; z <= 940; z += 40) {
+      for (let z = -620; z <= 940; z += 56) {
         const wz = cz + z;
-        const palmClear = Math.abs(z % 160) >= 18;
-        if (palmClear) {
-          this._addPalmTree(917, 0, wz, 1.08, targetGrp);
+        if (Math.abs(z % 160) >= 18) {
+          this._addPalmTree(cx + 917, 0, wz, 1.08, targetGrp);
         }
         const lampZ = z + 14;
         const lampMod = Math.abs(lampZ % 160);
         if (lampMod >= 18 && lampMod <= 142 && lampZ <= 940) {
-          this._addStreetLamp(918.5, 0, cz + lampZ, targetGrp);
+          this._addStreetLamp(cx + 918.5, 0, cz + lampZ, targetGrp);
         }
       }
     }
@@ -821,107 +875,111 @@ export class OpenWorld {
       }
     };
 
-    const intersections = [];
-    for (const cz of [0, CITY2_Z]) {
+    const postGeo = new THREE.CylinderGeometry(0.16, 0.22, 7.6, 8);
+    const armNSGeo = new THREE.BoxGeometry(5.2, 0.16, 0.16);
+    const armEWGeo = new THREE.BoxGeometry(0.16, 0.16, 5.2);
+    const boxGeo = new THREE.BoxGeometry(0.65, 1.75, 0.65);
+    const bulbGeo = new THREE.SphereGeometry(0.18, 6, 6);
+    const dummy = new THREE.Object3D();
+
+    for (const cg of this.cityGroups) {
+      const { cx, cz, group: targetGrp } = cg;
+      const intersections = [];
       for (const ix of [-160, 0, 160, 320, 480, 640, 800, 930]) {
         for (const iz of [-480, -320, -160, 0, 160, 320, 480, 640, 800]) {
           if (ix === 0 && iz === 0) continue; // Fountain plaza is a roundabout
-          intersections.push({ x: ix, z: cz + iz });
-          this.trafficSignals.push({ x: ix, z: cz + iz });
+          const sig = { x: cx + ix, z: cz + iz };
+          intersections.push(sig);
+          this.trafficSignals.push(sig);
         }
       }
-    }
 
-    const totalPoles = intersections.length * 2;
-    const totalClusters = totalPoles;
-    const postInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.22, 7.6, 8), poleMat, totalPoles);
-    const armNSInst = new THREE.InstancedMesh(new THREE.BoxGeometry(5.2, 0.16, 0.16), poleMat, totalPoles);
-    const armEWInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.16, 5.2), poleMat, totalPoles);
-    const boxInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.65, 1.75, 0.65), housingMat, totalPoles * 2);
-    const bulbGeo = new THREE.SphereGeometry(0.18, 6, 6);
-    const nsRedInst = new THREE.InstancedMesh(bulbGeo, this.signalMats.ns.red, totalClusters);
-    const nsYelInst = new THREE.InstancedMesh(bulbGeo, this.signalMats.ns.yellow, totalClusters);
-    const nsGrnInst = new THREE.InstancedMesh(bulbGeo, this.signalMats.ns.green, totalClusters);
-    const ewRedInst = new THREE.InstancedMesh(bulbGeo, this.signalMats.ew.red, totalClusters);
-    const ewYelInst = new THREE.InstancedMesh(bulbGeo, this.signalMats.ew.yellow, totalClusters);
-    const ewGrnInst = new THREE.InstancedMesh(bulbGeo, this.signalMats.ew.green, totalClusters);
+      const totalPoles = intersections.length * 2;
+      const postInst = new THREE.InstancedMesh(postGeo, poleMat, totalPoles);
+      const armNSInst = new THREE.InstancedMesh(armNSGeo, poleMat, totalPoles);
+      const armEWInst = new THREE.InstancedMesh(armEWGeo, poleMat, totalPoles);
+      const boxInst = new THREE.InstancedMesh(boxGeo, housingMat, totalPoles * 2);
+      const nsRedInst = new THREE.InstancedMesh(bulbGeo, this.signalMats.ns.red, totalPoles);
+      const nsYelInst = new THREE.InstancedMesh(bulbGeo, this.signalMats.ns.yellow, totalPoles);
+      const nsGrnInst = new THREE.InstancedMesh(bulbGeo, this.signalMats.ns.green, totalPoles);
+      const ewRedInst = new THREE.InstancedMesh(bulbGeo, this.signalMats.ew.red, totalPoles);
+      const ewYelInst = new THREE.InstancedMesh(bulbGeo, this.signalMats.ew.yellow, totalPoles);
+      const ewGrnInst = new THREE.InstancedMesh(bulbGeo, this.signalMats.ew.green, totalPoles);
 
-    const dummy = new THREE.Object3D();
-    let pIdx = 0;
-    let bIdx = 0;
-    for (const inter of intersections) {
-      const corners = [
-        { ox: -11.4, oz: -11.4 },
-        { ox: 11.4, oz: 11.4 }
-      ];
-      for (const c of corners) {
-        const px = inter.x + c.ox;
-        const pz = inter.z + c.oz;
-        this._addCollider(px, pz, 0.7, 0.7, 8);
+      let pIdx = 0;
+      let bIdx = 0;
+      for (const inter of intersections) {
+        const corners = [
+          { ox: -11.4, oz: -11.4 },
+          { ox: 11.4, oz: 11.4 }
+        ];
+        for (const c of corners) {
+          const px = inter.x + c.ox;
+          const pz = inter.z + c.oz;
+          this._addCollider(px, pz, 0.7, 0.7, 8);
 
-        dummy.rotation.set(0, 0, 0);
-        dummy.position.set(px, 3.8, pz);
-        dummy.updateMatrix();
-        postInst.setMatrixAt(pIdx, dummy.matrix);
+          dummy.rotation.set(0, 0, 0);
+          dummy.position.set(px, 3.8, pz);
+          dummy.updateMatrix();
+          postInst.setMatrixAt(pIdx, dummy.matrix);
 
-        dummy.position.set(px + (c.ox < 0 ? 2.6 : -2.6), 7.4, pz);
-        dummy.updateMatrix();
-        armNSInst.setMatrixAt(pIdx, dummy.matrix);
+          dummy.position.set(px + (c.ox < 0 ? 2.6 : -2.6), 7.4, pz);
+          dummy.updateMatrix();
+          armNSInst.setMatrixAt(pIdx, dummy.matrix);
 
-        dummy.position.set(px, 7.4, pz + (c.oz < 0 ? 2.6 : -2.6));
-        dummy.updateMatrix();
-        armEWInst.setMatrixAt(pIdx, dummy.matrix);
+          dummy.position.set(px, 7.4, pz + (c.oz < 0 ? 2.6 : -2.6));
+          dummy.updateMatrix();
+          armEWInst.setMatrixAt(pIdx, dummy.matrix);
 
-        // NS Housing + Bulbs
-        const nbx = px + (c.ox < 0 ? 4.8 : -4.8);
-        const nbz = pz;
-        const nRot = c.oz < 0 ? 0 : Math.PI;
-        const nFace = Math.cos(nRot) * 0.3;
-        dummy.position.set(nbx, 6.8, nbz);
-        dummy.rotation.set(0, nRot, 0);
-        dummy.updateMatrix();
-        boxInst.setMatrixAt(bIdx++, dummy.matrix);
+          const nbx = px + (c.ox < 0 ? 4.8 : -4.8);
+          const nbz = pz;
+          const nRot = c.oz < 0 ? 0 : Math.PI;
+          const nFace = Math.cos(nRot) * 0.3;
+          dummy.position.set(nbx, 6.8, nbz);
+          dummy.rotation.set(0, nRot, 0);
+          dummy.updateMatrix();
+          boxInst.setMatrixAt(bIdx++, dummy.matrix);
 
-        dummy.rotation.set(0, 0, 0);
-        dummy.position.set(nbx, 7.3, nbz + nFace);
-        dummy.updateMatrix();
-        nsRedInst.setMatrixAt(pIdx, dummy.matrix);
-        dummy.position.set(nbx, 6.8, nbz + nFace);
-        dummy.updateMatrix();
-        nsYelInst.setMatrixAt(pIdx, dummy.matrix);
-        dummy.position.set(nbx, 6.3, nbz + nFace);
-        dummy.updateMatrix();
-        nsGrnInst.setMatrixAt(pIdx, dummy.matrix);
+          dummy.rotation.set(0, 0, 0);
+          dummy.position.set(nbx, 7.3, nbz + nFace);
+          dummy.updateMatrix();
+          nsRedInst.setMatrixAt(pIdx, dummy.matrix);
+          dummy.position.set(nbx, 6.8, nbz + nFace);
+          dummy.updateMatrix();
+          nsYelInst.setMatrixAt(pIdx, dummy.matrix);
+          dummy.position.set(nbx, 6.3, nbz + nFace);
+          dummy.updateMatrix();
+          nsGrnInst.setMatrixAt(pIdx, dummy.matrix);
 
-        // EW Housing + Bulbs
-        const ebx = px;
-        const ebz = pz + (c.oz < 0 ? 4.8 : -4.8);
-        const eRot = c.ox < 0 ? Math.PI / 2 : -Math.PI / 2;
-        const eFace = Math.sin(eRot) * 0.3;
-        dummy.position.set(ebx, 6.8, ebz);
-        dummy.rotation.set(0, eRot, 0);
-        dummy.updateMatrix();
-        boxInst.setMatrixAt(bIdx++, dummy.matrix);
+          const ebx = px;
+          const ebz = pz + (c.oz < 0 ? 4.8 : -4.8);
+          const eRot = c.ox < 0 ? Math.PI / 2 : -Math.PI / 2;
+          const eFace = Math.sin(eRot) * 0.3;
+          dummy.position.set(ebx, 6.8, ebz);
+          dummy.rotation.set(0, eRot, 0);
+          dummy.updateMatrix();
+          boxInst.setMatrixAt(bIdx++, dummy.matrix);
 
-        dummy.rotation.set(0, 0, 0);
-        dummy.position.set(ebx + eFace, 7.3, ebz);
-        dummy.updateMatrix();
-        ewRedInst.setMatrixAt(pIdx, dummy.matrix);
-        dummy.position.set(ebx + eFace, 6.8, ebz);
-        dummy.updateMatrix();
-        ewYelInst.setMatrixAt(pIdx, dummy.matrix);
-        dummy.position.set(ebx + eFace, 6.3, ebz);
-        dummy.updateMatrix();
-        ewGrnInst.setMatrixAt(pIdx, dummy.matrix);
+          dummy.rotation.set(0, 0, 0);
+          dummy.position.set(ebx + eFace, 7.3, ebz);
+          dummy.updateMatrix();
+          ewRedInst.setMatrixAt(pIdx, dummy.matrix);
+          dummy.position.set(ebx + eFace, 6.8, ebz);
+          dummy.updateMatrix();
+          ewYelInst.setMatrixAt(pIdx, dummy.matrix);
+          dummy.position.set(ebx + eFace, 6.3, ebz);
+          dummy.updateMatrix();
+          ewGrnInst.setMatrixAt(pIdx, dummy.matrix);
 
-        pIdx++;
+          pIdx++;
+        }
       }
-    }
 
-    for (const im of [postInst, armNSInst, armEWInst, boxInst, nsRedInst, nsYelInst, nsGrnInst, ewRedInst, ewYelInst, ewGrnInst]) {
-      im.instanceMatrix.needsUpdate = true;
-      im.frustumCulled = false;
-      this.scene.add(im);
+      for (const im of [postInst, armNSInst, armEWInst, boxInst, nsRedInst, nsYelInst, nsGrnInst, ewRedInst, ewYelInst, ewGrnInst]) {
+        im.instanceMatrix.needsUpdate = true;
+        im.frustumCulled = false;
+        targetGrp.add(im);
+      }
     }
   }
 
@@ -1729,18 +1787,18 @@ export class OpenWorld {
     const poleMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
     const cabMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.85, roughness: 0.15 });
 
-    for (const cz of [0, CITY2_Z]) {
-      const targetGrp = cz === 0 ? this.mainCityGroup : this.newCityGroup;
+    for (const cg of this.cityGroups) {
+      const { cx, cz, group: targetGrp, city } = cg;
       const g = new THREE.Group();
       const runway = new THREE.Mesh(new THREE.BoxGeometry(52, 0.18, 280), tarmacMat);
-      runway.position.set(-450, 0.05, cz + 260);
+      runway.position.set(cx - 450, 0.05, cz + 260);
       runway.receiveShadow = true;
       g.add(runway);
-      this.roadRects.push({ x: -450, z: cz + 260, w: 52, l: 280 });
+      this.roadRects.push({ x: cx - 450, z: cz + 260, w: 52, l: 280 });
 
       for (let rz = 135; rz <= 385; rz += 22) {
         const dash = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.04, 11), whiteMat);
-        dash.position.set(-450, 0.16, cz + rz);
+        dash.position.set(cx - 450, 0.16, cz + rz);
         g.add(dash);
       }
 
@@ -1749,20 +1807,21 @@ export class OpenWorld {
         hangarMat
       );
       hangar.rotation.z = Math.PI / 2;
-      hangar.position.set(-502, 0, cz + 210);
-      hangar.castShadow = true;
+      hangar.position.set(cx - 502, 0, cz + 210);
+      hangar.castShadow = !this.lowPower && city.id === 'zitu_city';
       g.add(hangar);
-      this._addCollider(-502, cz + 210, 36, 36, 20);
+      this._addCollider(cx - 502, cz + 210, 36, 36, 20);
 
       const towerPole = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 3.6, 24, 12), poleMat);
-      towerPole.position.set(-495, 12, cz + 310);
-      towerPole.castShadow = true;
+      towerPole.position.set(cx - 495, 12, cz + 310);
+      towerPole.castShadow = !this.lowPower && city.id === 'zitu_city';
       const towerCab = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 5.0, 5.5, 12), cabMat);
-      towerCab.position.set(-495, 25.5, cz + 310);
-      const sign = this._makeSignSprite(cz === 0 ? 'ZITU AIRPORT' : 'NEW CITY AIRPORT', '#c084fc');
-      sign.position.set(-495, 32, cz + 310);
+      towerCab.position.set(cx - 495, 25.5, cz + 310);
+      const apTitle = city.id === 'zitu_city' ? 'ZITU AIRPORT' : `${city.prefix} AIRPORT`;
+      const sign = this._makeSignSprite(apTitle, '#c084fc');
+      sign.position.set(cx - 495, 32, cz + 310);
       g.add(towerPole, towerCab, sign);
-      this._addCollider(-495, cz + 310, 10, 10, 30);
+      this._addCollider(cx - 495, cz + 310, 10, 10, 30);
 
       targetGrp.add(g);
     }
@@ -1797,7 +1856,6 @@ export class OpenWorld {
       ['560,720', 'ZITU TECH PARK']
     ]);
 
-    // Shared facade & accent caches so 150+ skyscrapers stay fast at 60fps
     const facadeCache = new Map();
     const accCache = new Map();
     const getFacadeMat = (color, accent, floors) => {
@@ -1815,13 +1873,13 @@ export class OpenWorld {
       return accCache.get(accent);
     };
 
-    // Exact block centers between X=(-560,-320,-160,0,160,320,480,640,800,930) and Z=(-480..960) duplicated for Main City & New Zitu City
     const colCenters = [-440, -240, -80, 80, 240, 400, 560, 720, 865];
     const rowCenters = [-400, -240, -80, 80, 240, 400, 560, 720, 880];
+    const unitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
 
-    for (const czOffset of [0, CITY2_Z]) {
-      const targetGrp = czOffset === 0 ? this.mainCityGroup : this.newCityGroup;
-      let idx = 0;
+    this.cityGroups.forEach((cg, cityIdx) => {
+      const { cx: cxOffset, cz: czOffset, group: targetGrp, city } = cg;
+      let idx = cityIdx * 3;
       for (const bx of colCenters) {
         for (const bz of rowCenters) {
           if (bx === -440 && bz < 560) continue;
@@ -1838,25 +1896,28 @@ export class OpenWorld {
               : [[-30, 28, 48, 42, 42 + (idx % 4) * 11], [32, -26, 44, 46, 30 + (idx % 5) * 8]];
 
           offsets.forEach(([ox, oz, w, d, h], subIdx) => {
-            const cx = bx + ox;
+            const cx = cxOffset + bx + ox;
             const cz = czOffset + bz + oz;
             const bGroup = new THREE.Group();
             const bodyMat = getFacadeMat(pal.color, pal.accent, Math.max(7, Math.floor(h / 3.4)));
             const accMat = getAccMat(pal.accent);
 
-            const tower = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bodyMat);
+            const tower = new THREE.Mesh(unitBoxGeo, bodyMat);
+            tower.scale.set(w, h, d);
             tower.position.y = h / 2;
-            tower.castShadow = !this.lowPower && czOffset === 0;
+            tower.castShadow = !this.lowPower && city.id === 'zitu_city';
             tower.receiveShadow = true;
-            const crown = new THREE.Mesh(new THREE.BoxGeometry(w + 1.1, 1.8, d + 1.1), accMat);
+            const crown = new THREE.Mesh(unitBoxGeo, accMat);
+            crown.scale.set(w + 1.1, 1.8, d + 1.1);
             crown.position.y = h - 0.7;
-            const penthouse = new THREE.Mesh(new THREE.BoxGeometry(w * 0.56, 3.6, d * 0.56), bodyMat);
+            const penthouse = new THREE.Mesh(unitBoxGeo, bodyMat);
+            penthouse.scale.set(w * 0.56, 3.6, d * 0.56);
             penthouse.position.y = h + 1.8;
             bGroup.add(tower, crown, penthouse);
 
             const key = `${bx},${bz}`;
             if (subIdx === 0 && labels.has(key)) {
-              const title = czOffset === 0 ? labels.get(key) : `${labels.get(key)} II`;
+              const title = cityIdx === 0 ? labels.get(key) : `${labels.get(key)} • ${city.prefix}`;
               const sign = this._makeSignSprite(title, '#ffe28a');
               sign.position.set(0, 7.2, d / 2 + 1.5);
               bGroup.add(sign);
@@ -1869,7 +1930,7 @@ export class OpenWorld {
           });
         }
       }
-    }
+    });
   }
 
   _buildCivicCampuses() {
@@ -1879,7 +1940,6 @@ export class OpenWorld {
     const navyPoliceMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 });
     const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b83a, metalness: 0.85, roughness: 0.2 });
 
-    // Duplicate School, Hospital, College, Police HQ & Fire Station across Main City & Twin City
     const brick = new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.68 });
     const trim = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.45 });
     const hospBlue = new THREE.MeshStandardMaterial({ color: 0x67e8f9, roughness: 0.3 });
@@ -1889,16 +1949,16 @@ export class OpenWorld {
     const blueMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35 });
     const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 });
 
-    for (const cz of [0, CITY2_Z]) {
-      const targetGrp = cz === 0 ? this.mainCityGroup : this.newCityGroup;
-      const pfx = cz === 0 ? 'ZITU' : 'NEW CITY';
+    for (const cg of this.cityGroups) {
+      const { cx: ox, cz, group: targetGrp, city } = cg;
+      const pfx = city.prefix;
 
-      // 1. ROYAL SCHOOL at (80, cz - 400)
+      // 1. ROYAL SCHOOL at (ox + 80, cz - 400)
       {
         const g = new THREE.Group();
         const main = new THREE.Mesh(new THREE.BoxGeometry(56, 12, 22), brick);
         main.position.set(0, 6, -15);
-        main.castShadow = true;
+        main.castShadow = !this.lowPower && city.id === 'zitu_city';
         main.receiveShadow = true;
         const roof = new THREE.Mesh(new THREE.BoxGeometry(58, 1.2, 24), trim);
         roof.position.set(0, 12.6, -15);
@@ -1922,20 +1982,20 @@ export class OpenWorld {
         const sign = this._makeSignSprite(`${pfx} ROYAL SCHOOL`, '#fb923c');
         sign.position.set(0, 15.5, -2);
         g.add(main, roof, wingL, wingR, clockTower, spire, wBand, wBandLow, court, courtLine, sign);
-        g.position.set(80, 0, cz - 400);
+        g.position.set(ox + 80, 0, cz - 400);
         targetGrp.add(g);
-        this._addCollider(80, cz - 415, 56, 22, 16);
-        this._addCollider(59, cz - 396, 14, 18, 12);
-        this._addCollider(101, cz - 396, 14, 18, 12);
-        this.buildingRects.push({ x: 80, z: cz - 415, w: 56, d: 22 });
+        this._addCollider(ox + 80, cz - 415, 56, 22, 16);
+        this._addCollider(ox + 59, cz - 396, 14, 18, 12);
+        this._addCollider(ox + 101, cz - 396, 14, 18, 12);
+        this.buildingRects.push({ x: ox + 80, z: cz - 415, w: 56, d: 22 });
       }
 
-      // 2. GENERAL HOSPITAL at (240, cz - 560)
+      // 2. GENERAL HOSPITAL at (ox + 240, cz - 560)
       {
         const g = new THREE.Group();
         const base = new THREE.Mesh(new THREE.BoxGeometry(62, 22, 32), tealHospMat);
         base.position.set(0, 11, 0);
-        base.castShadow = true;
+        base.castShadow = !this.lowPower && city.id === 'zitu_city';
         base.receiveShadow = true;
         for (const fy of [5, 10.5, 16]) {
           const band = new THREE.Mesh(new THREE.BoxGeometry(62.4, 2.4, 32.4), winMat);
@@ -1972,18 +2032,18 @@ export class OpenWorld {
         const sign = this._makeSignSprite(`${pfx} HOSPITAL`, '#ef4444');
         sign.position.set(0, 26.5, 16);
         g.add(base, canopy, crossV, crossH, pad, padH1, padH2, padHBar, amb, sign);
-        g.position.set(240, 0, cz - 560);
+        g.position.set(ox + 240, 0, cz - 560);
         targetGrp.add(g);
-        this._addCollider(240, cz - 560, 62, 32, 24);
-        this.buildingRects.push({ x: 240, z: cz - 560, w: 62, d: 32 });
+        this._addCollider(ox + 240, cz - 560, 62, 32, 24);
+        this.buildingRects.push({ x: ox + 240, z: cz - 560, w: 62, d: 32 });
       }
 
-      // 3. CITY COLLEGE at (-80, cz - 560)
+      // 3. CITY COLLEGE at (ox - 80, cz - 560)
       {
         const g = new THREE.Group();
         const hall = new THREE.Mesh(new THREE.BoxGeometry(66, 15, 28), stone);
         hall.position.set(0, 7.5, 0);
-        hall.castShadow = true;
+        hall.castShadow = !this.lowPower && city.id === 'zitu_city';
         hall.receiveShadow = true;
         for (const fy of [4.2, 9.6]) {
           const band = new THREE.Mesh(new THREE.BoxGeometry(66.4, 2.6, 28.4), winMat);
@@ -1996,9 +2056,9 @@ export class OpenWorld {
         dome.position.set(0, 19.4, 0);
         const portico = new THREE.Mesh(new THREE.BoxGeometry(20, 1.0, 7), stone);
         portico.position.set(0, 11.5, 17);
-        for (const cx of [-7, -2.5, 2.5, 7]) {
+        for (const px of [-7, -2.5, 2.5, 7]) {
           const col = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 11, 14), stone);
-          col.position.set(cx, 5.5, 19);
+          col.position.set(px, 5.5, 19);
           g.add(col);
         }
         const walkway = new THREE.Mesh(new THREE.BoxGeometry(10, 0.12, 36), new THREE.MeshStandardMaterial({ color: 0x9a3412 }));
@@ -2006,13 +2066,13 @@ export class OpenWorld {
         const sign = this._makeSignSprite(`${pfx} CITY COLLEGE`, '#38bdf8');
         sign.position.set(0, 29, 8);
         g.add(hall, drum, dome, portico, walkway, sign);
-        g.position.set(-80, 0, cz - 560);
+        g.position.set(ox - 80, 0, cz - 560);
         targetGrp.add(g);
-        this._addCollider(-80, cz - 560, 66, 28, 22);
-        this.buildingRects.push({ x: -80, z: cz - 560, w: 66, d: 28 });
+        this._addCollider(ox - 80, cz - 560, 66, 28, 22);
+        this.buildingRects.push({ x: ox - 80, z: cz - 560, w: 66, d: 28 });
       }
 
-      // 4. POLICE HQ at (400, cz - 560) & FIRE STATION at (-390, cz + 42)
+      // 4. POLICE HQ at (ox + 400, cz - 560) & FIRE STATION at (ox - 390, cz + 42)
       {
         const pg = new THREE.Group();
         const pBody = new THREE.Mesh(new THREE.BoxGeometry(46, 14, 24), navyPoliceMat);
@@ -2024,10 +2084,10 @@ export class OpenWorld {
         const pSign = this._makeSignSprite(`${pfx} POLICE HQ`, '#60a5fa');
         pSign.position.set(0, 18, 12);
         pg.add(pBody, pTrim, pWin, pSign);
-        pg.position.set(400, 0, cz - 560);
+        pg.position.set(ox + 400, 0, cz - 560);
         targetGrp.add(pg);
-        this._addCollider(400, cz - 560, 46, 24, 16);
-        this.buildingRects.push({ x: 400, z: cz - 560, w: 46, d: 24 });
+        this._addCollider(ox + 400, cz - 560, 46, 24, 16);
+        this.buildingRects.push({ x: ox + 400, z: cz - 560, w: 46, d: 24 });
 
         const fg = new THREE.Group();
         const fBody = new THREE.Mesh(new THREE.BoxGeometry(30, 10, 20), redMat);
@@ -2039,10 +2099,10 @@ export class OpenWorld {
         const fSign = this._makeSignSprite('FIRE STATION', '#f87171');
         fSign.position.set(0, 14, -10);
         fg.add(fBody, fTrim, fDoor, fSign);
-        fg.position.set(-390, 0, cz + 42);
+        fg.position.set(ox - 390, 0, cz + 42);
         targetGrp.add(fg);
-        this._addCollider(-390, cz + 42, 30, 20, 12);
-        this.buildingRects.push({ x: -390, z: cz + 42, w: 30, d: 20 });
+        this._addCollider(ox - 390, cz + 42, 30, 20, 12);
+        this.buildingRects.push({ x: ox - 390, z: cz + 42, w: 30, d: 20 });
       }
     }
   }
@@ -2050,17 +2110,303 @@ export class OpenWorld {
   _buildHouses() {
     const westZs = [-235, -200, -125, -90, -55];
     const southXs = [-275, -210, -110, -45, 45, 110, 205, 270, 355, 415];
-    for (const cz of [0, CITY2_Z]) {
-      const targetGrp = cz === 0 ? this.mainCityGroup : this.newCityGroup;
-      let houseIdx = 0;
+    this.cityGroups.forEach((cg, cityIdx) => {
+      const { cx: ox, cz, group: targetGrp } = cg;
+      let houseIdx = cityIdx * 20;
       for (const z of westZs) {
-        this._addHouse(-414, cz + z, Math.PI / 2, houseIdx++, targetGrp);
-        this._addHouse(-362, cz + z, -Math.PI / 2, houseIdx++, targetGrp);
+        this._addHouse(ox - 414, cz + z, Math.PI / 2, houseIdx++, targetGrp);
+        this._addHouse(ox - 362, cz + z, -Math.PI / 2, houseIdx++, targetGrp);
       }
       for (const x of southXs) {
-        this._addHouse(x, cz + 996, Math.PI, houseIdx++, targetGrp);
+        this._addHouse(ox + x, cz + 996, Math.PI, houseIdx++, targetGrp);
       }
-    }
+    });
+  }
+
+  _buildCityCrowds() {
+    // 180 animated pedestrians per city (1,800 city citizens across all 10 cities!) rendered in 7 InstancedMeshes per city
+    const torsoGeo = new THREE.BoxGeometry(0.54, 0.72, 0.32);
+    const headGeo = new THREE.SphereGeometry(0.21, 7, 6);
+    const hairGeo = new THREE.CylinderGeometry(0.2, 0.21, 0.13, 7);
+    const armGeo = new THREE.BoxGeometry(0.16, 0.6, 0.16);
+    armGeo.translate(0, -0.25, 0);
+    const legGeo = new THREE.BoxGeometry(0.17, 0.64, 0.17);
+    legGeo.translate(0, -0.32, 0);
+
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72 });
+    const skins = [0xd69e72, 0xc28458, 0xe8b896, 0x9c6644];
+    const shirts = [0xef4444, 0x3b82f6, 0x10b981, 0xf59e0b, 0xec4899, 0x8b5cf6, 0x14b8a6, 0xf97316, 0xf8fafc, 0x1e293b, 0x0284c7, 0xe11d48];
+    const pants = [0x1e293b, 0x334155, 0x0f172a, 0x4338ca, 0x1f2937];
+    const hairColors = [0x18181b, 0x451a03, 0xf8fafc, 0xfacc15, 0x0f172a];
+
+    const dummy = new THREE.Object3D();
+    const tmpCol = new THREE.Color();
+
+    this.cityGroups.forEach((cg, cityIdx) => {
+      const { cx, cz, group: targetGrp } = cg;
+      const peds = [];
+
+      // 1) 110 Sidewalk Walkers along all avenues & boulevards (offset ±9.4m safely off road traffic)
+      const nsAxes = [-160, 0, 160, 320, 480, 640, 800, 930];
+      for (let i = 0; i < 60; i++) {
+        const ax = nsAxes[i % nsAxes.length];
+        const side = i % 2 === 0 ? 9.4 : -9.4;
+        const zStart = -440 + ((i * 193) % 1100);
+        const zSpan = 90 + (i % 5) * 35;
+        peds.push({
+          role: 'walk',
+          ax: cx + ax + side,
+          az: cz + zStart,
+          bx: cx + ax + side,
+          bz: cz + zStart + zSpan,
+          t: (i * 0.17) % 1,
+          dir: i % 2 === 0 ? 1 : -1,
+          speed: 1.45 + (i % 4) * 0.25,
+          phase: i * 1.1,
+          x: cx + ax + side,
+          z: cz + zStart,
+          yaw: 0
+        });
+      }
+      const ewAxes = [-480, -320, -160, 0, 160, 320, 480, 640, 800];
+      for (let i = 0; i < 50; i++) {
+        const sz = ewAxes[i % ewAxes.length];
+        const side = i % 2 === 0 ? 9.4 : -9.4;
+        const xStart = -260 + ((i * 167) % 950);
+        const xSpan = 95 + (i % 4) * 30;
+        peds.push({
+          role: 'walk',
+          ax: cx + xStart,
+          az: cz + sz + side,
+          bx: cx + xStart + xSpan,
+          bz: cz + sz + side,
+          t: (i * 0.23) % 1,
+          dir: i % 2 === 0 ? 1 : -1,
+          speed: 1.45 + (i % 3) * 0.25,
+          phase: i * 0.9,
+          x: cx + xStart,
+          z: cz + sz + side,
+          yaw: Math.PI / 2
+        });
+      }
+
+      // 2) 24 Downtown Fountain Plaza Crowd (circling rim + corner chat clusters)
+      for (let i = 0; i < 12; i++) {
+        const a0 = (i / 12) * Math.PI * 2;
+        const a1 = a0 + 0.55;
+        const rad = 14.5 + (i % 3) * 1.4;
+        peds.push({
+          role: 'walk',
+          ax: cx + Math.cos(a0) * rad,
+          az: cz + Math.sin(a0) * rad,
+          bx: cx + Math.cos(a1) * rad,
+          bz: cz + Math.sin(a1) * rad,
+          t: (i * 0.21) % 1,
+          dir: i % 2 === 0 ? 1 : -1,
+          speed: 1.3,
+          phase: i * 0.7,
+          x: cx + Math.cos(a0) * rad,
+          z: cz + Math.sin(a0) * rad,
+          yaw: a0
+        });
+      }
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 + 0.2;
+        const px = cx + Math.cos(a) * 15.8;
+        const pz = cz + Math.sin(a) * 15.8;
+        peds.push({
+          role: 'chat',
+          x: px,
+          z: pz,
+          yaw: Math.atan2(cx - px, cz - pz),
+          phase: i * 1.4
+        });
+      }
+
+      // 3) 18 Campus & Hospital Crowds (School, City College, General Hospital ER)
+      const campusSpots = [
+        [62, -372, 98, -372], [68, -366, 94, -366], [74, -376, 86, -376],
+        [58, -380, 102, -380], [64, -362, 90, -362], [78, -370, 96, -370],
+        [-102, -525, -58, -525], [-96, -518, -64, -518], [-90, -530, -70, -530],
+        [-105, -522, -62, -522], [-88, -514, -68, -514], [-94, -528, -72, -528],
+        [222, -526, 258, -526], [226, -520, 254, -520], [230, -530, 250, -530],
+        [224, -524, 256, -524], [228, -516, 252, -516], [234, -528, 248, -528]
+      ];
+      campusSpots.forEach(([x0, z0, x1, z1], i) => {
+        peds.push({
+          role: i % 3 === 0 ? 'chat' : 'walk',
+          ax: cx + x0,
+          az: cz + z0,
+          bx: cx + x1,
+          bz: cz + z1,
+          t: (i * 0.29) % 1,
+          dir: i % 2 === 0 ? 1 : -1,
+          speed: 1.5,
+          phase: i * 1.2,
+          x: cx + (x0 + x1) * 0.5,
+          z: cz + z0,
+          yaw: 0
+        });
+      });
+
+      // 4) 18 Beach Boardwalk & Wooden Pier Visitors
+      for (let i = 0; i < 8; i++) {
+        const side = i % 2 === 0 ? -2.2 : 2.2;
+        peds.push({
+          role: 'walk',
+          ax: cx + BEACH_X + 12,
+          az: cz + side,
+          bx: cx + BEACH_X + 102,
+          bz: cz + side,
+          t: (i * 0.13) % 1,
+          dir: i % 2 === 0 ? 1 : -1,
+          speed: 1.55,
+          phase: i * 0.8,
+          x: cx + BEACH_X + 20 + i * 9,
+          z: cz + side,
+          yaw: Math.PI / 2
+        });
+      }
+      for (let i = 0; i < 10; i++) {
+        const zBase = cz - 260 + i * 58;
+        const bx = cx + BEACH_X + 8 + (i % 3) * 4;
+        peds.push({
+          role: 'walk',
+          ax: bx,
+          az: zBase,
+          bx,
+          bz: zBase + 60,
+          t: (i * 0.2) % 1,
+          dir: i % 2 === 0 ? 1 : -1,
+          speed: 1.65,
+          phase: i * 1.0,
+          x: bx,
+          z: zBase,
+          yaw: 0
+        });
+      }
+
+      // 5) 10 Suburb & Marina Residents
+      for (let i = 0; i < 6; i++) {
+        const sx = cx - 394 + (i % 2) * 12;
+        const sz = cz - 220 + i * 32;
+        peds.push({
+          role: 'walk',
+          ax: sx,
+          az: sz,
+          bx: sx,
+          bz: sz + 42,
+          t: (i * 0.25) % 1,
+          dir: i % 2 === 0 ? 1 : -1,
+          speed: 1.4,
+          phase: i * 1.3,
+          x: sx,
+          z: sz,
+          yaw: 0
+        });
+      }
+      for (let i = 0; i < 4; i++) {
+        const mx = cx - 140 + i * 95;
+        peds.push({
+          role: 'walk',
+          ax: mx,
+          az: cz + 986,
+          bx: mx + 55,
+          bz: cz + 986,
+          t: (i * 0.3) % 1,
+          dir: 1,
+          speed: 1.4,
+          phase: i * 1.5,
+          x: mx,
+          z: cz + 986,
+          yaw: Math.PI / 2
+        });
+      }
+
+      const n = peds.length;
+      const torsoInst = new THREE.InstancedMesh(torsoGeo, whiteMat, n);
+      const headInst = new THREE.InstancedMesh(headGeo, whiteMat, n);
+      const hairInst = new THREE.InstancedMesh(hairGeo, whiteMat, n);
+      const armLInst = new THREE.InstancedMesh(armGeo, whiteMat, n);
+      const armRInst = new THREE.InstancedMesh(armGeo, whiteMat, n);
+      const legLInst = new THREE.InstancedMesh(legGeo, whiteMat, n);
+      const legRInst = new THREE.InstancedMesh(legGeo, whiteMat, n);
+
+      peds.forEach((p, i) => {
+        const seed = cityIdx * 211 + i;
+        const shCol = shirts[seed % shirts.length];
+        const skCol = skins[seed % skins.length];
+        const ptCol = pants[seed % pants.length];
+        const hrCol = hairColors[seed % hairColors.length];
+
+        tmpCol.setHex(shCol);
+        torsoInst.setColorAt(i, tmpCol);
+        armLInst.setColorAt(i, tmpCol);
+        armRInst.setColorAt(i, tmpCol);
+        tmpCol.setHex(skCol);
+        headInst.setColorAt(i, tmpCol);
+        tmpCol.setHex(hrCol);
+        hairInst.setColorAt(i, tmpCol);
+        tmpCol.setHex(ptCol);
+        legLInst.setColorAt(i, tmpCol);
+        legRInst.setColorAt(i, tmpCol);
+
+        this._posePedestrianInstances(p, i, 0, dummy, torsoInst, headInst, hairInst, armLInst, armRInst, legLInst, legRInst);
+      });
+
+      const meshes = [torsoInst, headInst, hairInst, armLInst, armRInst, legLInst, legRInst];
+      for (const im of meshes) {
+        im.instanceMatrix.needsUpdate = true;
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        im.frustumCulled = false;
+        targetGrp.add(im);
+      }
+
+      this.cityCrowds.push({ cityIdx, cx, cz, peds, meshes });
+    });
+  }
+
+  _posePedestrianInstances(p, i, swing, dummy, torsoInst, headInst, hairInst, armLInst, armRInst, legLInst, legRInst) {
+    const yaw = p.yaw || 0;
+    const cos = Math.cos(yaw);
+    const sin = Math.sin(yaw);
+
+    dummy.rotation.set(0, yaw, 0);
+    dummy.scale.set(1, 1, 1);
+
+    dummy.position.set(p.x, 1.03, p.z);
+    dummy.updateMatrix();
+    torsoInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(p.x, 1.56, p.z);
+    dummy.updateMatrix();
+    headInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(p.x, 1.72, p.z);
+    dummy.updateMatrix();
+    hairInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.rotation.order = 'YXZ';
+    dummy.rotation.set(-swing * 0.65, yaw, 0);
+    dummy.position.set(p.x - 0.37 * cos, 1.32, p.z + 0.37 * sin);
+    dummy.updateMatrix();
+    armLInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.rotation.set(swing * 0.65, yaw, 0);
+    dummy.position.set(p.x + 0.37 * cos, 1.32, p.z - 0.37 * sin);
+    dummy.updateMatrix();
+    armRInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.rotation.set(swing, yaw, 0);
+    dummy.position.set(p.x - 0.15 * cos, 0.66, p.z + 0.15 * sin);
+    dummy.updateMatrix();
+    legLInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.rotation.set(-swing, yaw, 0);
+    dummy.position.set(p.x + 0.15 * cos, 0.66, p.z - 0.15 * sin);
+    dummy.updateMatrix();
+    legRInst.setMatrixAt(i, dummy.matrix);
+    dummy.rotation.order = 'XYZ';
   }
 
   _addHouse(x, z, yaw, idx, targetGrp = this.scene) {
@@ -2227,7 +2573,7 @@ export class OpenWorld {
       scPad.position.set(54, 0.08, -52);
       const scBody = new THREE.Mesh(scBodyGeo, brickMat);
       scBody.position.set(54, 3.75, -58);
-      scBody.castShadow = true;
+      scBody.castShadow = !this.lowPower && vIdx < 4;
       const scRoof = new THREE.Mesh(scRoofGeo, whiteTrim);
       scRoof.position.set(54, 7.85, -58);
       const scWin = new THREE.Mesh(scWinGeo, winMat);
@@ -2246,7 +2592,7 @@ export class OpenWorld {
       clPad.position.set(116, 0.08, -46);
       const clBody = new THREE.Mesh(clBodyGeo, tealMat);
       clBody.position.set(116, 3.2, -48);
-      clBody.castShadow = true;
+      clBody.castShadow = !this.lowPower && vIdx < 4;
       const clRoof = new THREE.Mesh(clRoofGeo, whiteTrim);
       clRoof.position.set(116, 6.7, -48);
       const clCrossV = new THREE.Mesh(clCrossVGeo, redMat);
@@ -2341,7 +2687,9 @@ export class OpenWorld {
         lampInstances.push({ x: v.x + lx, z: v.z + lz, rot });
       }
 
+      vg.visible = false;
       this.scene.add(vg);
+      this.villageGroups.push({ vx: v.x, vz: v.z, group: vg });
     });
 
     const dummy = new THREE.Object3D();
@@ -2598,115 +2946,104 @@ export class OpenWorld {
   _isSpotClearForTree(x, z) {
     if (x > BEACH_X - 4) return false;
     if (x >= -572 && x <= -400 && z >= -534 && z <= -368) return false; // Fortified Royal Estate
-    if (x >= -590 && x <= 955 && z >= 3035 && z <= 4710) return false; // Twin City New Zitu City
+    for (const c of CITIES) {
+      const rx = x - c.cx;
+      const rz = z - c.cz;
+      if (rx >= -590 && rx <= 1190 && rz >= -675 && rz <= 1040) {
+        if (rx <= 965 || !c.isCoastal) return false;
+      }
+    }
     if (Math.hypot(x - MANSION_CENTER.x, z - MANSION_CENTER.z) < 92) return false;
     if (Math.hypot(x - MOSQUE_POS.x, z - MOSQUE_POS.z) < 88) return false;
-    if (x > -525 && x < -410 && z > 105 && z < 415) return false; // Airport
     for (const cz of this._treeClearZones) {
-      if (Math.hypot(x - cz.x, z - cz.z) < cz.r * 0.45) return false;
+      if (Math.abs(x - cz.x) < 90 && Math.abs(z - cz.z) < 90 && Math.hypot(x - cz.x, z - cz.z) < cz.r * 0.45) return false;
     }
-    for (const er of this._treeExcludeRects) {
-      if (Math.abs(x - er.x) < er.w / 2 + 3.0 && Math.abs(z - er.z) < er.d / 2 + 3.0) return false;
-    }
-    for (const r of this.roadRects) {
-      if (Math.abs(x - r.x) < r.w / 2 + 4.2 && Math.abs(z - r.z) < r.l / 2 + 4.2) return false;
-    }
-    for (const b of this.buildingRects) {
-      if (Math.abs(x - b.x) < b.w / 2 + 4.0 && Math.abs(z - b.z) < b.d / 2 + 4.0) return false;
+    // O(1) spatial hash checks against roads & colliders across the 94-village, 10-city map
+    const gx = Math.floor(x / 64);
+    const gz = Math.floor(z / 64);
+    for (let ox = -1; ox <= 1; ox++) {
+      for (let oz = -1; oz <= 1; oz++) {
+        const key = `${gx + ox},${gz + oz}`;
+        const rList = this._roadGrid.get(key);
+        if (rList) {
+          for (const r of rList) {
+            if (Math.abs(x - r.x) < r.w / 2 + 4.2 && Math.abs(z - r.z) < r.l / 2 + 4.2) return false;
+          }
+        }
+        const cList = this._colliderGrid.get(key);
+        if (cList) {
+          for (const col of cList) {
+            if (x >= col.minX - 4.0 && x <= col.maxX + 4.0 && z >= col.minZ - 4.0 && z <= col.maxZ + 4.0) return false;
+          }
+        }
+      }
     }
     return true;
   }
 
   _buildWorldForests() {
-    const shadeTrees = []; // { x, z, scale, tone }
+    const shadeTrees = [];
     const palmTrees = [];
 
     const tryAddShade = (x, z, scale = 1.0) => {
-      if (x < -4300 || x > BEACH_X - 8 || z < -4300 || z > 4300) return;
+      if (x < -4450 || x > BEACH_X - 8 || z < -6450 || z > 7850) return;
       if (this._isSpotClearForTree(x, z)) {
         shadeTrees.push({ x, z, y: getTerrainHeight(x, z), scale });
       }
     };
     const tryAddPalm = (x, z, scale = 1.0) => {
-      if (x < -4300 || x > BEACH_X + 6 || z < -4300 || z > 4300) return;
+      if (x < -4450 || x > BEACH_X + 6 || z < -6450 || z > 7850) return;
       if (this._isSpotClearForTree(x, z)) {
         palmTrees.push({ x, z, y: getTerrainHeight(x, z), scale });
       }
     };
 
-    // 1. Trees lining the 20-Village Intercity Highway Grid
-    for (let z = -680; z >= -2180; z -= 60) {
-      tryAddShade(-176, z, 1.15);
-      tryAddPalm(-144, z + 24, 1.1);
+    // 1. Trees lining the North-South Intercity & Village Corridors
+    for (const hx of [-3850, -3020, -2380, -1080, 480]) {
+      for (let z = -6100; z <= 7600; z += 140) {
+        tryAddShade(hx - 16, z, 1.15);
+        tryAddPalm(hx + 16, z + 42, 1.1);
+      }
     }
-    for (let x = -200; x >= -2580; x -= 60) {
-      tryAddShade(x, -1366, 1.15);
-      tryAddShade(x, -1334, 1.05);
-    }
-    for (let z = -680; z >= -3120; z -= 60) {
-      tryAddShade(464, z, 1.15);
-      tryAddPalm(496, z + 24, 1.12);
-    }
-    for (let x = 520; x >= -2280; x -= 64) {
-      tryAddShade(x, -2216, 1.15);
-      tryAddPalm(x, -2184, 1.08);
-    }
-    for (let z = -2280; z <= 2360; z += 68) {
-      tryAddShade(-2166, z, 1.15);
-      tryAddPalm(-2134, z + 26, 1.1);
-    }
-    for (let x = -600; x >= -3120; x -= 60) {
-      tryAddShade(x, 464, 1.15);
-      tryAddPalm(x, 496, 1.1);
-    }
-    for (let z = 990; z <= 2240; z += 60) {
-      tryAddShade(-576, z, 1.15);
-      tryAddShade(-544, z, 1.1);
-    }
-    for (let x = -600; x >= -2280; x -= 64) {
-      tryAddShade(x, 1434, 1.12);
-      tryAddPalm(x, 2266, 1.1);
-    }
-    for (let z = 1010; z <= 2780; z += 60) {
-      tryAddPalm(304, z, 1.15);
-      tryAddShade(336, z + 24, 1.12);
+    for (const hz of _GAP_Z_ROWS) {
+      for (let x = -3900; x <= 880; x += 130) {
+        tryAddShade(x, hz - 16, 1.12);
+        tryAddPalm(x + 40, hz + 16, 1.08);
+      }
     }
 
-    // 2. Dense Village Orchards, Banyan Groves & Palms around all 20 Big Villages
+    // 2. Village Orchards & Groves around all 94 Villages
     for (const v of VILLAGES) {
-      for (let i = 0; i < 32; i++) {
-        const ang = (i / 32) * Math.PI * 2;
-        const rad = 172 + (i % 4) * 24;
+      for (let i = 0; i < 18; i++) {
+        const ang = (i / 18) * Math.PI * 2;
+        const rad = 172 + (i % 3) * 20;
         const tx = v.x + Math.cos(ang) * rad;
         const tz = v.z + Math.sin(ang) * rad;
         if (i % 3 === 0) tryAddPalm(tx, tz, 1.05 + (i % 3) * 0.14);
         else tryAddShade(tx, tz, 1.0 + (i % 4) * 0.18);
       }
-      // Lush inner village mango/coconut orchard & community park trees
-      for (const [ox, oz] of [
-        [64, 114], [48, 126], [80, 126], [64, 138],
-        [-22, -126], [16, -126], [-24, 128], [24, 128]
-      ]) {
+      for (const [ox, oz] of [[64, 114], [48, 126], [80, 126], [-22, -126], [16, -126]]) {
         tryAddShade(v.x + ox, v.z + oz, 1.08);
       }
     }
 
-    // 3. Downtown Parkland, Suburbs, Foothills & Vast Countryside Woods across 9km map
-    for (let gx = -3500; gx <= 900; gx += 220) {
-      for (let gz = -3500; gz <= 3500; gz += 220) {
+    // 3. Countryside Woods & Foothills across the 16.8 km Mega Region
+    for (let gx = -4300; gx <= 900; gx += 290) {
+      for (let gz = -6400; gz <= 7700; gz += 290) {
         const seed = Math.abs(Math.sin(gx * 0.017 + gz * 0.031));
-        const tx = gx + (seed - 0.5) * 105;
-        const tz = gz + (Math.cos(gx * 0.023 - gz * 0.019) * 52);
+        const tx = gx + (seed - 0.5) * 115;
+        const tz = gz + (Math.cos(gx * 0.023 - gz * 0.019) * 58);
         if (seed > 0.62) tryAddPalm(tx, tz, 1.0 + seed * 0.35);
         else tryAddShade(tx, tz, 0.95 + seed * 0.45);
-        if (seed > 0.44) tryAddShade(tx + 15, tz - 12, 0.88 + seed * 0.3);
       }
     }
 
-    // Extra Downtown / Mansion Foothills / South Marina Trees
-    for (let x = -540; x <= 880; x += 64) {
-      tryAddShade(x, -672, 1.1);
-      tryAddPalm(x + 28, 1024, 1.15);
+    // 4. City Border Parks around all 10 Cities
+    for (const c of CITIES) {
+      for (let x = c.cx - 540; x <= c.cx + 880; x += 88) {
+        tryAddShade(x, c.cz - 672, 1.1);
+        tryAddPalm(x + 28, c.cz + 1024, 1.15);
+      }
     }
 
     // Build 3 InstancedMeshes for all Shade Trees (1 draw call each -> 3 draw calls for 400+ trees!)
@@ -2797,6 +3134,12 @@ export class OpenWorld {
     const loader = new THREE.TextureLoader();
     const tex = loader.load('zitu_bhai.jpg');
     tex.colorSpace = THREE.SRGBColorSpace;
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.3 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b83a, metalness: 0.9, roughness: 0.18 });
+    const artMat = new THREE.MeshBasicMaterial({ map: tex });
+    const poleGeo = new THREE.CylinderGeometry(0.65, 0.9, 13, 12);
+    const frameGeo = new THREE.BoxGeometry(20.6, 12.0, 0.8);
+    const planeGeo = new THREE.PlaneGeometry(19.2, 10.8);
 
     const spots = [
       { x: 905, z: -100, ry: -Math.PI / 3 },
@@ -2804,29 +3147,28 @@ export class OpenWorld {
       { x: 540, z: 380, ry: -Math.PI / 4 }
     ];
 
-    for (const cz of [0, CITY2_Z]) {
-      const targetGrp = cz === 0 ? this.mainCityGroup : this.newCityGroup;
+    for (const cg of this.cityGroups) {
+      const { cx, cz, group: targetGrp, city } = cg;
       for (const s of spots) {
         const bbGroup = new THREE.Group();
-        const postMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.3 });
-        const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b83a, metalness: 0.9, roughness: 0.18 });
-
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.9, 13, 16), postMat);
+        const pole = new THREE.Mesh(poleGeo, postMat);
         pole.position.y = 6.5;
-        const frame = new THREE.Mesh(new THREE.BoxGeometry(20.6, 12.0, 0.8), goldMat);
+        const frame = new THREE.Mesh(frameGeo, goldMat);
         frame.position.y = 15.5;
-        const art = new THREE.Mesh(new THREE.PlaneGeometry(19.2, 10.8), new THREE.MeshBasicMaterial({ map: tex }));
+        const art = new THREE.Mesh(planeGeo, artMat);
         art.position.set(0, 15.5, 0.45);
-        const artBack = art.clone();
+        const artBack = new THREE.Mesh(planeGeo, artMat);
         artBack.rotation.y = Math.PI;
-        artBack.position.z = -0.45;
+        artBack.position.set(0, 15.5, -0.45);
 
         bbGroup.add(pole, frame, art, artBack);
-        bbGroup.position.set(s.x, 0, cz + s.z);
+        bbGroup.position.set(cx + s.x, 0, cz + s.z);
         bbGroup.rotation.y = s.ry;
-        bbGroup.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+        if (!this.lowPower && city.id === 'zitu_city') {
+          bbGroup.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+        }
         targetGrp.add(bbGroup);
-        this._addCollider(s.x, cz + s.z, 2.5, 2.5, 22);
+        this._addCollider(cx + s.x, cz + s.z, 2.5, 2.5, 22);
       }
     }
   }
@@ -2834,37 +3176,44 @@ export class OpenWorld {
   _buildTraffic() {
     const colors = [0xfef08a, 0x38bdf8, 0xfb7185, 0xa78bfa, 0x34d399, 0xf97316, 0xe2e8f0, 0x1e293b];
     const styles = ['sedan', 'bus', 'truck', 'suv', 'taxi', 'pickup', 'semi', 'van', 'coupe', 'school_bus'];
-    // Loops strictly follow road grid lanes (offset ±4 from road centerlines) & avoid (0,0) roundabout
-    const loops = [
-      { pts: [[926, -636], [926, 956], [644, 956], [644, -636]], speed: 11.2, count: 7 },
-      { pts: [[934, 956], [934, -636], [484, -636], [484, 956]], speed: 10.8, count: 7 },
-      { pts: [[-156, -320], [-156, 320], [156, 320], [156, -320]], speed: 11.0, count: 7 },
-      { pts: [[-316, -320], [-316, 320], [-164, 320], [-164, -320]], speed: 10.5, count: 6 },
-      { pts: [[-156, -156], [476, -156], [476, -316], [-156, -316]], speed: 11.5, count: 6 },
-      { pts: [[-156, 164], [476, 164], [476, 324], [-156, 324]], speed: 11.2, count: 6 },
+    const baseUrbanLoops = [
+      { pts: [[926, -636], [926, 956], [644, 956], [644, -636]], speed: 11.2, count: 6 },
+      { pts: [[934, 956], [934, -636], [484, -636], [484, 956]], speed: 10.8, count: 6 },
+      { pts: [[-156, -320], [-156, 320], [156, 320], [156, -320]], speed: 11.0, count: 6 },
+      { pts: [[-316, -320], [-316, 320], [-164, 320], [-164, -320]], speed: 10.5, count: 5 },
+      { pts: [[-156, -156], [476, -156], [476, -316], [-156, -316]], speed: 11.5, count: 5 },
+      { pts: [[-156, 164], [476, 164], [476, 324], [-156, 324]], speed: 11.2, count: 5 },
       { pts: [[4, -476], [4, -32], [156, -32], [156, -476]], speed: 10.6, count: 4 },
       { pts: [[-4, 476], [-4, 32], [-156, 32], [-156, 476]], speed: 10.6, count: 4 },
-      { pts: [[-316, 484], [476, 484], [476, 796], [-316, 796]], speed: 11.0, count: 6 },
-      { pts: [[484, 324], [796, 324], [796, 956], [484, 956]], speed: 11.2, count: 6 },
-      // 7 Long Rural Intercity Village Highway Loops (Buses, Cargo Trucks, Pickups & Vans across all 20 villages!)
-      { pts: [[-163, -640], [-163, -1353], [-2520, -1353], [-2520, -1347], [-157, -1347], [-157, -640]], speed: 14.5, count: 6 },
-      { pts: [[477, -640], [477, -3080], [483, -3080], [483, -640]], speed: 15.0, count: 5 },
-      { pts: [[520, -2203], [-2220, -2203], [-2220, -2197], [520, -2197]], speed: 14.5, count: 5 },
-      { pts: [[-560, 477], [-3080, 477], [-3080, 483], [-560, 483]], speed: 14.5, count: 5 },
-      { pts: [[-2153, -2240], [-2153, 2290], [-2147, 2290], [-2147, -2240]], speed: 15.0, count: 6 },
-      { pts: [[-563, 960], [-563, 1447], [-2153, 1447], [-2153, 2253], [-557, 2253], [-557, 960]], speed: 14.5, count: 6 },
-      // 7) Deep South Coastal Highway & Coastal Beachfront Expressway (Z=960 -> New Zitu City)
-      { pts: [[317, 975], [317, 3055], [323, 3055], [323, 975]], speed: 15.0, count: 5 },
-      { pts: [[926, 960], [926, 3055], [934, 3055], [934, 960]], speed: 16.5, count: 5 }
+      { pts: [[-316, 484], [476, 484], [476, 796], [-316, 796]], speed: 11.0, count: 5 },
+      { pts: [[484, 324], [796, 324], [796, 956], [484, 956]], speed: 11.2, count: 5 }
     ];
 
-    // Duplicate all 10 Urban Traffic Loops cleanly inside Twin Metropolis New Zitu City (Z = CITY2_Z)
-    for (let i = 0; i < 10; i++) {
-      const src = loops[i];
+    const loops = [];
+    // Populate Urban Traffic Loops inside ALL 10 Full Cities
+    CITIES.forEach((city, cityIdx) => {
+      for (const src of baseUrbanLoops) {
+        loops.push({
+          pts: src.pts.map(([px, pz]) => [px + city.cx, pz + city.cz]),
+          speed: src.speed,
+          count: cityIdx === 0 ? src.count : Math.max(3, Math.floor(src.count * 0.6))
+        });
+      }
+    });
+
+    // Intercity & 94-Village Corridor Highway Loops (Buses, Semis, Cargo Trucks & Pickups)
+    for (const hx of [-3850, -3020, -2380, -1080, 480, 930]) {
       loops.push({
-        pts: src.pts.map(([px, pz]) => [px, pz + CITY2_Z]),
-        speed: src.speed,
-        count: Math.max(4, src.count - 1)
+        pts: [[hx - 3, -6050], [hx - 3, 7550], [hx + 3, 7550], [hx + 3, -6050]],
+        speed: 15.5,
+        count: 10
+      });
+    }
+    for (const hz of _GAP_Z_ROWS) {
+      loops.push({
+        pts: [[-3850, hz - 3], [930, hz - 3], [930, hz + 3], [-3850, hz + 3]],
+        speed: 14.8,
+        count: 6
       });
     }
 
@@ -3222,44 +3571,66 @@ export class OpenWorld {
   }
 
   _makeSignSprite(text, color = '#ffe28a') {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 128;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = 'rgba(14, 17, 26, 0.88)';
-    ctx.roundRect(10, 14, 492, 100, 20);
-    ctx.fill();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 6;
-    ctx.stroke();
+    const key = `${text}|${color}`;
+    let mat = this._signTexCache.get(key);
+    if (!mat) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = 'rgba(14, 17, 26, 0.88)';
+      ctx.roundRect(10, 14, 492, 100, 20);
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 6;
+      ctx.stroke();
 
-    ctx.fillStyle = color;
-    let fontSize = 40;
-    ctx.font = `bold ${fontSize}px Segoe UI, sans-serif`;
-    while (ctx.measureText(text).width > 450 && fontSize > 22) {
-      fontSize -= 2;
+      ctx.fillStyle = color;
+      let fontSize = 40;
       ctx.font = `bold ${fontSize}px Segoe UI, sans-serif`;
-    }
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, 256, 66, 456);
+      while (ctx.measureText(text).width > 450 && fontSize > 22) {
+        fontSize -= 2;
+        ctx.font = `bold ${fontSize}px Segoe UI, sans-serif`;
+      }
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 256, 66, 456);
 
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      this._signTexCache.set(key, mat);
+    }
     const sprite = new THREE.Sprite(mat);
     sprite.scale.set(10.5, 2.6, 1);
     return sprite;
   }
 
   _addCollider(cx, cz, w, d, maxY) {
-    this.colliders.push({
+    const c = {
       minX: cx - w / 2,
       maxX: cx + w / 2,
       minZ: cz - d / 2,
       maxZ: cz + d / 2,
-      maxY
-    });
+      maxY,
+      _tag: 0
+    };
+    this.colliders.push(c);
+    const x0 = Math.floor(c.minX / 64);
+    const x1 = Math.floor(c.maxX / 64);
+    const z0 = Math.floor(c.minZ / 64);
+    const z1 = Math.floor(c.maxZ / 64);
+    for (let gx = x0; gx <= x1; gx++) {
+      for (let gz = z0; gz <= z1; gz++) {
+        const key = `${gx},${gz}`;
+        let list = this._colliderGrid.get(key);
+        if (!list) {
+          list = [];
+          this._colliderGrid.set(key, list);
+        }
+        list.push(c);
+      }
+    }
   }
 
   setGateLocked(locked) {
@@ -3301,8 +3672,8 @@ export class OpenWorld {
   }
 
   resolveCollision(x, y, z, radius = 0.8, isEnemy = false) {
-    let rx = Math.max(-WORLD_BOUNDS, Math.min(WORLD_BOUNDS, x));
-    let rz = Math.max(-WORLD_BOUNDS, Math.min(WORLD_BOUNDS, z));
+    let rx = Math.max(WORLD_MIN_X, Math.min(WORLD_MAX_X, x));
+    let rz = Math.max(WORLD_MIN_Z, Math.min(WORLD_MAX_Z, z));
 
     const resolveBox = (c) => {
       if (y > c.maxY) return;
@@ -3331,9 +3702,29 @@ export class OpenWorld {
       }
     };
 
+    // O(1) Spatial Hash Collider Lookup (fast even across 10 cities & 94 villages)
+    const nearby = [];
+    const tag = ++this._colliderTag;
+    const gx0 = Math.floor((rx - radius - 4) / 64);
+    const gx1 = Math.floor((rx + radius + 4) / 64);
+    const gz0 = Math.floor((rz - radius - 4) / 64);
+    const gz1 = Math.floor((rz + radius + 4) / 64);
+    for (let gx = gx0; gx <= gx1; gx++) {
+      for (let gz = gz0; gz <= gz1; gz++) {
+        const list = this._colliderGrid.get(`${gx},${gz}`);
+        if (!list) continue;
+        for (const c of list) {
+          if (c._tag !== tag) {
+            c._tag = tag;
+            nearby.push(c);
+          }
+        }
+      }
+    }
+
     // Two solver passes guarantee zero corner/wall penetration for fast cars or Zitu Bhai
     for (let pass = 0; pass < 2; pass++) {
-      for (const c of this.colliders) {
+      for (const c of nearby) {
         resolveBox(c);
       }
       if (this.mainGate && (this.mainGate.collider.active || isEnemy)) {
@@ -3371,6 +3762,7 @@ export class OpenWorld {
     let rx = x;
     let rz = z;
     for (const tc of this.trafficCars) {
+      if (!tc.mesh.visible) continue;
       const tx = tc.mesh.position.x;
       const tz = tc.mesh.position.z;
       const dx = rx - tx;
@@ -3472,17 +3864,62 @@ export class OpenWorld {
       }
     }
 
-    // Center infinite sky sphere & sun disc around the player + distance-cull Main City vs Twin City groups for 60 FPS
+    // Center infinite sky sphere & sun disc + distance-cull all 10 cities & 94 villages for 60 FPS
     if (playerPos) {
       if (this.skyMesh) this.skyMesh.position.set(playerPos.x, 0, playerPos.z);
       if (this.sunDisc) this.sunDisc.position.set(playerPos.x + 780, 620, playerPos.z - 640);
-      if (this.mainCityGroup) this.mainCityGroup.visible = playerPos.z < 2450;
-      if (this.newCityGroup) this.newCityGroup.visible = playerPos.z > 1350;
+      for (const cg of this.cityGroups) {
+        cg.group.visible = Math.abs(playerPos.x - cg.cx) < 2150 && Math.abs(playerPos.z - cg.cz) < 2250;
+      }
+      for (const vg of this.villageGroups) {
+        const dx = vg.vx - playerPos.x;
+        const dz = vg.vz - playerPos.z;
+        vg.group.visible = (dx * dx + dz * dz) < (950 * 950);
+      }
+
+      // Animate & distance-cull dense City Crowds (1,800 citizens across 10 cities; updates within 240m)
+      if (this.cityCrowds.length > 0) {
+        if (!this._pedDummy) this._pedDummy = new THREE.Object3D();
+        const dummy = this._pedDummy;
+        for (const crowd of this.cityCrowds) {
+          if (Math.abs(playerPos.x - crowd.cx) > 2150 || Math.abs(playerPos.z - crowd.cz) > 2250) continue;
+          const [torsoInst, headInst, hairInst, armLInst, armRInst, legLInst, legRInst] = crowd.meshes;
+          let updated = false;
+          for (let i = 0; i < crowd.peds.length; i++) {
+            const p = crowd.peds[i];
+            if (p.role === 'walk') {
+              const pdx = p.x - playerPos.x;
+              const pdz = p.z - playerPos.z;
+              if ((pdx * pdx + pdz * pdz) > (240 * 240)) continue;
+              const segLen = Math.hypot(p.bx - p.ax, p.bz - p.az) || 1;
+              p.t += (p.dir * p.speed * dt) / segLen;
+              if (p.t >= 1) { p.t = 1; p.dir = -1; }
+              else if (p.t <= 0) { p.t = 0; p.dir = 1; }
+              p.x = p.ax + (p.bx - p.ax) * p.t;
+              p.z = p.az + (p.bz - p.az) * p.t;
+              p.yaw = Math.atan2((p.bx - p.ax) * p.dir, (p.bz - p.az) * p.dir);
+              const swing = Math.sin(time * 6.5 + p.phase) * 0.55;
+              this._posePedestrianInstances(p, i, swing, dummy, torsoInst, headInst, hairInst, armLInst, armRInst, legLInst, legRInst);
+              updated = true;
+            } else {
+              const pdx = p.x - playerPos.x;
+              const pdz = p.z - playerPos.z;
+              if ((pdx * pdx + pdz * pdz) > (180 * 180)) continue;
+              const chatSwing = Math.sin(time * 3.1 + p.phase) * 0.22;
+              this._posePedestrianInstances(p, i, chatSwing * 0.15, dummy, torsoInst, headInst, hairInst, armLInst, armRInst, legLInst, legRInst);
+              updated = true;
+            }
+          }
+          if (updated) {
+            for (const im of crowd.meshes) im.instanceMatrix.needsUpdate = true;
+          }
+        }
+      }
     }
 
     for (const cl of this.clouds) {
       cl.mesh.position.x += cl.speed * dt;
-      if (cl.mesh.position.x > 4200) cl.mesh.position.x = -4200;
+      if (cl.mesh.position.x > 2600) cl.mesh.position.x = -4600;
     }
 
     for (const it of this.interactables) {
@@ -3492,7 +3929,7 @@ export class OpenWorld {
       }
     }
 
-    // Animate & distance-cull villagers across all 20 villages (only nearest village within 260m runs on CPU/GPU)
+    // Animate & distance-cull villagers across all 94 villages (only nearest village within 260m runs on CPU/GPU)
     if (playerPos && this.villageNpcGroups.length > 0) {
       for (const vnpc of this.villageNpcGroups) {
         const dx = vnpc.vx - playerPos.x;
@@ -3543,7 +3980,23 @@ export class OpenWorld {
       }
     }
 
+    // Distance-cull & simulate traffic within 680m so all 10 cities + highways stay 60 FPS
+    const activeTraffic = [];
     for (const tc of this.trafficCars) {
+      if (playerPos) {
+        const pdx = tc.mesh.position.x - playerPos.x;
+        const pdz = tc.mesh.position.z - playerPos.z;
+        const dSq = pdx * pdx + pdz * pdz;
+        if (dSq > 680 * 680) {
+          tc.mesh.visible = false;
+          continue;
+        }
+        tc.mesh.visible = dSq < 560 * 560;
+      }
+      activeTraffic.push(tc);
+    }
+
+    for (const tc of activeTraffic) {
       const a = tc.pts[tc.seg];
       const b = tc.pts[(tc.seg + 1) % tc.pts.length];
       const dx = b[0] - a[0];
@@ -3564,6 +4017,7 @@ export class OpenWorld {
         for (const sig of this.trafficSignals) {
           const sx = sig.x - cx;
           const sz = sig.z - cz;
+          if (Math.abs(sx) > 24 || Math.abs(sz) > 24) continue;
           const along = sx * dirX + sz * dirZ;
           const perp = Math.abs(sx * -dirZ + sz * dirX);
           if (along > myHalfLen + 7.2 && along < myHalfLen + 17.5 && perp < 8.5) {
@@ -3584,9 +4038,9 @@ export class OpenWorld {
         }
       }
 
-      // 3. Yield to slower/stopped traffic vehicles ahead (accounting for long buses & trucks)
+      // 3. Yield to nearby active traffic vehicles ahead
       if (!blocked) {
-        for (const other of this.trafficCars) {
+        for (const other of activeTraffic) {
           if (other === tc) continue;
           const ox = other.mesh.position.x - cx;
           const oz = other.mesh.position.z - cz;
@@ -3613,13 +4067,6 @@ export class OpenWorld {
       const z = na[1] + (nb[1] - na[1]) * tc.t;
       const y = getTerrainHeight(x, z);
       tc.mesh.position.set(x, y + 0.06, z);
-
-      // Distance-cull far traffic meshes beyond 580m to preserve high FPS across the 2x city
-      if (playerPos) {
-        const pdx = x - playerPos.x;
-        const pdz = z - playerPos.z;
-        tc.mesh.visible = (pdx * pdx + pdz * pdz) < (580 * 580);
-      }
 
       if (tc.mesh.visible) {
         const targetYaw = Math.atan2(nb[0] - na[0], nb[1] - na[1]);

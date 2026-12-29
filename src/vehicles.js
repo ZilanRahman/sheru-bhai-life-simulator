@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { getTerrainHeight, OCEAN_X, VILLAGES, CITY2_Z } from './world.js';
+import { getTerrainHeight, OCEAN_X, VILLAGES, CITIES } from './world.js';
 
 export const VEHICLE_CATALOG = [
   {
@@ -838,19 +838,27 @@ export class VehicleManager {
       this.spawnVehicle('semi_hauler', -416, 498, Math.PI / 2, true),
       this.spawnVehicle('cargo_truck', -434, 498, 0, true),
       this.spawnVehicle('pickup_4x4', -374, -180, Math.PI, true),
-      this.spawnVehicle('city_bus', 520, 776, Math.PI / 2, true),
-      // Twin Metropolis (New Zitu City at Z = CITY2_Z) Fleet
-      this.spawnVehicle('aurum_gt', 28, CITY2_Z + 22, 0.35, true),
-      this.spawnVehicle('zitu_gp', -28, CITY2_Z - 22, -0.35, true),
-      this.spawnVehicle('zitu_jet', -450, CITY2_Z + 175, 0, true),
-      this.spawnVehicle('school_bus', 54, CITY2_Z - 338, Math.PI / 2, true),
-      this.spawnVehicle('city_bus', -38, CITY2_Z - 22, 0, true),
-      this.spawnVehicle('semi_hauler', -416, CITY2_Z + 498, Math.PI / 2, true),
-      this.spawnVehicle('cargo_truck', -434, CITY2_Z + 498, 0, true),
-      this.spawnVehicle('city_bus', 520, CITY2_Z + 776, Math.PI / 2, true)
+      this.spawnVehicle('city_bus', 520, 776, Math.PI / 2, true)
     ];
 
-    // Park a drivable vehicle at every one of the 20 Villages (Pickup, Trucks, Buses, SUV, Bikes)
+    // Full Metropolis Fleet inside Cities 2..10 (Cities 1..10 all get Supercars, Bikes, Private Jet, Buses & Trucks)
+    CITIES.forEach((city, idx) => {
+      if (idx === 0) return;
+      const ox = city.cx;
+      const oz = city.cz;
+      starters.push(
+        this.spawnVehicle('aurum_gt', ox + 28, oz + 22, 0.35, true),
+        this.spawnVehicle('zitu_gp', ox - 28, oz - 22, -0.35, true),
+        this.spawnVehicle('zitu_jet', ox - 450, oz + 175, 0, true),
+        this.spawnVehicle('school_bus', ox + 54, oz - 338, Math.PI / 2, true),
+        this.spawnVehicle('city_bus', ox - 38, oz - 22, 0, true),
+        this.spawnVehicle('semi_hauler', ox - 416, oz + 498, Math.PI / 2, true),
+        this.spawnVehicle('cargo_truck', ox - 434, oz + 498, 0, true),
+        this.spawnVehicle('city_bus', ox + 520, oz + 776, Math.PI / 2, true)
+      );
+    });
+
+    // Park a drivable vehicle at every one of the 94 Villages (Pickup, Trucks, Buses, SUV, Bikes)
     const vFleet = ['pickup_4x4', 'royal_gp', 'cargo_truck', 'zitu_gp', 'city_bus', 'royal_suv', 'crimson_stallion', 'school_bus'];
     VILLAGES.forEach((v, idx) => {
       const id = vFleet[idx % vFleet.length];
@@ -925,6 +933,7 @@ export class VehicleManager {
     let best = null;
     let bestDist = Infinity;
     for (const v of this.vehicles) {
+      if (!v.mesh.visible) continue;
       const isHeavy = v.spec?.bodyType === 'bus' || v.spec?.bodyType === 'truck' || v.spec?.bodyType === 'semi';
       const range = v.category === 'plane' ? Math.max(maxDist, 9.2) : isHeavy ? Math.max(maxDist, 7.8) : maxDist;
       const d = Math.hypot(v.mesh.position.x - pos.x, v.mesh.position.z - pos.z);
@@ -936,6 +945,7 @@ export class VehicleManager {
     }
     if (this.world.trafficCars) {
       for (const tc of this.world.trafficCars) {
+        if (!tc.mesh.visible) continue;
         const range = (tc.halfLen || 2.2) > 3.2 ? Math.max(maxDist, 7.6) : maxDist;
         const d = Math.hypot(tc.mesh.position.x - pos.x, tc.mesh.position.z - pos.z);
         const dy = Math.abs(tc.mesh.position.y - pos.y);
@@ -978,8 +988,19 @@ export class VehicleManager {
     return veh;
   }
 
-  updateVehicles(dt, activeVehicle, controls) {
+  updateVehicles(dt, activeVehicle, controls, playerPos = null) {
     for (const v of this.vehicles) {
+      if (playerPos && v !== activeVehicle) {
+        const dx = v.mesh.position.x - playerPos.x;
+        const dz = v.mesh.position.z - playerPos.z;
+        const dSq = dx * dx + dz * dz;
+        v.mesh.visible = dSq < (620 * 620);
+        if (!v.mesh.visible && Math.abs(v.speed) < 0.05 && Math.abs(v.vy || 0) < 0.05 && Math.hypot(v.vx || 0, v.vz || 0) < 0.05) {
+          continue;
+        }
+      } else {
+        v.mesh.visible = true;
+      }
       if (v.category === 'heli') {
         this._updateHeli(v, dt, v === activeVehicle ? controls : null);
       } else if (v.category === 'plane') {
@@ -1033,7 +1054,7 @@ export class VehicleManager {
     const nextZ = v.mesh.position.z + Math.cos(v.yaw) * v.speed * dt;
     const groundY = getTerrainHeight(nextX, nextZ);
 
-    if (nextX > OCEAN_X + 5 && groundY < -1.1) {
+    if (groundY < -1.1) {
       v.speed *= -0.25;
     } else {
       const isHeavy = ['bus', 'truck', 'semi'].includes(v.spec?.bodyType);
@@ -1044,7 +1065,7 @@ export class VehicleManager {
         resolved = this.world.resolveTrafficCollision(resolved.x, resolved.z, colRadius);
       }
       for (const other of this.vehicles) {
-        if (other === v) continue;
+        if (other === v || !other.mesh.visible) continue;
         const dyOther = Math.abs(other.mesh.position.y - groundY);
         if (dyOther > 3.2) continue;
         const oHeavy = ['bus', 'truck', 'semi'].includes(other.spec?.bodyType);
