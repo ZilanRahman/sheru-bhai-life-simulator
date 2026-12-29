@@ -496,9 +496,10 @@ export class GameUI {
     ctx.arc(mqCenter.x, mqCenter.y, 46 * zoom, 0, Math.PI * 2);
     ctx.fill();
 
-    // Roads
+    // Roads (skip far roads outside ±1200m of player for crisp radar FPS across both cities)
     ctx.fillStyle = '#334155';
     for (const r of world.roadRects) {
+      if (Math.abs(r.x - playerPos.x) > 1200 + r.w / 2 || Math.abs(r.z - playerPos.z) > 1200 + r.l / 2) continue;
       const p = toRadar(r.x - r.w / 2, r.z - r.l / 2);
       ctx.fillRect(p.x, p.y, r.w * zoom, r.l * zoom);
     }

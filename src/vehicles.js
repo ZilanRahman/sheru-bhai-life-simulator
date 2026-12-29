@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { getTerrainHeight, OCEAN_X, VILLAGES } from './world.js';
+import { getTerrainHeight, OCEAN_X, VILLAGES, CITY2_Z } from './world.js';
 
 export const VEHICLE_CATALOG = [
   {
@@ -838,7 +838,16 @@ export class VehicleManager {
       this.spawnVehicle('semi_hauler', -416, 498, Math.PI / 2, true),
       this.spawnVehicle('cargo_truck', -434, 498, 0, true),
       this.spawnVehicle('pickup_4x4', -374, -180, Math.PI, true),
-      this.spawnVehicle('city_bus', 520, 776, Math.PI / 2, true)
+      this.spawnVehicle('city_bus', 520, 776, Math.PI / 2, true),
+      // Twin Metropolis (New Zitu City at Z = CITY2_Z) Fleet
+      this.spawnVehicle('aurum_gt', 28, CITY2_Z + 22, 0.35, true),
+      this.spawnVehicle('zitu_gp', -28, CITY2_Z - 22, -0.35, true),
+      this.spawnVehicle('zitu_jet', -450, CITY2_Z + 175, 0, true),
+      this.spawnVehicle('school_bus', 54, CITY2_Z - 338, Math.PI / 2, true),
+      this.spawnVehicle('city_bus', -38, CITY2_Z - 22, 0, true),
+      this.spawnVehicle('semi_hauler', -416, CITY2_Z + 498, Math.PI / 2, true),
+      this.spawnVehicle('cargo_truck', -434, CITY2_Z + 498, 0, true),
+      this.spawnVehicle('city_bus', 520, CITY2_Z + 776, Math.PI / 2, true)
     ];
 
     // Park a drivable vehicle at every one of the 20 Villages (Pickup, Trucks, Buses, SUV, Bikes)
