@@ -112,8 +112,11 @@ const _CITY_GPS = CITIES.flatMap((c) => {
       z: c.cz,
       kind: 'city',
       color: c.color
-    },
-    {
+    }
+  ];
+  // City 1 (zitu_city) already has the Zitu Royal Grand Mosque right beside Zitu's house; Cities 2..10 each get 1 Grand Jamia Mosque
+  if (c.id !== 'zitu_city') {
+    items.push({
       id: `${c.id}_mosque`,
       name: `${c.shortName} Grand Jamia Mosque`,
       desc: `Colossal marble & gold masjid in ${c.shortName}`,
@@ -122,8 +125,8 @@ const _CITY_GPS = CITIES.flatMap((c) => {
       kind: 'city',
       isMosque: true,
       color: '#10b981'
-    }
-  ];
+    });
+  }
   if (c.id === 'zitu_city' || c.id === 'new_zitu_city' || c.id === 'west_crown_city') {
     const apName = c.id === 'zitu_city' ? 'Zitu International Airport' : `${c.shortName} Airport`;
     items.push({
@@ -288,7 +291,7 @@ export function getZoneName(x, z) {
     const rz = z - c.cz;
     if (rx >= -600 && rx <= 1120 && rz >= -680 && rz <= 1060) {
       const pfx = c.prefix;
-      if (rx > -312 && rx < -168 && rz > -472 && rz < -328) return `${pfx} GRAND JAMIA MOSQUE`;
+      if (c.id !== 'zitu_city' && rx > -312 && rx < -168 && rz > -472 && rz < -328) return `${pfx} GRAND JAMIA MOSQUE`;
       if (rx > 195 && rx < 285 && rz < -495 && rz > -615) return `${pfx} GENERAL HOSPITAL`;
       if (rx > -130 && rx < -30 && rz < -495 && rz > -615) return `${pfx} CITY COLLEGE`;
       if (rx > 10 && rx < 150 && rz > -470 && rz < -330) return `${pfx} ROYAL SCHOOL`;
@@ -2148,6 +2151,13 @@ export class OpenWorld {
 
     for (const cg of this.cityGroups) {
       const { cx, cz, group: targetGrp, city } = cg;
+      if (city.id === 'zitu_city') {
+        // City 1 keeps Zitu Royal Grand Mosque beside Hilltop Mansion (no 2nd mosque here — add scenic Royal Palm Park instead)
+        for (const [px, pz] of [[-230, -445], [-195, -445], [-230, -395], [-195, -395], [-230, -350], [-195, -350]]) {
+          this._addPalmTree(px, 0, pz, 1.15, targetGrp);
+        }
+        continue;
+      }
       const mx = cx - 240;
       const mz = cz - 400;
       const g = new THREE.Group();
