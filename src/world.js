@@ -112,6 +112,16 @@ const _CITY_GPS = CITIES.flatMap((c) => {
       z: c.cz,
       kind: 'city',
       color: c.color
+    },
+    {
+      id: `${c.id}_mosque`,
+      name: `${c.shortName} Grand Jamia Mosque`,
+      desc: `Colossal marble & gold masjid in ${c.shortName}`,
+      x: c.cx - 240,
+      z: c.cz - 332,
+      kind: 'city',
+      isMosque: true,
+      color: '#10b981'
     }
   ];
   if (c.id === 'zitu_city' || c.id === 'new_zitu_city' || c.id === 'west_crown_city') {
@@ -139,11 +149,11 @@ const _CITY_GPS = CITIES.flatMap((c) => {
 });
 
 export const LOCATIONS = [
-  { id: 'mansion', name: 'Hilltop Mansion', desc: 'Zitu Bhai’s marble estate & helipad', x: -460, z: -414, kind: 'hub', color: '#ffd65a' },
+  { id: 'mansion', name: 'Hilltop Mansion (Home)', desc: "Zitu Bhai's marble estate, palace & helipad", x: -460, z: -414, kind: 'hub', isHome: true, color: '#ffd65a' },
   { id: 'mansion_inside', name: 'Mansion Interior Hall', desc: 'Inside Zitu’s furnished marble palace', x: -460, z: -443, kind: 'hub', color: '#fbbf24' },
   { id: 'garage', name: 'Mansion Garage', desc: 'Luxury vehicle bay & customization', x: -514, z: -419, kind: 'hub', color: '#ff9f43' },
   { id: 'wardrobe', name: 'Royal Wardrobe', desc: 'Switch tailored suits, shades & gold', x: -432, z: -422, kind: 'hub', color: '#f472b6' },
-  { id: 'mosque', name: 'Zitu Royal Grand Mosque', desc: 'Premium marble masjid beside Hilltop Mansion', x: -354, z: -392, kind: 'hub', color: '#10b981' },
+  { id: 'mosque', name: 'Zitu Royal Grand Mosque', desc: 'Premium marble masjid beside Hilltop Mansion', x: -354, z: -392, kind: 'hub', isMosque: true, color: '#10b981' },
   { id: 'rivals', name: 'Banna & Sumon Turf', desc: "Best-friend rival bosses (Zitu's Enemies!)", x: 46, z: -22, kind: 'hub', color: '#f43f5e' },
   { id: 'school', name: 'Zitu Royal School', desc: 'Clocktower campus & basketball court', x: 80, z: -375, kind: 'hub', color: '#fb923c' },
   { id: 'college', name: 'Zitu City College', desc: 'Grand domed university & quad', x: -80, z: -512, kind: 'hub', color: '#38bdf8' },
@@ -278,6 +288,7 @@ export function getZoneName(x, z) {
     const rz = z - c.cz;
     if (rx >= -600 && rx <= 1120 && rz >= -680 && rz <= 1060) {
       const pfx = c.prefix;
+      if (rx > -312 && rx < -168 && rz > -472 && rz < -328) return `${pfx} GRAND JAMIA MOSQUE`;
       if (rx > 195 && rx < 285 && rz < -495 && rz > -615) return `${pfx} GENERAL HOSPITAL`;
       if (rx > -130 && rx < -30 && rz < -495 && rz > -615) return `${pfx} CITY COLLEGE`;
       if (rx > 10 && rx < 150 && rz > -470 && rz < -330) return `${pfx} ROYAL SCHOOL`;
@@ -337,15 +348,22 @@ export class OpenWorld {
     this._treeGrid = new Map();
     this._treeClearZones = [];
     this._treeExcludeRects = [];
+    this._nightWindowMats = [];
+    this._mosqueLanternMat = null;
+    this.timeMode = 'day'; // 'day' | 'sunset' | 'night' | 'auto'
+    this._cyclePhase = 0.25; // 0=midnight, 0.25=noon, 0.52=sunset
+    this._lastSkyStopKey = '';
 
     this._shared = {
       palmTrunkMat: new THREE.MeshStandardMaterial({ color: 0x7c4d2b, roughness: 0.9 }),
       palmLeafMat: new THREE.MeshStandardMaterial({ color: 0x1f8a3e, roughness: 0.65, side: THREE.DoubleSide }),
-      lampPoleMat: new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.75 }),
-      lampBulbMat: new THREE.MeshBasicMaterial({ color: 0xfffbeb }),
-      lampPoleGeo: new THREE.CylinderGeometry(0.1, 0.14, 6.2, 8),
-      lampArmGeo: new THREE.BoxGeometry(1.5, 0.12, 0.12),
-      lampHeadGeo: new THREE.BoxGeometry(0.55, 0.18, 0.35),
+      lampPoleMat: new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.82, roughness: 0.28 }),
+      lampGoldMat: new THREE.MeshStandardMaterial({ color: 0xe6b83a, metalness: 0.88, roughness: 0.2 }),
+      lampBulbMat: new THREE.MeshBasicMaterial({ color: 0xfff8cc }),
+      lampGlowMat: null,
+      lampPoleGeo: new THREE.CylinderGeometry(0.11, 0.16, 6.6, 8),
+      lampArmGeo: new THREE.BoxGeometry(1.75, 0.14, 0.14),
+      lampHeadGeo: new THREE.BoxGeometry(0.62, 0.2, 0.4),
       trafficBodyMats: new Map(),
       trafficWheelGeos: new Map(),
       trafficGlassMat: new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.85 }),
@@ -370,14 +388,17 @@ export class OpenWorld {
     this._buildPremiumMosque();
     this._buildAirport();
     this._buildCity();
+    this._buildCityMosques();
     this._buildCivicCampuses();
     this._buildHouses();
+    this._buildStreetLights();
     this._buildCityCrowds();
     this._buildVillages();
     this._buildVillageNpcs();
     this._buildWorldForests();
     this._buildBillboards();
     this._buildTraffic();
+    this.setTimeMode('day');
   }
 
   _buildSkyAndLighting() {
@@ -385,24 +406,44 @@ export class OpenWorld {
     const skyCanvas = document.createElement('canvas');
     skyCanvas.width = 32;
     skyCanvas.height = 256;
-    const ctx = skyCanvas.getContext('2d');
-    const grad = ctx.createLinearGradient(0, 0, 0, 256);
-    grad.addColorStop(0.0, '#134e9e');
-    grad.addColorStop(0.32, '#3b92e8');
-    grad.addColorStop(0.62, '#9ed6ff');
-    grad.addColorStop(0.84, '#e6f3ff');
-    grad.addColorStop(1.0, '#ffe3ad');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 32, 256);
+    this._skyCanvas = skyCanvas;
+    this._skyCtx = skyCanvas.getContext('2d');
     const skyTex = new THREE.CanvasTexture(skyCanvas);
     skyTex.colorSpace = THREE.SRGBColorSpace;
+    this._skyTex = skyTex;
     const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, depthWrite: false });
     this.skyMesh = new THREE.Mesh(skyGeo, skyMat);
     this.scene.add(this.skyMesh);
 
+    // Night & Sunset Starfield Dome
+    const starCount = 460;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const u = ((i * 97) % 1000) / 1000;
+      const v = ((i * 313) % 1000) / 1000;
+      const theta = u * Math.PI * 2;
+      const phi = Math.acos(0.14 + v * 0.85);
+      const r = 1650;
+      starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      starPos[i * 3 + 1] = r * Math.cos(phi);
+      starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    this._starMat = new THREE.PointsMaterial({ color: 0xfff8e7, size: 7.5, transparent: true, opacity: 0, fog: false });
+    this.starField = new THREE.Points(starGeo, this._starMat);
+    this.scene.add(this.starField);
+
+    // Glowing Night Crescent/Full Moon
+    this._moonMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0, fog: false });
+    this.moonMesh = new THREE.Mesh(new THREE.SphereGeometry(26, 18, 18), this._moonMat);
+    this.moonMesh.position.set(-720, 620, -640);
+    this.scene.add(this.moonMesh);
+
     this.scene.fog = new THREE.FogExp2(0xaad9fa, 0.00028);
 
     const hemi = new THREE.HemisphereLight(0xdbf0ff, 0x9c8253, 0.65);
+    this.hemiLight = hemi;
     this.scene.add(hemi);
 
     const sun = new THREE.DirectionalLight(0xffe9ba, 2.15);
@@ -425,15 +466,35 @@ export class OpenWorld {
 
     const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.52);
     rimLight.position.set(-240, 120, 240);
+    this.rimLight = rimLight;
     this.scene.add(rimLight);
 
-    const sunDisc = new THREE.Mesh(
-      new THREE.SphereGeometry(28, 20, 20),
-      new THREE.MeshBasicMaterial({ color: 0xfff8d6 })
-    );
+    this._sunDiscMat = new THREE.MeshBasicMaterial({ color: 0xfff8d6, transparent: true, opacity: 1, fog: false });
+    const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(28, 20, 20), this._sunDiscMat);
     sunDisc.position.set(780, 620, -640);
     this.sunDisc = sunDisc;
     this.scene.add(sunDisc);
+
+    // Streetlight Soft Warm Ground Pool Texture & Material (bright at night & sunset)
+    const glowCanvas = document.createElement('canvas');
+    glowCanvas.width = 64;
+    glowCanvas.height = 64;
+    const gctx = glowCanvas.getContext('2d');
+    const gg = gctx.createRadialGradient(32, 32, 2, 32, 32, 31);
+    gg.addColorStop(0, 'rgba(255, 224, 130, 1)');
+    gg.addColorStop(0.45, 'rgba(251, 191, 36, 0.42)');
+    gg.addColorStop(1, 'rgba(251, 191, 36, 0)');
+    gctx.fillStyle = gg;
+    gctx.fillRect(0, 0, 64, 64);
+    const glowTex = new THREE.CanvasTexture(glowCanvas);
+    glowTex.colorSpace = THREE.SRGBColorSpace;
+    this._shared.lampGlowMat = new THREE.MeshBasicMaterial({
+      map: glowTex,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
 
     const cloudMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
@@ -442,6 +503,7 @@ export class OpenWorld {
       transparent: true,
       opacity: 0.84
     });
+    this._cloudMat = cloudMat;
     for (let i = 0; i < 68; i++) {
       const cg = new THREE.Group();
       for (let p = 0; p < 5; p++) {
@@ -453,6 +515,101 @@ export class OpenWorld {
       cg.position.set(-4400 + (i % 8) * 920, 128 + (i % 4) * 22, -6200 + Math.floor(i / 8) * 1780);
       this.scene.add(cg);
       this.clouds.push({ mesh: cg, speed: 2.2 + (i % 3) * 0.8 });
+    }
+  }
+
+  setTimeMode(mode) {
+    this.timeMode = ['day', 'sunset', 'night', 'auto'].includes(mode) ? mode : 'day';
+    if (mode === 'day') this._cyclePhase = 0.25;
+    else if (mode === 'sunset') this._cyclePhase = 0.52;
+    else if (mode === 'night') this._cyclePhase = 0.88;
+    this._applyAtmosphere(this.timeMode === 'auto' ? this._cyclePhase : (mode === 'sunset' ? 0.52 : mode === 'night' ? 0.88 : 0.25), true);
+  }
+
+  _applyAtmosphere(phase, forceRedraw = false) {
+    // 0.0..0.15 night, 0.15..0.45 day, 0.45..0.62 sunset, 0.62..1.0 night
+    let nightFactor = 0;
+    let sunsetFactor = 0;
+    if (phase < 0.15) nightFactor = 1;
+    else if (phase < 0.25) nightFactor = 1 - (phase - 0.15) / 0.10;
+    else if (phase <= 0.44) nightFactor = 0;
+    else if (phase <= 0.56) sunsetFactor = Math.sin(((phase - 0.44) / 0.12) * Math.PI);
+    else if (phase <= 0.64) {
+      sunsetFactor = 1 - (phase - 0.56) / 0.08;
+      nightFactor = (phase - 0.56) / 0.08;
+    } else nightFactor = 1;
+    const dayFactor = Math.max(0, 1 - nightFactor - sunsetFactor * 0.7);
+    this._nightFactor = nightFactor;
+    this._sunsetFactor = sunsetFactor;
+
+    const lerpColor = (aHex, bHex, cHex) => {
+      const ca = new THREE.Color(aHex);
+      const cb = new THREE.Color(bHex);
+      const cc = new THREE.Color(cHex);
+      const out = new THREE.Color(
+        ca.r * dayFactor + cb.r * sunsetFactor + cc.r * nightFactor,
+        ca.g * dayFactor + cb.g * sunsetFactor + cc.g * nightFactor,
+        ca.b * dayFactor + cb.b * sunsetFactor + cc.b * nightFactor
+      );
+      return out;
+    };
+
+    const stopKey = `${Math.round(dayFactor * 15)}_${Math.round(sunsetFactor * 15)}_${Math.round(nightFactor * 15)}`;
+    if ((forceRedraw || stopKey !== this._lastSkyStopKey) && this._skyCtx) {
+      this._lastSkyStopKey = stopKey;
+      const topCol = lerpColor('#134e9e', '#3b245e', '#030714');
+      const midCol = lerpColor('#3b92e8', '#c2410c', '#0b1736');
+      const lowCol = lerpColor('#9ed6ff', '#f59e0b', '#172554');
+      const horCol = lerpColor('#ffe3ad', '#fde047', '#1e293b');
+      const grad = this._skyCtx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0.0, `#${topCol.getHexString()}`);
+      grad.addColorStop(0.36, `#${midCol.getHexString()}`);
+      grad.addColorStop(0.76, `#${lowCol.getHexString()}`);
+      grad.addColorStop(1.0, `#${horCol.getHexString()}`);
+      this._skyCtx.fillStyle = grad;
+      this._skyCtx.fillRect(0, 0, 32, 256);
+      this._skyTex.needsUpdate = true;
+    }
+
+    if (this.scene.fog) {
+      const fogCol = lerpColor('#aad9fa', '#e5925d', '#0b132b');
+      this.scene.fog.color.copy(fogCol);
+      this.scene.fog.density = 0.00028 + nightFactor * 0.0001 + sunsetFactor * 0.00005;
+    }
+
+    if (this.sunLight && this.hemiLight) {
+      this.sunLight.intensity = 2.15 * dayFactor + 1.45 * sunsetFactor + 0.62 * nightFactor;
+      this.sunLight.color.copy(lerpColor('#ffe9ba', '#ff9e4a', '#a5c4ff'));
+      this.hemiLight.intensity = 0.65 * dayFactor + 0.55 * sunsetFactor + 0.45 * nightFactor;
+      this.hemiLight.color.copy(lerpColor('#dbf0ff', '#fdba74', '#475569'));
+      this.hemiLight.groundColor.copy(lerpColor('#9c8253', '#6d4c3d', '#1e293b'));
+      if (this.rimLight) {
+        this.rimLight.intensity = 0.52 * dayFactor + 0.45 * sunsetFactor + 0.35 * nightFactor;
+      }
+      this.scene.environmentIntensity = 0.85 * dayFactor + 0.62 * sunsetFactor + 0.32 * nightFactor;
+    }
+
+    if (this._starMat) this._starMat.opacity = Math.min(0.95, nightFactor * 0.95 + sunsetFactor * 0.32);
+    if (this._moonMat) this._moonMat.opacity = Math.min(1, nightFactor * 1.0 + sunsetFactor * 0.25);
+    if (this._sunDiscMat) this._sunDiscMat.opacity = Math.max(0, 1 - nightFactor * 1.25);
+    if (this._cloudMat) {
+      this._cloudMat.color.copy(lerpColor('#ffffff', '#fcd34d', '#334155'));
+      this._cloudMat.opacity = 0.84 - nightFactor * 0.38;
+    }
+
+    const lampGlowLevel = Math.min(1, nightFactor * 1.0 + sunsetFactor * 0.55);
+    if (this._shared.lampGlowMat) {
+      this._shared.lampGlowMat.opacity = lampGlowLevel * 0.72;
+    }
+    if (this._shared.lampBulbMat) {
+      const brightBulb = new THREE.Color('#fffbeb').lerp(new THREE.Color('#fde047'), lampGlowLevel);
+      this._shared.lampBulbMat.color.copy(brightBulb);
+    }
+    if (this._mosqueLanternMat) {
+      this._mosqueLanternMat.emissiveIntensity = 0.45 + lampGlowLevel * 1.55;
+    }
+    for (const fm of this._nightWindowMats) {
+      fm.emissiveIntensity = 0.06 + lampGlowLevel * 0.92;
     }
   }
 
@@ -1862,7 +2019,16 @@ export class OpenWorld {
       const key = `${color}_${accent}_${floors}`;
       if (!facadeCache.has(key)) {
         const tex = createBuildingFacadeTexture(color, accent, 7, floors);
-        facadeCache.set(key, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.25 }));
+        const mat = new THREE.MeshStandardMaterial({
+          map: tex,
+          emissiveMap: tex,
+          emissive: new THREE.Color(0xffe0a3),
+          emissiveIntensity: 0.06,
+          roughness: 0.35,
+          metalness: 0.25
+        });
+        facadeCache.set(key, mat);
+        this._nightWindowMats.push(mat);
       }
       return facadeCache.get(key);
     };
@@ -1931,6 +2097,156 @@ export class OpenWorld {
         }
       }
     });
+  }
+
+  _buildCityMosques() {
+    // Colossal Premium Grand Jamia Mosque on empty central-north block (-240, -400) inside ALL 10 CITIES
+    const marbleMat = new THREE.MeshStandardMaterial({ map: this.marbleFineTex, color: 0xfbf7ee, roughness: 0.24, metalness: 0.06 });
+    const deckMat = new THREE.MeshStandardMaterial({ map: this.marbleTex, color: 0xe6dac4, roughness: 0.3, metalness: 0.05 });
+    const emeraldMat = new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.28, metalness: 0.18 });
+    const emeraldBrightMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.25, metalness: 0.22 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xe8bc42, metalness: 0.92, roughness: 0.14 });
+    const waterMat = new THREE.MeshStandardMaterial({
+      color: 0x0ea5e9, roughness: 0.08, metalness: 0.35, bumpMap: this.waterBump, bumpScale: 0.12
+    });
+    if (!this._mosqueLanternMat) {
+      this._mosqueLanternMat = new THREE.MeshStandardMaterial({
+        color: 0xfef08a,
+        emissive: 0xfbbf24,
+        emissiveIntensity: 0.45,
+        roughness: 0.2
+      });
+    }
+    const lanternMat = this._mosqueLanternMat;
+    this._nightWindowMats.push(lanternMat);
+
+    // Shared geometries across all 10 City Grand Mosques
+    const terraceGeo = new THREE.BoxGeometry(118, 1.2, 98);
+    const stepGeo = new THREE.BoxGeometry(36, 0.45, 7.5);
+    const hallGeo = new THREE.BoxGeometry(74, 22, 52);
+    const corniceGeo = new THREE.BoxGeometry(76.6, 1.4, 54.6);
+    const parapetGeo = new THREE.BoxGeometry(75.4, 2.2, 53.4);
+    const winBandGeo = new THREE.BoxGeometry(74.6, 4.6, 52.6);
+    const iwanGeo = new THREE.BoxGeometry(20, 24, 6);
+    const drumGeo = new THREE.CylinderGeometry(18.5, 19.6, 6.2, 24);
+    const drumBandGeo = new THREE.CylinderGeometry(19.0, 19.0, 1.1, 24);
+    const mainDomeGeo = new THREE.SphereGeometry(18.2, 28, 18, 0, Math.PI * 2, 0, Math.PI / 2);
+    const mainSpireGeo = new THREE.CylinderGeometry(0.22, 0.48, 7.5, 10);
+    const orbGeo = new THREE.SphereGeometry(0.75, 10, 8);
+    const crescentGeo = new THREE.TorusGeometry(2.1, 0.34, 8, 20, Math.PI * 1.35);
+    const sideBaseGeo = new THREE.CylinderGeometry(10.2, 10.6, 2.2, 18);
+    const sideDomeGeo = new THREE.SphereGeometry(10.0, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+    const sideSpireGeo = new THREE.CylinderGeometry(0.14, 0.28, 3.8, 8);
+    const mPedGeo = new THREE.BoxGeometry(8.0, 6.2, 8.0);
+    const mShaftGeo = new THREE.CylinderGeometry(2.1, 3.1, 44, 14);
+    const mBalcGeo = new THREE.CylinderGeometry(3.8, 3.0, 1.4, 14);
+    const mLanternGeo = new THREE.CylinderGeometry(1.85, 1.85, 4.8, 10);
+    const mCapGeo = new THREE.ConeGeometry(2.6, 9.2, 12);
+    const mCrescentGeo = new THREE.TorusGeometry(0.95, 0.16, 8, 14, Math.PI * 1.35);
+    const hauzRimGeo = new THREE.CylinderGeometry(9.2, 9.8, 0.9, 28);
+    const hauzWaterGeo = new THREE.CylinderGeometry(7.8, 7.8, 0.5, 28);
+
+    for (const cg of this.cityGroups) {
+      const { cx, cz, group: targetGrp, city } = cg;
+      const mx = cx - 240;
+      const mz = cz - 400;
+      const g = new THREE.Group();
+      g.position.set(mx, 0, mz);
+
+      const terrace = new THREE.Mesh(terraceGeo, deckMat);
+      terrace.position.y = 0.6;
+      terrace.receiveShadow = true;
+      const steps = new THREE.Mesh(stepGeo, marbleMat);
+      steps.position.set(0, 0.28, 51);
+      g.add(terrace, steps);
+
+      const hall = new THREE.Mesh(hallGeo, marbleMat);
+      hall.position.set(0, 12.2, -16);
+      hall.castShadow = !this.lowPower && city.id === 'zitu_city';
+      hall.receiveShadow = true;
+      const cornice = new THREE.Mesh(corniceGeo, goldMat);
+      cornice.position.set(0, 23.6, -16);
+      const parapet = new THREE.Mesh(parapetGeo, emeraldMat);
+      parapet.position.set(0, 25.0, -16);
+      const winBandLow = new THREE.Mesh(winBandGeo, lanternMat);
+      winBandLow.position.set(0, 7.5, -16);
+      const winBandHigh = new THREE.Mesh(winBandGeo, lanternMat);
+      winBandHigh.position.set(0, 16.5, -16);
+      const iwan = new THREE.Mesh(iwanGeo, goldMat);
+      iwan.position.set(0, 13.2, 11.2);
+      const iwanArch = new THREE.Mesh(new THREE.BoxGeometry(14, 17, 6.4), lanternMat);
+      iwanArch.position.set(0, 10.2, 11.4);
+      g.add(hall, cornice, parapet, winBandLow, winBandHigh, iwan, iwanArch);
+
+      // Colossal Central Gold Dome + Crest
+      const drum = new THREE.Mesh(drumGeo, marbleMat);
+      drum.position.set(0, 29.0, -16);
+      const drumBand = new THREE.Mesh(drumBandGeo, goldMat);
+      drumBand.position.set(0, 32.0, -16);
+      const mainDome = new THREE.Mesh(mainDomeGeo, goldMat);
+      mainDome.position.set(0, 32.2, -16);
+      mainDome.castShadow = !this.lowPower && city.id === 'zitu_city';
+      const spire = new THREE.Mesh(mainSpireGeo, goldMat);
+      spire.position.set(0, 53.0, -16);
+      const orb = new THREE.Mesh(orbGeo, goldMat);
+      orb.position.set(0, 52.0, -16);
+      const crescent = new THREE.Mesh(crescentGeo, goldMat);
+      crescent.rotation.z = 0.6;
+      crescent.position.set(0, 57.6, -16);
+      g.add(drum, drumBand, mainDome, spire, orb, crescent);
+
+      // Flanking Emerald Domes
+      for (const sx of [-26, 26]) {
+        const sBase = new THREE.Mesh(sideBaseGeo, marbleMat);
+        sBase.position.set(sx, 27.0, -16);
+        const sDome = new THREE.Mesh(sideDomeGeo, emeraldBrightMat);
+        sDome.position.set(sx, 28.0, -16);
+        const sSpire = new THREE.Mesh(sideSpireGeo, goldMat);
+        sSpire.position.set(sx, 39.2, -16);
+        g.add(sBase, sDome, sSpire);
+      }
+
+      // 4 Sky-Piercing 66m Corner Minarets
+      for (const [px, pz] of [[-50, -40], [50, -40], [-50, 40], [50, 40]]) {
+        const ped = new THREE.Mesh(mPedGeo, marbleMat);
+        ped.position.set(px, 4.2, pz);
+        const shaft = new THREE.Mesh(mShaftGeo, marbleMat);
+        shaft.position.set(px, 28.5, pz);
+        shaft.castShadow = !this.lowPower && city.id === 'zitu_city';
+        const b1 = new THREE.Mesh(mBalcGeo, goldMat);
+        b1.position.set(px, 34.0, pz);
+        const b2 = new THREE.Mesh(mBalcGeo, goldMat);
+        b2.position.set(px, 46.5, pz);
+        const lan = new THREE.Mesh(mLanternGeo, lanternMat);
+        lan.position.set(px, 51.0, pz);
+        const cap = new THREE.Mesh(mCapGeo, goldMat);
+        cap.position.set(px, 57.8, pz);
+        const mc = new THREE.Mesh(mCrescentGeo, goldMat);
+        mc.rotation.z = 0.6;
+        mc.position.set(px, 63.4, pz);
+        g.add(ped, shaft, b1, b2, lan, cap, mc);
+        this._addCollider(mx + px, mz + pz, 8.2, 8.2, 65);
+      }
+
+      // Courtyard Fountain (Wuzu Hauz) + Palms
+      const hauzRim = new THREE.Mesh(hauzRimGeo, marbleMat);
+      hauzRim.position.set(0, 1.55, 29);
+      const hauzWat = new THREE.Mesh(hauzWaterGeo, waterMat);
+      hauzWat.position.set(0, 1.85, 29);
+      g.add(hauzRim, hauzWat);
+      for (const [px, pz] of [[-32, 26], [32, 26], [-32, 38], [32, 38]]) {
+        this._addPalmTree(mx + px, 1.2, mz + pz, 1.15, targetGrp);
+      }
+
+      const sign = this._makeSignSprite(`${city.prefix} GRAND JAMIA MOSQUE`, '#fde047');
+      sign.scale.set(17, 3.8, 1);
+      sign.position.set(0, 28.5, 13.5);
+      g.add(sign);
+
+      targetGrp.add(g);
+      this._addCollider(mx, mz - 16, 74, 52, 58);
+      this.buildingRects.push({ x: mx, z: mz - 16, w: 78, d: 56 });
+    }
   }
 
   _buildCivicCampuses() {
@@ -2121,6 +2437,109 @@ export class OpenWorld {
         this._addHouse(ox + x, cz + 996, Math.PI, houseIdx++, targetGrp);
       }
     });
+  }
+
+  _buildStreetLights() {
+    // Premium Obsidian & Gold Roadside Streetlamps with Nighttime Warm Light Pools across ALL 10 Cities + Highways
+    const sPool = this._shared;
+    const poleGeo = sPool.lampPoleGeo;
+    const armGeo = sPool.lampArmGeo;
+    const bulbGeo = sPool.lampHeadGeo;
+    const glowGeo = new THREE.PlaneGeometry(14, 14);
+    glowGeo.rotateX(-Math.PI / 2);
+
+    const dummy = new THREE.Object3D();
+    const buildLampBatch = (lamps, parentGroup) => {
+      if (lamps.length === 0) return;
+      const poleInst = new THREE.InstancedMesh(poleGeo, sPool.lampPoleMat, lamps.length);
+      const armInst = new THREE.InstancedMesh(armGeo, sPool.lampGoldMat, lamps.length);
+      const bulbInst = new THREE.InstancedMesh(bulbGeo, sPool.lampBulbMat, lamps.length);
+      const glowInst = new THREE.InstancedMesh(glowGeo, sPool.lampGlowMat, lamps.length);
+
+      lamps.forEach((l, i) => {
+        dummy.rotation.set(0, l.rot, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.position.set(l.x, 3.3, l.z);
+        dummy.updateMatrix();
+        poleInst.setMatrixAt(i, dummy.matrix);
+
+        const ox = Math.cos(l.rot);
+        const oz = -Math.sin(l.rot);
+        dummy.position.set(l.x + ox * 0.78, 6.5, l.z + oz * 0.78);
+        dummy.updateMatrix();
+        armInst.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(l.x + ox * 1.48, 6.38, l.z + oz * 1.48);
+        dummy.updateMatrix();
+        bulbInst.setMatrixAt(i, dummy.matrix);
+
+        dummy.rotation.set(0, 0, 0);
+        dummy.position.set(l.x + ox * 2.2, 0.11, l.z + oz * 2.2);
+        dummy.updateMatrix();
+        glowInst.setMatrixAt(i, dummy.matrix);
+      });
+
+      for (const im of [poleInst, armInst, bulbInst, glowInst]) {
+        im.instanceMatrix.needsUpdate = true;
+        im.frustumCulled = false;
+        parentGroup.add(im);
+      }
+    };
+
+    // 1) Urban Avenue & Boulevard Streetlights for EVERY City (culled per city for 60 FPS)
+    const nsAves = [-160, 0, 160, 320, 480, 640, 800];
+    const ewBoulevards = [-640, -480, -320, -160, 0, 160, 320, 480, 640, 800, 960];
+    for (const cg of this.cityGroups) {
+      const { cx, cz, group: targetGrp } = cg;
+      const cityLamps = [];
+      for (const ax of nsAves) {
+        for (let z = -608; z <= 928; z += 56) {
+          if (Math.abs((z + 640) % 160) < 22 || Math.abs((z + 640) % 160) > 138) continue;
+          const side = ((Math.round((z + 608) / 56)) % 2 === 0) ? 1 : -1;
+          cityLamps.push({
+            x: cx + ax + side * 9.5,
+            z: cz + z,
+            rot: side > 0 ? Math.PI : 0
+          });
+        }
+      }
+      for (const sz of ewBoulevards) {
+        const minX = sz <= -480 ? -120 : (sz >= 480 ? -520 : -280);
+        for (let x = minX; x <= 890; x += 64) {
+          const mod = Math.abs((x + 640) % 160);
+          if (mod < 22 || mod > 138) continue;
+          const side = ((Math.round(x / 64)) % 2 === 0) ? 1 : -1;
+          cityLamps.push({
+            x: cx + x,
+            z: cz + sz + side * 9.5,
+            rot: side > 0 ? Math.PI / 2 : -Math.PI / 2
+          });
+        }
+      }
+      buildLampBatch(cityLamps, targetGrp);
+    }
+
+    // 2) Highway Roadside Streetlights along Trunk Corridors & Expressways
+    const hwyLamps = [];
+    for (const hx of [-3850, -3020, -2380, -1080, 480, 930]) {
+      for (let z = -6000; z <= 7500; z += 150) {
+        const inCityBand = _CITY_ROW_ZS.some((cz) => Math.abs(z - cz - 140) < 820) && (hx === 480 || hx === 930 || hx === -3020 || hx === -2380);
+        if (inCityBand) continue;
+        const nearInter = _GAP_Z_ROWS.some((gz) => Math.abs(z - gz) < 28);
+        if (nearInter) continue;
+        const side = (Math.round(z / 150) % 2 === 0) ? 1 : -1;
+        hwyLamps.push({ x: hx + side * 8.6, z, rot: side > 0 ? Math.PI : 0 });
+      }
+    }
+    for (const hz of _GAP_Z_ROWS) {
+      for (let x = -3800; x <= 860; x += 150) {
+        const nearInter = [-3850, -3020, -2380, -1650, -1080, -520, 0, 480].some((vx) => Math.abs(x - vx) < 28);
+        if (nearInter) continue;
+        const side = (Math.round(x / 150) % 2 === 0) ? 1 : -1;
+        hwyLamps.push({ x, z: hz + side * 8.6, rot: side > 0 ? Math.PI / 2 : -Math.PI / 2 });
+      }
+    }
+    buildLampBatch(hwyLamps, this.scene);
   }
 
   _buildCityCrowds() {
@@ -2485,17 +2904,24 @@ export class OpenWorld {
     const roofPal = [0x9a3412, 0x1e3a8a, 0x065f46, 0x7c2d12, 0x334155, 0xb45309];
     const stallColors = [0xdc2626, 0x059669, 0xd97706, 0x0284c7, 0x9333ea, 0x16a34a, 0xe11d48, 0x0d9488];
 
-    // Shared geometries across all 20 sprawling 320x320 villages (minimizes GPU buffers)
+    // Shared geometries across all 94 villages — featuring HUGE Premium Village Grand Masjids!
     const gatePillarGeo = new THREE.BoxGeometry(1.8, 9.2, 1.8);
     const gateBeamGeo = new THREE.BoxGeometry(22.4, 1.8, 1.8);
-    const mPlinthGeo = new THREE.BoxGeometry(32, 0.45, 26);
-    const mHallGeo = new THREE.BoxGeometry(22, 9.2, 18);
-    const mTrimGeo = new THREE.BoxGeometry(22.8, 0.75, 18.8);
-    const mDomeGeo = new THREE.SphereGeometry(6.2, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2);
-    const mSpireGeo = new THREE.CylinderGeometry(0.12, 0.22, 2.8, 8);
-    const minShaftGeo = new THREE.CylinderGeometry(0.85, 1.2, 18, 10);
-    const minCapGeo = new THREE.ConeGeometry(1.15, 3.2, 10);
-    const mDoorGeo = new THREE.BoxGeometry(4.2, 5.2, 0.35);
+    const mPlinthGeo = new THREE.BoxGeometry(48, 0.85, 42);
+    const mHallGeo = new THREE.BoxGeometry(34, 13.5, 26);
+    const mTrimGeo = new THREE.BoxGeometry(35.2, 1.1, 27.2);
+    const mWinGeo = new THREE.BoxGeometry(34.4, 3.2, 26.4);
+    const mDrumGeo = new THREE.CylinderGeometry(9.4, 10.0, 3.2, 20);
+    const mDomeGeo = new THREE.SphereGeometry(9.2, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+    const mSpireGeo = new THREE.CylinderGeometry(0.16, 0.3, 4.4, 8);
+    const mSideDomeGeo = new THREE.SphereGeometry(4.2, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+    const minPedGeo = new THREE.BoxGeometry(3.8, 3.4, 3.8);
+    const minShaftGeo = new THREE.CylinderGeometry(1.15, 1.65, 22, 10);
+    const minBalcGeo = new THREE.CylinderGeometry(2.1, 1.7, 0.8, 10);
+    const minLanternGeo = new THREE.CylinderGeometry(1.0, 1.0, 2.4, 8);
+    const minCapGeo = new THREE.ConeGeometry(1.5, 4.8, 10);
+    const mDoorGeo = new THREE.BoxGeometry(7.2, 7.8, 0.45);
+    const vLanternMat = this._mosqueLanternMat || winMat;
     const scPadGeo = new THREE.BoxGeometry(46, 0.16, 34);
     const scBodyGeo = new THREE.BoxGeometry(34, 7.5, 15);
     const scRoofGeo = new THREE.BoxGeometry(35.6, 0.75, 16.4);
@@ -2540,33 +2966,52 @@ export class OpenWorld {
       this._addCollider(v.x - 10.2, v.z + 142, 2.0, 2.0, 10);
       this._addCollider(v.x + 10.2, v.z + 142, 2.0, 2.0, 10);
 
-      // 2. Grand Village Mosque (Grameen Masjid) in NW Quadrant (-62, -58)
+      // 2. Colossal Village Grand Mosque ("Obnek Boro Grameen Masjid") in NW Quadrant (-62, -58)
       const mg = new THREE.Group();
       mg.position.set(-62, 0, -58);
       const mPlinth = new THREE.Mesh(mPlinthGeo, stoneMat);
-      mPlinth.position.y = 0.22;
+      mPlinth.position.y = 0.42;
       const mHall = new THREE.Mesh(mHallGeo, mosqueWallMat);
-      mHall.position.set(0, 4.8, -1);
-      mHall.castShadow = true;
+      mHall.position.set(0, 7.2, -2);
+      mHall.castShadow = !this.lowPower && vIdx < 4;
       const mTrim = new THREE.Mesh(mTrimGeo, emeraldMat);
-      mTrim.position.set(0, 9.6, -1);
-      const mDome = new THREE.Mesh(mDomeGeo, emeraldMat);
-      mDome.position.set(0, 9.95, -1);
+      mTrim.position.set(0, 14.3, -2);
+      const mWinBand = new THREE.Mesh(mWinGeo, vLanternMat);
+      mWinBand.position.set(0, 7.8, -2);
+      const mDrum = new THREE.Mesh(mDrumGeo, stoneMat);
+      mDrum.position.set(0, 16.0, -2);
+      const mDome = new THREE.Mesh(mDomeGeo, goldMat);
+      mDome.position.set(0, 17.5, -2);
       const mSpire = new THREE.Mesh(mSpireGeo, goldMat);
-      mSpire.position.set(0, 17.2, -1);
-      const minShaft = new THREE.Mesh(minShaftGeo, stoneMat);
-      minShaft.position.set(13.2, 9.0, 7.5);
-      const minCap = new THREE.Mesh(minCapGeo, goldMat);
-      minCap.position.set(13.2, 19.6, 7.5);
-      const mDoor = new THREE.Mesh(mDoorGeo, emeraldMat);
-      mDoor.position.set(0, 2.9, 8.05);
-      const mSign = this._makeSignSprite('VILLAGE MASJID', '#34d399');
-      mSign.scale.set(9.5, 2.3, 1);
-      mSign.position.set(0, 14.2, 8.6);
-      mg.add(mPlinth, mHall, mTrim, mDome, mSpire, minShaft, minCap, mDoor, mSign);
+      mSpire.position.set(0, 28.4, -2);
+      mg.add(mPlinth, mHall, mTrim, mWinBand, mDrum, mDome, mSpire);
+      for (const sx of [-11.5, 11.5]) {
+        const sDome = new THREE.Mesh(mSideDomeGeo, emeraldMat);
+        sDome.position.set(sx, 14.8, -2);
+        mg.add(sDome);
+      }
+      for (const [mx, mz] of [[-20, -17], [20, -17], [-20, 16], [20, 16]]) {
+        const mPed = new THREE.Mesh(minPedGeo, stoneMat);
+        mPed.position.set(mx, 2.0, mz);
+        const minShaft = new THREE.Mesh(minShaftGeo, stoneMat);
+        minShaft.position.set(mx, 14.4, mz);
+        const minBalc = new THREE.Mesh(minBalcGeo, goldMat);
+        minBalc.position.set(mx, 21.5, mz);
+        const minLan = new THREE.Mesh(minLanternGeo, vLanternMat);
+        minLan.position.set(mx, 25.5, mz);
+        const minCap = new THREE.Mesh(minCapGeo, goldMat);
+        minCap.position.set(mx, 29.0, mz);
+        mg.add(mPed, minShaft, minBalc, minLan, minCap);
+      }
+      const mDoor = new THREE.Mesh(mDoorGeo, goldMat);
+      mDoor.position.set(0, 4.4, 11.05);
+      const mSign = this._makeSignSprite('GRAND VILLAGE MASJID', '#fde047');
+      mSign.scale.set(12.5, 2.9, 1);
+      mSign.position.set(0, 19.0, 12.2);
+      mg.add(mDoor, mSign);
       vg.add(mg);
-      this._addCollider(v.x - 62, v.z - 59, 23, 19, 14);
-      this.buildingRects.push({ x: v.x - 62, z: v.z - 59, w: 32, d: 26 });
+      this._addCollider(v.x - 62, v.z - 60, 35, 27, 22);
+      this.buildingRects.push({ x: v.x - 62, z: v.z - 60, w: 48, d: 42 });
 
       // 3. Full Village School Campus (+54, -52) & Health Clinic Complex (+116, -46) in NE Quadrant
       const scPad = new THREE.Mesh(scPadGeo, stoneMat);
@@ -3864,10 +4309,17 @@ export class OpenWorld {
       }
     }
 
-    // Center infinite sky sphere & sun disc + distance-cull all 10 cities & 94 villages for 60 FPS
+    // Advance Auto Day/Sunset/Night Cycle + center infinite sky/stars/moon & distance-cull 10 cities & 94 villages
+    if (this.timeMode === 'auto') {
+      this._cyclePhase = (this._cyclePhase + dt * 0.014) % 1;
+      this._applyAtmosphere(this._cyclePhase, false);
+    }
+
     if (playerPos) {
       if (this.skyMesh) this.skyMesh.position.set(playerPos.x, 0, playerPos.z);
+      if (this.starField) this.starField.position.set(playerPos.x, 0, playerPos.z);
       if (this.sunDisc) this.sunDisc.position.set(playerPos.x + 780, 620, playerPos.z - 640);
+      if (this.moonMesh) this.moonMesh.position.set(playerPos.x - 720, 620, playerPos.z - 640);
       for (const cg of this.cityGroups) {
         cg.group.visible = Math.abs(playerPos.x - cg.cx) < 2150 && Math.abs(playerPos.z - cg.cz) < 2250;
       }

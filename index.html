@@ -51,13 +51,15 @@
 
   <!-- Main HUD -->
   <div id="hud" class="hud hidden">
-    <!-- Top-Left: Mini-Map Radar -->
+    <!-- Top-Left: Mini-Map Radar (Click to open Full 10-City World Map!) -->
     <div class="radar-panel">
-      <div class="radar-ring">
+      <div id="btn-open-map" class="radar-ring radar-clickable" role="button" tabindex="0" title="Click for Full World Map (B)">
         <canvas id="minimap-canvas" width="190" height="190"></canvas>
         <div class="radar-north">N</div>
+        <div class="radar-map-badge">🗺️ MAP</div>
       </div>
       <div id="zone-label" class="zone-label">HILLTOP MANSION</div>
+      <button id="btn-home-finder" class="home-dist-badge" title="Click to Pin/Find Zitu's Home (Basa)">🏠 Home: 0m</button>
       <div id="mission-hud" class="mission-hud hidden">
         <div class="mission-kicker" id="mission-hud-title">MISSION</div>
         <div class="mission-obj" id="mission-hud-obj">Objective</div>
@@ -79,6 +81,8 @@
         <div class="status-cash" id="status-cash">$ 9,999,999</div>
       </div>
       <div class="quick-buttons">
+        <button id="btn-map-toggle" class="hud-pill" title="Open Full World Map (B)">🗺️ Map <kbd>B</kbd></button>
+        <button id="btn-time-toggle" class="hud-pill" title="Switch Day / Sunset / Night (N)">☀️ Day <kbd>N</kbd></button>
         <button id="btn-pistol-toggle" class="hud-pill" title="Equip/Holster Gold Pistol (R)">🔫 Pistol <kbd>R</kbd></button>
         <button id="btn-autofire-toggle" class="hud-pill active" title="Auto-Fire on Nearby Enemies (T)">🎯 Auto: ON <kbd>T</kbd></button>
         <button id="btn-gate-toggle" class="hud-pill" title="Toggle Estate Main Gate Lock (L)">🚧 Gate: AUTO <kbd>L</kbd></button>
@@ -177,8 +181,15 @@
           <button class="phone-tab" data-tab="gps">📍 GPS</button>
         </div>
 
-        <!-- Tab: Zitu Motors (Instant Spawn + Speed Mode) -->
+        <!-- Tab: Zitu Motors (Instant Spawn + Speed Mode + Day/Night) -->
         <div id="tab-motors" class="phone-tab-content active">
+          <div class="phone-section-title">TIME OF DAY / LIGHTING</div>
+          <div class="phone-speed-row">
+            <button class="phone-time-btn active" data-time="day">☀️ Day</button>
+            <button class="phone-time-btn" data-time="sunset">🌇 Sunset</button>
+            <button class="phone-time-btn" data-time="night">🌙 Night</button>
+            <button class="phone-time-btn" data-time="auto">🔄 Auto</button>
+          </div>
           <div class="phone-section-title">SPEED MODE CONTROL</div>
           <div class="phone-speed-row">
             <button class="phone-spd-btn" data-mult="0.65">🐢 Slow</button>
@@ -239,6 +250,62 @@
         <button id="btn-modal-close" class="modal-close">✕</button>
       </div>
       <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Interactive Full-World Map Overlay (10 Cities, 94 Villages, Mosques & Home Finder) -->
+  <div id="world-map-overlay" class="modal-overlay hidden">
+    <div class="map-modal-card">
+      <div class="map-modal-header">
+        <div>
+          <div class="modal-kicker">ZITU WORLD ATLAS • CLICK ANY CITY OR SPOT</div>
+          <h2>🗺️ 10 CITIES &amp; 94 VILLAGES MAP</h2>
+        </div>
+        <div class="map-header-actions">
+          <button id="btn-map-find-home" class="hud-pill active" title="Center & Pin Hilltop Mansion (Basa)">🏠 Find Home (Basa)</button>
+          <button id="btn-map-time-cycle" class="hud-pill" title="Switch Day / Sunset / Night">☀️ Day</button>
+          <button id="btn-map-close" class="modal-close">✕</button>
+        </div>
+      </div>
+
+      <div class="map-layout">
+        <div class="map-canvas-wrap">
+          <canvas id="world-map-canvas" width="760" height="760"></canvas>
+          <div class="map-zoom-controls">
+            <button id="btn-map-zoom-in" class="map-z-btn" title="Zoom In">＋</button>
+            <button id="btn-map-zoom-out" class="map-z-btn" title="Zoom Out">－</button>
+            <button id="btn-map-center-me" class="map-z-btn" title="Center on Zitu Bhai">🎯</button>
+            <button id="btn-map-reset" class="map-z-btn" title="Fit Full World">⛶</button>
+          </div>
+          <div class="map-legend">
+            <span><i style="background:#ffd65a"></i>🏠 Home</span>
+            <span><i style="background:#38bdf8"></i>🏙️ 10 Cities</span>
+            <span><i style="background:#10b981"></i>🕌 Mosques</span>
+            <span><i style="background:#4ade80"></i>🏡 Villages</span>
+          </div>
+        </div>
+
+        <div class="map-sidebar">
+          <div class="map-selected-card">
+            <div class="map-sel-kicker" id="map-sel-kicker">SELECTED DESTINATION</div>
+            <div class="map-sel-title" id="map-sel-title">Hilltop Mansion (Home)</div>
+            <div class="map-sel-meta" id="map-sel-meta">Click anywhere on the map to pin GPS • Distance: 0m</div>
+            <div class="map-sel-actions">
+              <button id="btn-map-pin" class="btn-spawn" style="flex:1;background:rgba(56,189,248,0.22);color:#bae6fd;border:1px solid rgba(56,189,248,0.5);">📍 FIX GPS PIN</button>
+              <button id="btn-map-go" class="btn-spawn" style="flex:1;">⚡ TELEPORT</button>
+            </div>
+          </div>
+
+          <input id="map-search-input" class="gps-search-input" type="text" placeholder="Search 10 cities, mosques, villages..." autocomplete="off">
+          <div class="map-filter-tabs">
+            <button class="gps-filter-btn active" data-map-filter="city">🏙️ 10 Cities</button>
+            <button class="gps-filter-btn" data-map-filter="mosque">🕌 Mosques</button>
+            <button class="gps-filter-btn" data-map-filter="village">🏡 Villages</button>
+            <button class="gps-filter-btn" data-map-filter="hub">⭐ Home/Hubs</button>
+          </div>
+          <div id="map-loc-list" class="map-loc-list"></div>
+        </div>
+      </div>
     </div>
   </div>
 

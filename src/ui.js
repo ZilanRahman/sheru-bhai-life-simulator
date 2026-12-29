@@ -1,6 +1,6 @@
 import { OUTFIT_SUITS, OUTFIT_GLASSES, OUTFIT_CHAINS } from './character.js';
 import { VEHICLE_CATALOG } from './vehicles.js';
-import { LOCATIONS, getZoneName, MANSION_POS, MOSQUE_POS, BEACH_X, OCEAN_X } from './world.js';
+import { LOCATIONS, CITIES, VILLAGES, getZoneName, MANSION_POS, MOSQUE_POS, BEACH_X, OCEAN_X } from './world.js';
 import { MISSION_LIST } from './missions.js';
 
 export class GameUI {
@@ -9,10 +9,16 @@ export class GameUI {
     this.phoneOpen = false;
     this.modalOpen = false;
     this.helpOpen = false;
+    this.mapOpen = false;
     this.gpsTarget = null;
     this._gpsFilter = 'all';
     this._gpsQuery = '';
+    this.mapView = { cx: -1200, cz: 750, zoom: 1.0 };
+    this.selectedMapLoc = LOCATIONS[0];
+    this._mapFilter = 'city';
+    this._mapQuery = '';
     this._lastRadarAt = 0;
+    this._lastMapAt = 0;
     this._hudCache = {};
 
     this.el = {
@@ -51,6 +57,17 @@ export class GameUI {
       phoneChainOpts: document.getElementById('phone-chain-options'),
       phoneGpsList: document.getElementById('phone-gps-list'),
       gpsSearchInput: document.getElementById('gps-search-input'),
+      homeDistBadge: document.getElementById('btn-home-finder'),
+      timeBtn: document.getElementById('btn-time-toggle'),
+      mapToggleBtn: document.getElementById('btn-map-toggle'),
+      mapOverlay: document.getElementById('world-map-overlay'),
+      worldMapCanvas: document.getElementById('world-map-canvas'),
+      mapSelKicker: document.getElementById('map-sel-kicker'),
+      mapSelTitle: document.getElementById('map-sel-title'),
+      mapSelMeta: document.getElementById('map-sel-meta'),
+      mapSearchInput: document.getElementById('map-search-input'),
+      mapLocList: document.getElementById('map-loc-list'),
+      mapTimeCycleBtn: document.getElementById('btn-map-time-cycle'),
       modalOverlay: document.getElementById('modal-overlay'),
       modalKicker: document.getElementById('modal-kicker'),
       modalTitle: document.getElementById('modal-title'),
@@ -60,8 +77,10 @@ export class GameUI {
     };
 
     this.radarCtx = this.el.minimap.getContext('2d');
+    this.mapCtx = this.el.worldMapCanvas ? this.el.worldMapCanvas.getContext('2d') : null;
     this._bindEvents();
     this._renderPhoneContents();
+    this._renderMapList();
   }
 
   _bindEvents() {
@@ -80,6 +99,128 @@ export class GameUI {
     document.getElementById('btn-help-close').addEventListener('click', () => this.toggleHelp(false));
     document.getElementById('btn-modal-close').addEventListener('click', () => this.closeModal());
     document.getElementById('btn-clear-vehicles').addEventListener('click', () => this.cb.onClearVehicles());
+
+    // Top-Left Mini-Map & Top-Right Map/Home/Day-Night Controls
+    document.getElementById('btn-open-map')?.addEventListener('click', () => this.toggleWorldMap(true));
+    this.el.mapToggleBtn?.addEventListener('click', () => this.toggleWorldMap());
+    document.getElementById('btn-map-close')?.addEventListener('click', () => this.toggleWorldMap(false));
+    this.el.homeDistBadge?.addEventListener('click', () => {
+      const home = LOCATIONS[0];
+      this.gpsTarget = home;
+      this.selectedMapLoc = home;
+      this.mapView = { cx: home.x, cz: home.z, zoom: 2.8 };
+      this.toggleWorldMap(true);
+      this.showToast('🏠 Home (Hilltop Mansion) GPS Locked!');
+    });
+    this.el.timeBtn?.addEventListener('click', () => this.cb.onCycleTime?.());
+    this.el.mapTimeCycleBtn?.addEventListener('click', () => this.cb.onCycleTime?.());
+    document.querySelectorAll('.phone-time-btn').forEach((btn) => {
+      btn.addEventListener('click', () => this.cb.onSetTimeMode?.(btn.dataset.time || 'day'));
+    });
+
+    // World Map Actions, Zoom, Filters & Canvas Click/Drag
+    document.getElementById('btn-map-find-home')?.addEventListener('click', () => {
+      const home = LOCATIONS[0];
+      this.selectedMapLoc = home;
+      this.gpsTarget = home;
+      this.mapView = { cx: home.x, cz: home.z, zoom: 2.8 };
+      this._updateMapInspector();
+      this._drawWorldMap();
+      this.showToast('🏠 Hilltop Mansion (Basa) pinned on Radar!');
+    });
+    document.getElementById('btn-map-zoom-in')?.addEventListener('click', () => {
+      this.mapView.zoom = Math.min(5.0, this.mapView.zoom * 1.45);
+      this._drawWorldMap();
+    });
+    document.getElementById('btn-map-zoom-out')?.addEventListener('click', () => {
+      this.mapView.zoom = Math.max(0.85, this.mapView.zoom / 1.45);
+      this._drawWorldMap();
+    });
+    document.getElementById('btn-map-center-me')?.addEventListener('click', () => {
+      if (this._lastHudData) {
+        this.mapView.cx = this._lastHudData.playerPos.x;
+        this.mapView.cz = this._lastHudData.playerPos.z;
+        this.mapView.zoom = Math.max(1.8, this.mapView.zoom);
+        this._drawWorldMap();
+      }
+    });
+    document.getElementById('btn-map-reset')?.addEventListener('click', () => {
+      this.mapView = { cx: -1200, cz: 750, zoom: 1.0 };
+      this._drawWorldMap();
+    });
+    document.getElementById('btn-map-pin')?.addEventListener('click', () => {
+      if (!this.selectedMapLoc) return;
+      this.gpsTarget = this.selectedMapLoc;
+      this.showToast(`📍 GPS Pinned: ${this.selectedMapLoc.name}`);
+      this._drawWorldMap();
+    });
+    document.getElementById('btn-map-go')?.addEventListener('click', () => {
+      if (!this.selectedMapLoc) return;
+      this.gpsTarget = this.selectedMapLoc;
+      this.cb.onTeleport(this.selectedMapLoc);
+      this.toggleWorldMap(false);
+    });
+    document.querySelectorAll('.map-filter-tabs .gps-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this._mapFilter = btn.dataset.mapFilter || 'city';
+        document.querySelectorAll('.map-filter-tabs .gps-filter-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        this._renderMapList();
+      });
+    });
+    this.el.mapSearchInput?.addEventListener('input', (e) => {
+      this._mapQuery = (e.target.value || '').trim().toLowerCase();
+      this._renderMapList();
+    });
+
+    if (this.el.worldMapCanvas) {
+      let dragging = false;
+      let moved = 0;
+      let lastX = 0;
+      let lastY = 0;
+      const canvas = this.el.worldMapCanvas;
+      canvas.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        moved = 0;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        canvas.setPointerCapture?.(e.pointerId);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        moved += Math.hypot(dx, dy);
+        lastX = e.clientX;
+        lastY = e.clientY;
+        if (moved > 4) {
+          const rect = canvas.getBoundingClientRect();
+          const scale = (Math.min(canvas.width, canvas.height) / 15800) * this.mapView.zoom;
+          const kx = canvas.width / (rect.width || 1);
+          const ky = canvas.height / (rect.height || 1);
+          this.mapView.cx -= (dx * kx) / scale;
+          this.mapView.cz -= (dy * ky) / scale;
+          this._drawWorldMap();
+        }
+      });
+      const finishPointer = (e, isUp) => {
+        if (!dragging) return;
+        dragging = false;
+        if (isUp && moved <= 6) {
+          const rect = canvas.getBoundingClientRect();
+          const sx = ((e.clientX - rect.left) / (rect.width || 1)) * canvas.width;
+          const sy = ((e.clientY - rect.top) / (rect.height || 1)) * canvas.height;
+          this._pickWorldMapPoint(sx, sy);
+        }
+      };
+      canvas.addEventListener('pointerup', (e) => finishPointer(e, true));
+      canvas.addEventListener('pointercancel', (e) => finishPointer(e, false));
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.22 : 0.82;
+        this.mapView.zoom = Math.max(0.85, Math.min(5.0, this.mapView.zoom * factor));
+        this._drawWorldMap();
+      }, { passive: false });
+    }
     if (this.el.pistolBtn) {
       this.el.pistolBtn.addEventListener('click', () => this.cb.onTogglePistol());
     }
@@ -256,6 +397,316 @@ export class GameUI {
     }
   }
 
+  setTimeMode(mode) {
+    const labels = {
+      day: '☀️ Day',
+      sunset: '🌇 Sunset',
+      night: '🌙 Night',
+      auto: '🔄 Auto'
+    };
+    const label = labels[mode] || '☀️ Day';
+    if (this.el.timeBtn) this.el.timeBtn.innerHTML = `${label} <kbd>N</kbd>`;
+    if (this.el.mapTimeCycleBtn) this.el.mapTimeCycleBtn.textContent = label;
+    document.querySelectorAll('.phone-time-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.time === mode);
+    });
+  }
+
+  toggleWorldMap(force) {
+    if (!this.el.mapOverlay) return;
+    this.mapOpen = typeof force === 'boolean' ? force : !this.mapOpen;
+    this.el.mapOverlay.classList.toggle('hidden', !this.mapOpen);
+    if (this.mapOpen) {
+      this.phoneOpen = false;
+      this.el.phonePanel.classList.add('hidden');
+      this._updateMapInspector();
+      this._drawWorldMap();
+    }
+    if (this.cb.onOverlayChanged) this.cb.onOverlayChanged(this.isAnyOverlayOpen());
+    if (this.mapOpen && document.pointerLockElement) {
+      document.exitPointerLock();
+    }
+  }
+
+  _renderMapList() {
+    if (!this.el.mapLocList) return;
+    this.el.mapLocList.innerHTML = '';
+    const f = this._mapFilter || 'city';
+    const q = this._mapQuery || '';
+    const items = LOCATIONS.filter((loc) => {
+      if (q) {
+        return loc.name.toLowerCase().includes(q) || loc.desc.toLowerCase().includes(q);
+      }
+      if (f === 'mosque') return !!loc.isMosque;
+      if (f === 'city') return loc.kind === 'city' && !loc.isMosque && !loc.id.endsWith('_airport') && !loc.id.endsWith('_beach');
+      if (f === 'village') return loc.kind === 'village';
+      if (f === 'hub') return loc.kind === 'hub';
+      return true;
+    });
+
+    for (const loc of items) {
+      const row = document.createElement('div');
+      row.className = 'gps-item';
+      const icon = loc.isHome ? '🏠' : loc.isMosque ? '🕌' : loc.kind === 'city' ? '🏙️' : loc.kind === 'village' ? '🏡' : '📍';
+      row.innerHTML = `
+        <div class="spawn-meta">
+          <div class="spawn-icon" style="color:${loc.color}">${icon}</div>
+          <div>
+            <div class="spawn-title">${loc.name}</div>
+            <div class="spawn-sub">${loc.desc}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:4px;">
+          <button class="btn-spawn btn-map-item-pin" style="background:rgba(56,189,248,0.2);color:#bae6fd;">PIN</button>
+          <button class="btn-spawn btn-map-item-go">GO</button>
+        </div>
+      `;
+      row.addEventListener('click', (ev) => {
+        if (ev.target.closest('button')) return;
+        this.selectedMapLoc = loc;
+        this.mapView.cx = loc.x;
+        this.mapView.cz = loc.z;
+        this.mapView.zoom = Math.max(1.8, this.mapView.zoom);
+        this._updateMapInspector();
+        this._drawWorldMap();
+      });
+      row.querySelector('.btn-map-item-pin').addEventListener('click', () => {
+        this.selectedMapLoc = loc;
+        this.gpsTarget = loc;
+        this.mapView.cx = loc.x;
+        this.mapView.cz = loc.z;
+        this._updateMapInspector();
+        this._drawWorldMap();
+        this.showToast(`📍 GPS Pinned: ${loc.name}`);
+      });
+      row.querySelector('.btn-map-item-go').addEventListener('click', () => {
+        this.selectedMapLoc = loc;
+        this.gpsTarget = loc;
+        this.cb.onTeleport(loc);
+        this.toggleWorldMap(false);
+      });
+      this.el.mapLocList.appendChild(row);
+    }
+  }
+
+  _updateMapInspector() {
+    if (!this.el.mapSelTitle || !this.selectedMapLoc) return;
+    const loc = this.selectedMapLoc;
+    const prefix = loc.isHome ? '🏠 ' : loc.isMosque ? '🕌 ' : loc.kind === 'city' ? '🏙️ ' : '';
+    this.el.mapSelKicker.textContent = loc.isHome ? 'HOME BASE (BASA)' : loc.isMosque ? 'GRAND MOSQUE' : loc.kind === 'city' ? 'METROPOLIS CITY' : loc.kind === 'village' ? 'VILLAGE' : 'WAYPOINT';
+    this.el.mapSelTitle.textContent = `${prefix}${loc.name}`;
+    let distStr = '';
+    if (this._lastHudData) {
+      const d = Math.hypot(loc.x - this._lastHudData.playerPos.x, loc.z - this._lastHudData.playerPos.z);
+      distStr = d >= 1000 ? `${(d / 1000).toFixed(2)} km away` : `${Math.round(d)}m away`;
+    } else {
+      distStr = `(${Math.round(loc.x)}, ${Math.round(loc.z)})`;
+    }
+    this.el.mapSelMeta.textContent = `${loc.desc} • ${distStr}`;
+  }
+
+  _pickWorldMapPoint(sx, sy) {
+    const canvas = this.el.worldMapCanvas;
+    if (!canvas) return;
+    const scale = (Math.min(canvas.width, canvas.height) / 15800) * this.mapView.zoom;
+    const wx = this.mapView.cx + (sx - canvas.width / 2) / scale;
+    const wz = this.mapView.cz + (sy - canvas.height / 2) / scale;
+    const hitWorldDist = Math.max(110, 24 / scale);
+
+    let best = null;
+    let bestD = Infinity;
+    for (const loc of LOCATIONS) {
+      const d = Math.hypot(loc.x - wx, loc.z - wz);
+      if (d < hitWorldDist && d < bestD) {
+        bestD = d;
+        best = loc;
+      }
+    }
+    if (!best) {
+      best = {
+        id: 'custom_pin',
+        name: `Pinned Spot (${Math.round(wx)}, ${Math.round(wz)})`,
+        desc: getZoneName(wx, wz),
+        x: Math.round(wx),
+        z: Math.round(wz),
+        kind: 'hub',
+        color: '#38bdf8'
+      };
+    }
+    this.selectedMapLoc = best;
+    this.gpsTarget = best;
+    this._updateMapInspector();
+    this._drawWorldMap();
+    this.showToast(`📍 Pinned: ${best.name}`);
+  }
+
+  _drawWorldMap() {
+    const ctx = this.mapCtx;
+    const canvas = this.el.worldMapCanvas;
+    if (!ctx || !canvas) return;
+    const w = canvas.width;
+    const h = canvas.height;
+    const scale = (Math.min(w, h) / 15800) * this.mapView.zoom;
+    const toMap = (wx, wz) => ({
+      x: w / 2 + (wx - this.mapView.cx) * scale,
+      y: h / 2 + (wz - this.mapView.cz) * scale
+    });
+
+    // Ocean backdrop
+    ctx.fillStyle = '#083354';
+    ctx.fillRect(0, 0, w, h);
+
+    // Mainland green polygon
+    const nw = toMap(-4600, -6800);
+    const se = toMap(BEACH_X, 8300);
+    ctx.fillStyle = '#18422f';
+    ctx.fillRect(nw.x, nw.y, se.x - nw.x, se.y - nw.y);
+
+    // Beach strip
+    const bEnd = toMap(OCEAN_X, 8300);
+    ctx.fillStyle = '#b99c5b';
+    ctx.fillRect(se.x, nw.y, Math.max(2, bEnd.x - se.x), se.y - nw.y);
+
+    // West City Lagoons
+    ctx.fillStyle = '#0284c7';
+    for (const rcz of [-4800, -2400, 0, 3700, 6100]) {
+      const l0 = toMap(-1740, rcz - 780);
+      const l1 = toMap(-1495, rcz + 960);
+      ctx.fillRect(l0.x, l0.y, l1.x - l0.x, l1.y - l0.y);
+    }
+
+    // Highway & City Roads
+    if (this._lastHudData && this._lastHudData.world) {
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.38)';
+      for (const r of this._lastHudData.world.roadRects) {
+        const rw = r.w * scale;
+        const rl = r.l * scale;
+        if (rw < 0.25 && rl < 0.25) continue;
+        const p = toMap(r.x - r.w / 2, r.z - r.l / 2);
+        ctx.fillRect(p.x, p.y, Math.max(1, rw), Math.max(1, rl));
+      }
+    }
+
+    // 94 Villages (dots + names when zoomed)
+    for (const v of VILLAGES) {
+      const p = toMap(v.x, v.z);
+      if (p.x < -30 || p.x > w + 30 || p.y < -30 || p.y > h + 30) continue;
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, Math.max(2.6, 2.2 * Math.sqrt(this.mapView.zoom)), 0, Math.PI * 2);
+      ctx.fill();
+      if (this.mapView.zoom >= 1.75) {
+        ctx.fillStyle = '#dcfce7';
+        ctx.font = 'bold 9.5px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(v.name.replace(' Village', ''), p.x, p.y - 6);
+      }
+    }
+
+    // 10 Full Cities with Bold Readable City Names!
+    for (const c of CITIES) {
+      const c0 = toMap(c.cx - 580, c.cz - 660);
+      const c1 = toMap(c.cx + 955, c.cz + 1020);
+      const cw = c1.x - c0.x;
+      const ch = c1.y - c0.y;
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+      ctx.fillRect(c0.x, c0.y, cw, ch);
+      ctx.strokeStyle = c.color;
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(c0.x, c0.y, cw, ch);
+
+      const center = toMap(c.cx + 160, c.cz + 150);
+      ctx.font = 'bold 11.5px Segoe UI, sans-serif';
+      const label = c.shortName.toUpperCase();
+      const tw = ctx.measureText(label).width + 10;
+      ctx.fillStyle = 'rgba(10, 14, 24, 0.86)';
+      ctx.fillRect(center.x - tw / 2, center.y - 9, tw, 17);
+      ctx.strokeStyle = c.color;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(center.x - tw / 2, center.y - 9, tw, 17);
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, center.x, center.y);
+    }
+
+    // 11 Grand Mosques Markers
+    for (const loc of LOCATIONS) {
+      if (!loc.isMosque) continue;
+      const p = toMap(loc.x, loc.z);
+      ctx.fillStyle = '#10b981';
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Hilltop Mansion HOME (Basa) Highlight Marker
+    const hp = toMap(MANSION_POS.x, MANSION_POS.z);
+    ctx.fillStyle = '#ffd65a';
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(hp.x, hp.y, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = 'bold 11px Segoe UI, sans-serif';
+    ctx.fillStyle = '#111827';
+    ctx.fillText('🏠', hp.x, hp.y + 0.5);
+    ctx.fillStyle = '#ffe799';
+    ctx.font = 'bold 11px Segoe UI, sans-serif';
+    ctx.fillText('HOME (BASA)', hp.x, hp.y - 14);
+
+    // Pinned GPS Target + Route Line from Player
+    const targetPin = this.gpsTarget || this.selectedMapLoc;
+    const pData = this._lastHudData;
+    if (targetPin) {
+      const tp = toMap(targetPin.x, targetPin.z);
+      if (pData) {
+        const pp = toMap(pData.playerPos.x, pData.playerPos.z);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pp.x, pp.y);
+        ctx.lineTo(tp.x, tp.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(tp.x, tp.y, 10, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(tp.x, tp.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Zitu Bhai Live Position Arrow
+    if (pData) {
+      const pp = toMap(pData.playerPos.x, pData.playerPos.z);
+      ctx.save();
+      ctx.translate(pp.x, pp.y);
+      ctx.rotate(-pData.playerYaw + Math.PI);
+      ctx.fillStyle = '#ffdf70';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.lineTo(7, 7);
+      ctx.lineTo(0, 3);
+      ctx.lineTo(-7, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   showBanner(title, sub, isWasted = false) {
     if (!this.el.gtaBanner) return;
     this.el.gtaBannerTitle.textContent = title;
@@ -373,7 +824,7 @@ export class GameUI {
   }
 
   isAnyOverlayOpen() {
-    return this.phoneOpen || this.modalOpen || this.helpOpen || !this.el.splash.classList.contains('hidden');
+    return this.phoneOpen || this.modalOpen || this.helpOpen || this.mapOpen || !this.el.splash.classList.contains('hidden');
   }
 
   setPrompt(text) {
@@ -405,11 +856,21 @@ export class GameUI {
   }
 
   updateHUD({ playerPos, playerYaw, activeVehicle, world, vehicles, missions }) {
+    this._lastHudData = { playerPos, playerYaw, activeVehicle, world, vehicles, missions };
     const c = this._hudCache;
     const zone = getZoneName(playerPos.x, playerPos.z);
     if (c.zone !== zone) {
       c.zone = zone;
       this.el.zoneLabel.textContent = zone;
+    }
+
+    if (this.el.homeDistBadge) {
+      const homeDist = Math.hypot(playerPos.x - MANSION_POS.x, playerPos.z - MANSION_POS.z);
+      const homeStr = homeDist < 95 ? '🏠 At Home (Basa)' : homeDist >= 1000 ? `🏠 Home: ${(homeDist / 1000).toFixed(1)}km` : `🏠 Home: ${Math.round(homeDist)}m`;
+      if (c.homeStr !== homeStr) {
+        c.homeStr = homeStr;
+        this.el.homeDistBadge.textContent = homeStr;
+      }
     }
 
     if (missions) {
@@ -478,6 +939,11 @@ export class GameUI {
     if (now - this._lastRadarAt >= 55) {
       this._lastRadarAt = now;
       this._drawRadar(playerPos, playerYaw, world, vehicles, missions);
+    }
+    if (this.mapOpen && now - this._lastMapAt >= 90) {
+      this._lastMapAt = now;
+      this._updateMapInspector();
+      this._drawWorldMap();
     }
   }
 
@@ -623,6 +1089,45 @@ export class GameUI {
       ctx.beginPath();
       ctx.arc(gp.x, gp.y, 6, 0, Math.PI * 2);
       ctx.stroke();
+
+      // Rim arrow if Pinned GPS is outside the corner radar
+      const dxPin = gp.x - half;
+      const dyPin = gp.y - half;
+      const rPin = Math.hypot(dxPin, dyPin);
+      if (rPin > half - 10) {
+        const ang = Math.atan2(dyPin, dxPin);
+        const rx = half + Math.cos(ang) * (half - 9);
+        const ry = half + Math.sin(ang) * (half - 9);
+        ctx.fillStyle = '#38bdf8';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // Always show Home (Hilltop Mansion) Rim Indicator when away from home
+    const hp = toRadar(MANSION_POS.x, MANSION_POS.z);
+    const dxHome = hp.x - half;
+    const dyHome = hp.y - half;
+    if (Math.hypot(dxHome, dyHome) > half - 12) {
+      const ang = Math.atan2(dyHome, dxHome);
+      const rx = half + Math.cos(ang) * (half - 11);
+      const ry = half + Math.sin(ang) * (half - 11);
+      ctx.fillStyle = '#ffd65a';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(rx, ry, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = 'bold 9px Segoe UI, sans-serif';
+      ctx.fillStyle = '#111827';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('H', rx, ry + 0.5);
     }
 
     // Player Arrow at center (rotated by playerYaw; yaw=0 faces +Z which is south/down on North-up radar)

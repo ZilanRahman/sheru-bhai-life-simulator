@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zitu-bhai-v17';
+const CACHE_NAME = 'zitu-bhai-v18';
 const ASSETS = [
   './',
   './index.html',

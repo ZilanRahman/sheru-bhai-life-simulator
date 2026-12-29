@@ -126,6 +126,32 @@ class ZituGame {
 
     this.world = new OpenWorld(this.scene, { lowPower: this.isTouchDevice });
     this.zitu = new ZituCharacter(this.scene);
+
+    // Nighttime Vehicle Headlight Beam Cone (zero per-vehicle overhead; activates on Sunset/Night driving)
+    const hlCanvas = document.createElement('canvas');
+    hlCanvas.width = 64;
+    hlCanvas.height = 64;
+    const hctx = hlCanvas.getContext('2d');
+    const hg = hctx.createRadialGradient(32, 6, 2, 32, 34, 34);
+    hg.addColorStop(0, 'rgba(255, 248, 210, 0.85)');
+    hg.addColorStop(0.5, 'rgba(253, 224, 130, 0.32)');
+    hg.addColorStop(1, 'rgba(253, 224, 130, 0)');
+    hctx.fillStyle = hg;
+    hctx.fillRect(0, 0, 64, 64);
+    const hlTex = new THREE.CanvasTexture(hlCanvas);
+    hlTex.colorSpace = THREE.SRGBColorSpace;
+    const hlGeo = new THREE.PlaneGeometry(8.5, 24);
+    hlGeo.rotateX(-Math.PI / 2);
+    hlGeo.translate(0, 0, 12);
+    this.headlightCone = new THREE.Mesh(hlGeo, new THREE.MeshBasicMaterial({
+      map: hlTex,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    }));
+    this.headlightCone.visible = false;
+    this.scene.add(this.headlightCone);
     this.cub = new LionCub(this.scene, new THREE.Vector3(-456, getTerrainHeight(-456, -412), -412));
     this.vehicleMgr = new VehicleManager(this.scene, this.world);
     this.sfx = new SoundFX();
@@ -237,12 +263,15 @@ class ZituGame {
         this.vehicleMgr.setSpeedMultiplier(this.vehicleMgr.speedMultiplier + delta);
         this.ui.refreshSpeedUI(this.vehicleMgr.speedMultiplier);
         this.ui.showToast(`Vehicle Speed: ${this.vehicleMgr.speedMultiplier.toFixed(1)}x`);
-      }
+      },
+      onCycleTime: () => this.cycleTimeMode(),
+      onSetTimeMode: (mode) => this.setTimeMode(mode)
     });
 
     this.ui.refreshMissionsUI(this.missions.activeMission?.id, this.missions.completedIds);
     this.ui.refreshSpeedUI(this.vehicleMgr.speedMultiplier);
     this.ui.setAutoFire(this.autoFire);
+    this.ui.setTimeMode(this.world.timeMode);
 
     this._bindInputs();
     this._bindTouchControls();
@@ -321,6 +350,10 @@ class ZituGame {
 
       if (code === 'KeyP') {
         this.ui.togglePhone();
+      } else if (code === 'KeyB') {
+        this.ui.toggleWorldMap();
+      } else if (code === 'KeyN') {
+        this.cycleTimeMode();
       } else if (code === 'KeyU') {
         if (this.ui.modalOpen) this.ui.closeModal();
         else this.ui.openWardrobeModal();
@@ -338,6 +371,7 @@ class ZituGame {
         this.ui.closeModal();
         this.ui.togglePhone(false);
         this.ui.toggleHelp(false);
+        this.ui.toggleWorldMap(false);
       } else if (code === 'KeyF' && !this.ui.isAnyOverlayOpen()) {
         this.toggleEnterExitVehicle();
       } else if (code === 'KeyE' && !this.ui.isAnyOverlayOpen() && !this.activeVehicle) {
@@ -629,6 +663,25 @@ class ZituGame {
     this.world.setGateLocked(next);
     this.ui.setGateLocked(next);
     this.ui.showToast(next ? '🔒 Estate Main Gate LOCKED (nothing can enter!)' : '🚧 Estate Main Gate: AUTO MODE');
+  }
+
+  setTimeMode(mode) {
+    this.world.setTimeMode(mode);
+    this.ui.setTimeMode(this.world.timeMode);
+    const msgs = {
+      day: '☀️ Time set to Bright Tropical Day',
+      sunset: '🌇 Time set to Golden Sunset',
+      night: '🌙 Time set to Neon City Night (Streetlights Active!)',
+      auto: '🔄 Time set to Dynamic Day/Night Cycle'
+    };
+    this.ui.showToast(msgs[this.world.timeMode] || 'Time updated');
+  }
+
+  cycleTimeMode() {
+    const order = ['day', 'sunset', 'night', 'auto'];
+    const curIdx = order.indexOf(this.world.timeMode);
+    const next = order[(curIdx + 1) % order.length];
+    this.setTimeMode(next);
   }
 
   shootAction(targetLock = null) {
@@ -1105,7 +1158,17 @@ class ZituGame {
 
     if (this.activeVehicle) {
       this._syncPlayerInVehicle(dt);
+      const nf = Math.min(1, (this.world._nightFactor || 0) + (this.world._sunsetFactor || 0) * 0.55);
+      if (nf > 0.08 && this.activeVehicle.category !== 'heli' && this.activeVehicle.category !== 'plane') {
+        this.headlightCone.visible = true;
+        this.headlightCone.position.set(this.activeVehicle.mesh.position.x, this.activeVehicle.mesh.position.y + 0.14, this.activeVehicle.mesh.position.z);
+        this.headlightCone.rotation.y = this.activeVehicle.yaw;
+        this.headlightCone.material.opacity = nf * 0.72;
+      } else {
+        this.headlightCone.visible = false;
+      }
     } else {
+      this.headlightCone.visible = false;
       this._updatePlayerOnFoot(dt, controls);
       if (this.started && !this.ui.isAnyOverlayOpen() && this.missions.wastedTimer <= 0) {
         if (this.shootHeld) {
