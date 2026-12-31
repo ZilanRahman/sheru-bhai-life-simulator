@@ -34,6 +34,8 @@ export class GameUI {
       hpBarFill: document.getElementById('hp-bar-fill'),
       hpValue: document.getElementById('hp-value'),
       cubState: document.getElementById('cub-state-text'),
+      partnerState: document.getElementById('partner-state-text'),
+      partnerBtn: document.getElementById('btn-partner-toggle'),
       pistolBtn: document.getElementById('btn-pistol-toggle'),
       autoFireBtn: document.getElementById('btn-autofire-toggle'),
       gateBtn: document.getElementById('btn-gate-toggle'),
@@ -94,6 +96,7 @@ export class GameUI {
     document.getElementById('btn-phone-close').addEventListener('click', () => this.togglePhone(false));
     document.getElementById('btn-wardrobe-quick').addEventListener('click', () => this.openWardrobeModal());
     document.getElementById('btn-cub-toggle').addEventListener('click', () => this.cb.onToggleCub());
+    document.getElementById('btn-partner-toggle')?.addEventListener('click', () => this.cb.onTogglePartner?.());
     document.getElementById('btn-audio-toggle').addEventListener('click', () => this.cb.onToggleAudio());
     document.getElementById('btn-help-toggle').addEventListener('click', () => this.toggleHelp(true));
     document.getElementById('btn-help-close').addEventListener('click', () => this.toggleHelp(false));
@@ -841,6 +844,15 @@ export class GameUI {
 
   setCubState(following) {
     this.el.cubState.textContent = following ? 'Following' : 'Home';
+  }
+
+  setPartnerState(following) {
+    if (this.el.partnerState) {
+      this.el.partnerState.textContent = following ? 'With You' : 'Home';
+    }
+    if (this.el.partnerBtn) {
+      this.el.partnerBtn.classList.toggle('active', following);
+    }
   }
 
   setAudioMuted(muted) {

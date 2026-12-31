@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { OpenWorld, getTerrainHeight, MANSION_POS, MOSQUE_POS } from './world.js';
-import { ZituCharacter, LionCub } from './character.js';
+import { ZituCharacter, LionCub, PartnerCompanion } from './character.js';
 import { VehicleManager, VEHICLE_CATALOG } from './vehicles.js';
 import { GameUI } from './ui.js';
 import { createTropicalEnvMap } from './textures.js';
@@ -153,6 +153,7 @@ class ZituGame {
     this.headlightCone.visible = false;
     this.scene.add(this.headlightCone);
     this.cub = new LionCub(this.scene, new THREE.Vector3(-456, getTerrainHeight(-456, -412), -412));
+    this.partner = new PartnerCompanion(this.scene, new THREE.Vector3(-458, getTerrainHeight(-458, -413.5), -413.5));
     this.vehicleMgr = new VehicleManager(this.scene, this.world);
     this.sfx = new SoundFX();
 
@@ -171,6 +172,7 @@ class ZituGame {
       onRespawnAtHospital: () => {
         this.playerPos.set(240, getTerrainHeight(240, -512), -512);
         this.playerVelY = 0;
+        if (this.partner?.followPlayer) this.partner.snapBeside(this.playerPos, this.playerYaw);
         this.ui.showToast('🏥 Discharged from Zitu General Hospital (100 HP)');
       }
     });
@@ -239,6 +241,7 @@ class ZituGame {
         this.ui.setCubState(this.cub.followPlayer);
         this.ui.showToast(this.cub.followPlayer ? 'Chhotu is following you!' : 'Chhotu returned to the Mansion.');
       },
+      onTogglePartner: () => this.togglePartner(),
       onToggleAudio: () => {
         this.sfx.init();
         this.sfx.muted = !this.sfx.muted;
@@ -367,6 +370,8 @@ class ZituGame {
         this.cub.followPlayer = !this.cub.followPlayer;
         this.ui.setCubState(this.cub.followPlayer);
         this.ui.showToast(this.cub.followPlayer ? 'Chhotu is following you!' : 'Chhotu returned to the Mansion.');
+      } else if (code === 'KeyK') {
+        this.togglePartner();
       } else if (code === 'Escape') {
         this.ui.closeModal();
         this.ui.togglePhone(false);
@@ -665,6 +670,12 @@ class ZituGame {
     this.ui.showToast(next ? '🔒 Estate Main Gate LOCKED (nothing can enter!)' : '🚧 Estate Main Gate: AUTO MODE');
   }
 
+  togglePartner() {
+    this.partner.followPlayer = !this.partner.followPlayer;
+    this.ui.setPartnerState(this.partner.followPlayer);
+    this.ui.showToast(this.partner.followPlayer ? '💃 Partner is staying together with you!' : '💃 Partner is relaxing at Hilltop Mansion.');
+  }
+
   setTimeMode(mode) {
     this.world.setTimeMode(mode);
     this.ui.setTimeMode(this.world.timeMode);
@@ -792,6 +803,9 @@ class ZituGame {
     const y = getTerrainHeight(x, z);
     this.playerPos.set(x, y, z);
     this.playerVelY = 0;
+    if (this.partner?.followPlayer) {
+      this.partner.snapBeside(this.playerPos, this.playerYaw);
+    }
     this.sfx.chime(720);
     this.ui.showToast(`Arrived at ${label}`);
   }
@@ -837,6 +851,9 @@ class ZituGame {
     this.playerPos.set(chosen.x, Math.max(getTerrainHeight(chosen.x, chosen.z), vy), chosen.z);
     this.playerVelY = 0;
     this.activeVehicle = null;
+    if (this.partner?.followPlayer) {
+      this.partner.snapBeside(this.playerPos, this.playerYaw);
+    }
     this.touchControls.gas = false;
     this.touchControls.brake = false;
     this.touchControls.reverse = false;
@@ -1190,6 +1207,12 @@ class ZituGame {
     }
 
     this.cub.update(dt, this.playerPos, !!this.activeVehicle);
+    this.partner.update(dt, {
+      playerPos: this.playerPos,
+      playerYaw: this.playerYaw,
+      activeVehicle: this.activeVehicle,
+      world: this.world
+    });
     this.missions.update(dt, elapsed, {
       playerPos: this.playerPos,
       activeVehicle: this.activeVehicle,

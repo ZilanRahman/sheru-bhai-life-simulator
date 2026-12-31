@@ -501,3 +501,283 @@ export class LionCub {
     this.tail.rotation.y = Math.sin(this.animTime * 5) * 0.4;
   }
 }
+
+/**
+ * Stylish unnamed female companion who stays beside Zitu Bhai everywhere (on foot, indoors & in vehicles).
+ */
+export class PartnerCompanion {
+  constructor(scene, startPos) {
+    this.scene = scene;
+    this.homePos = startPos.clone();
+    this.followPlayer = true;
+    this.group = new THREE.Group();
+    this.animTime = 0;
+    this._yaw = 0;
+
+    this._buildMesh();
+    this.group.position.copy(this.homePos);
+    this.scene.add(this.group);
+  }
+
+  _buildMesh() {
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xe2b48f, roughness: 0.56 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x1c1311, roughness: 0.48, metalness: 0.12 });
+    const dressMat = new THREE.MeshStandardMaterial({ color: 0xf8f5ee, roughness: 0.42, metalness: 0.05 });
+    const skirtMat = new THREE.MeshStandardMaterial({ color: 0xbe185d, roughness: 0.46, metalness: 0.08 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b83a, metalness: 0.92, roughness: 0.16 });
+    const shoeMat = new THREE.MeshStandardMaterial({ color: 0xd4a438, metalness: 0.72, roughness: 0.24 });
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+    const lipMat = new THREE.MeshStandardMaterial({ color: 0xd94662, roughness: 0.35 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.08, metalness: 0.9 });
+
+    this.body = new THREE.Group();
+    this.group.add(this.body);
+
+    // Legs & Golden Heels
+    const makeLeg = (side) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(side * 0.12, 0.88, 0);
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.52, 8, 12), skinMat);
+      leg.position.y = -0.4;
+      leg.castShadow = true;
+      const shoe = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.14, 6, 10), shoeMat);
+      shoe.rotation.x = Math.PI / 2;
+      shoe.scale.set(0.95, 1, 0.62);
+      shoe.position.set(0, -0.82, 0.06);
+      const heel = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.012, 0.11, 8), goldMat);
+      heel.position.set(0, -0.84, -0.05);
+      pivot.add(leg, shoe, heel);
+      return pivot;
+    };
+    this.legL = makeLeg(-1);
+    this.legR = makeLeg(1);
+    this.body.add(this.legL, this.legR);
+
+    // Graceful Flowing Pleated Skirt
+    this.skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.34, 0.56, 16), skirtMat);
+    this.skirt.position.set(0, 0.72, 0);
+    this.skirt.castShadow = true;
+    const skirtTrim = new THREE.Mesh(new THREE.TorusGeometry(0.335, 0.018, 8, 20), goldMat);
+    skirtTrim.rotation.x = Math.PI / 2;
+    skirtTrim.position.y = 0.45;
+    this.body.add(this.skirt, skirtTrim);
+
+    // Tailored Ivory-White & Gold-Trimmed Bodice + Belt
+    this.torso = new THREE.Group();
+    this.torso.position.y = 1.24;
+    this.body.add(this.torso);
+
+    const bodice = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.28, 10, 14), dressMat);
+    bodice.scale.set(1.04, 1.0, 0.72);
+    bodice.position.y = -0.02;
+    bodice.castShadow = true;
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.175, 0.075, 16), goldMat);
+    belt.scale.set(1.05, 1, 0.76);
+    belt.position.y = -0.22;
+    const necklace = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.015, 8, 18), goldMat);
+    necklace.rotation.x = Math.PI * 0.44;
+    necklace.position.set(0, 0.21, 0.09);
+    const pendant = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), goldMat);
+    pendant.position.set(0, 0.14, 0.165);
+    this.torso.add(bodice, belt, necklace, pendant);
+
+    // Slender Arms with Gold Bangles
+    const makeArm = (side) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(side * 0.27, 0.18, 0);
+      const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.26, 8, 10), dressMat);
+      sleeve.position.y = -0.17;
+      sleeve.castShadow = true;
+      const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.22, 6, 10), skinMat);
+      forearm.position.y = -0.39;
+      const bangle = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.012, 6, 12), goldMat);
+      bangle.rotation.x = Math.PI / 2;
+      bangle.position.y = -0.45;
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 10), skinMat);
+      hand.position.y = -0.54;
+      pivot.add(sleeve, forearm, bangle, hand);
+      return pivot;
+    };
+    this.armL = makeArm(-1);
+    this.armR = makeArm(1);
+    this.torso.add(this.armL, this.armR);
+
+    // Sculpted Head, Long Flowing Hair & Gold Tiara Band
+    this.head = new THREE.Group();
+    this.head.position.set(0, 0.43, 0.02);
+    this.torso.add(this.head);
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.078, 0.16, 10), skinMat);
+    neck.position.y = -0.1;
+    const face = new THREE.Mesh(new THREE.SphereGeometry(0.175, 16, 14), skinMat);
+    face.scale.set(0.94, 1.06, 0.96);
+    face.castShadow = true;
+
+    const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 14), hairMat);
+    hairCrown.scale.set(1.02, 1.04, 1.02);
+    hairCrown.position.set(0, 0.04, -0.02);
+    const hairBack = new THREE.Mesh(new THREE.CapsuleGeometry(0.165, 0.34, 8, 12), hairMat);
+    hairBack.scale.set(1.12, 1.0, 0.65);
+    hairBack.position.set(0, -0.16, -0.11);
+    hairBack.castShadow = true;
+    const headband = new THREE.Mesh(new THREE.TorusGeometry(0.172, 0.016, 8, 18, Math.PI * 1.15), goldMat);
+    headband.rotation.z = -Math.PI * 0.075;
+    headband.rotation.y = Math.PI / 2;
+    headband.position.set(0, 0.09, 0.02);
+
+    const lips = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), lipMat);
+    lips.scale.set(1.3, 0.55, 0.6);
+    lips.position.set(0, -0.075, 0.155);
+    this.head.add(neck, face, hairCrown, hairBack, headband, lips);
+
+    for (const side of [-1, 1]) {
+      const sideLock = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.28, 6, 8), hairMat);
+      sideLock.position.set(side * 0.16, -0.11, 0.02);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), eyeMat);
+      eye.position.set(side * 0.062, 0.02, 0.152);
+      const earring = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), goldMat);
+      earring.position.set(side * 0.165, -0.04, 0.03);
+      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.04, 0.016, 10), glassMat);
+      lens.rotation.x = Math.PI / 2;
+      lens.scale.set(1.12, 1, 0.85);
+      lens.position.set(side * 0.065, 0.022, 0.172);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.007, 6, 14), goldMat);
+      rim.scale.set(1.12, 0.85, 1);
+      rim.position.set(side * 0.065, 0.022, 0.172);
+      this.head.add(sideLock, eye, earring, lens, rim);
+    }
+  }
+
+  snapBeside(pos, yaw = 0) {
+    const rightX = Math.cos(yaw);
+    const rightZ = -Math.sin(yaw);
+    const tx = pos.x + rightX * 1.9 - Math.sin(yaw) * 0.3;
+    const tz = pos.z + rightZ * 1.9 - Math.cos(yaw) * 0.3;
+    const ty = Math.abs(pos.y - getTerrainHeight(tx, tz)) < 2.2 ? pos.y : getTerrainHeight(tx, tz);
+    this.group.position.set(tx, ty, tz);
+    this._yaw = yaw;
+    this.group.rotation.set(0, yaw, 0);
+  }
+
+  update(dt, { playerPos, playerYaw, activeVehicle, world }) {
+    this.animTime += dt;
+
+    // 1) Ride together with Zitu Bhai whenever he drives or flies a vehicle
+    if (this.followPlayer && activeVehicle) {
+      if (activeVehicle.category === 'bike' || activeVehicle.category === 'heli') {
+        this.group.visible = true;
+        activeVehicle.mesh.updateMatrixWorld(true);
+        const seatPos = new THREE.Vector3();
+        const seatQuat = new THREE.Quaternion();
+        if (activeVehicle.riderAnchor) {
+          activeVehicle.riderAnchor.getWorldPosition(seatPos);
+          activeVehicle.riderAnchor.getWorldQuaternion(seatQuat);
+        } else {
+          seatQuat.copy(activeVehicle.mesh.quaternion);
+          seatPos.copy(activeVehicle.seatOffset).applyQuaternion(seatQuat).add(activeVehicle.mesh.position);
+        }
+        const relOffset = activeVehicle.category === 'bike'
+          ? new THREE.Vector3(0, 0.14, -0.58)
+          : new THREE.Vector3(0.62, 0, 0);
+        this.group.position.copy(relOffset.applyQuaternion(seatQuat).add(seatPos));
+        this.group.quaternion.copy(seatQuat);
+        if (activeVehicle.category === 'bike') {
+          this.body.position.y = -0.02;
+          this.torso.rotation.x = 0.34;
+          this.legL.rotation.set(-0.56, 0, -0.26);
+          this.legR.rotation.set(-0.56, 0, 0.26);
+          this.armL.rotation.set(-0.98, 0, 0.14);
+          this.armR.rotation.set(-0.98, 0, -0.14);
+          this.skirt.rotation.x = -0.22;
+        } else {
+          this.body.position.y = -0.14;
+          this.torso.rotation.x = 0.05;
+          this.legL.rotation.set(-1.2, 0, 0);
+          this.legR.rotation.set(-1.2, 0, 0);
+          this.armL.rotation.set(-0.55, 0, 0);
+          this.armR.rotation.set(-0.55, 0, 0);
+          this.skirt.rotation.x = -0.45;
+        }
+        return;
+      }
+      // Inside car / bus / truck / plane cabin with Zitu
+      this.group.visible = false;
+      this.group.position.copy(playerPos);
+      this._yaw = playerYaw;
+      return;
+    }
+
+    this.group.visible = true;
+    this.group.rotation.set(0, this._yaw, 0);
+    this.skirt.rotation.x = 0;
+
+    // 2) Walk alongside Zitu Bhai (right-side offset) or relax at Hilltop Mansion
+    const rightX = Math.cos(playerYaw);
+    const rightZ = -Math.sin(playerYaw);
+    const target = this.followPlayer
+      ? new THREE.Vector3(playerPos.x + rightX * 1.95 - Math.sin(playerYaw) * 0.25, playerPos.y, playerPos.z + rightZ * 1.95 - Math.cos(playerYaw) * 0.25)
+      : this.homePos;
+
+    const dx = target.x - this.group.position.x;
+    const dz = target.z - this.group.position.z;
+    const dist = Math.hypot(dx, dz);
+
+    // If extremely far (e.g., after teleport toggle), snap cleanly nearby
+    if (this.followPlayer && dist > 65) {
+      this.snapBeside(playerPos, playerYaw);
+      return;
+    }
+
+    let moveSpeed = 0;
+    if (dist > 0.7) {
+      moveSpeed = Math.min(13.5, dist * 3.0);
+      const nextX = this.group.position.x + (dx / dist) * moveSpeed * dt;
+      const nextZ = this.group.position.z + (dz / dist) * moveSpeed * dt;
+      if (world && world.resolveSteppedCollision) {
+        const res = world.resolveSteppedCollision(this.group.position.x, this.group.position.y + 0.5, this.group.position.z, nextX, nextZ, 0.52, false);
+        this.group.position.x = res.x;
+        this.group.position.z = res.z;
+      } else {
+        this.group.position.x = nextX;
+        this.group.position.z = nextZ;
+      }
+      const targetYaw = Math.atan2(dx, dz);
+      let diff = targetYaw - this._yaw;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      this._yaw += diff * Math.min(1, dt * 10);
+    } else if (this.followPlayer) {
+      let diff = playerYaw - this._yaw;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      this._yaw += diff * Math.min(1, dt * 6);
+    }
+
+    this.group.rotation.set(0, this._yaw, 0);
+    const groundY = getTerrainHeight(this.group.position.x, this.group.position.z);
+    const targetY = (this.followPlayer && Math.abs(playerPos.y - groundY) < 2.2) ? playerPos.y : groundY;
+    this.group.position.y = targetY;
+
+    if (moveSpeed > 0.4) {
+      const freq = moveSpeed > 7 ? 11.2 : 7.0;
+      const amp = moveSpeed > 7 ? 0.62 : 0.42;
+      const s = Math.sin(this.animTime * freq);
+      this.legL.rotation.set(s * amp, 0, 0);
+      this.legR.rotation.set(-s * amp, 0, 0);
+      this.armL.rotation.set(-s * amp * 0.68, 0, -0.06);
+      this.armR.rotation.set(s * amp * 0.68, 0, 0.06);
+      this.body.position.y = Math.abs(Math.cos(this.animTime * freq)) * 0.05;
+      this.torso.rotation.x = moveSpeed > 7 ? 0.1 : 0.03;
+      this.head.rotation.y = 0;
+    } else {
+      const idle = Math.sin(this.animTime * 2.2);
+      this.legL.rotation.set(0, 0, 0);
+      this.legR.rotation.set(0, 0, 0);
+      this.armL.rotation.set(idle * 0.035, 0, -0.06);
+      this.armR.rotation.set(-idle * 0.035, 0, 0.06);
+      this.body.position.y = 0;
+      this.torso.rotation.x = 0.02;
+      this.head.rotation.y = Math.sin(this.animTime * 1.1) * 0.1;
+    }
+  }
+}
