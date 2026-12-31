@@ -61,6 +61,7 @@ export class ZituCharacter {
     const innerEarMat = new THREE.MeshStandardMaterial({ color: 0xe7c6bc, roughness: 0.8 });
 
     this.body = new THREE.Group();
+    this.body.scale.setScalar(1.07);
     this.group.add(this.body);
 
     // Sculpted Trousers & Gold-Buckle Loafers
@@ -531,6 +532,7 @@ export class PartnerCompanion {
     const glassMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.08, metalness: 0.9 });
 
     this.body = new THREE.Group();
+    this.body.scale.setScalar(1.07);
     this.group.add(this.body);
 
     // Legs & Golden Heels
@@ -602,7 +604,7 @@ export class PartnerCompanion {
     this.armR = makeArm(1);
     this.torso.add(this.armL, this.armR);
 
-    // Sculpted Head, Long Flowing Hair & Gold Tiara Band
+    // Sculpted Head & Long Flowing Hair
     this.head = new THREE.Group();
     this.head.position.set(0, 0.43, 0.02);
     this.torso.add(this.head);
@@ -620,15 +622,11 @@ export class PartnerCompanion {
     hairBack.scale.set(1.12, 1.0, 0.65);
     hairBack.position.set(0, -0.16, -0.11);
     hairBack.castShadow = true;
-    const headband = new THREE.Mesh(new THREE.TorusGeometry(0.172, 0.016, 8, 18, Math.PI * 1.15), goldMat);
-    headband.rotation.z = -Math.PI * 0.075;
-    headband.rotation.y = Math.PI / 2;
-    headband.position.set(0, 0.09, 0.02);
 
     const lips = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), lipMat);
     lips.scale.set(1.3, 0.55, 0.6);
     lips.position.set(0, -0.075, 0.155);
-    this.head.add(neck, face, hairCrown, hairBack, headband, lips);
+    this.head.add(neck, face, hairCrown, hairBack, lips);
 
     for (const side of [-1, 1]) {
       const sideLock = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.28, 6, 8), hairMat);
