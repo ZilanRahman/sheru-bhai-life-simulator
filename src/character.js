@@ -61,7 +61,6 @@ export class ZituCharacter {
     const innerEarMat = new THREE.MeshStandardMaterial({ color: 0xe7c6bc, roughness: 0.8 });
 
     this.body = new THREE.Group();
-    this.body.scale.setScalar(1.07);
     this.group.add(this.body);
 
     // Sculpted Trousers & Gold-Buckle Loafers
@@ -532,7 +531,7 @@ export class PartnerCompanion {
     const glassMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.08, metalness: 0.9 });
 
     this.body = new THREE.Group();
-    this.body.scale.setScalar(1.07);
+    this.body.scale.setScalar(1.15);
     this.group.add(this.body);
 
     // Legs & Golden Heels
